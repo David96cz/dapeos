@@ -386,18 +386,14 @@ panel_noenv_setup() {
 
 
 dapeos_status_plugin_setup() {
-    local arch deb xml
+    local arch deb srcdir
     arch="$(dpkg --print-architecture)"
-    deb="$(find "$BASE_DIR/packages/dapeos-status-plugin" -maxdepth 1 \
-        -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
-    if [ -z "$deb" ]; then
-        local srcdir="$BASE_DIR/packages/dapeos-status-plugin"
-        if [ -d "$srcdir" ]; then
-            log "C status plugin pro $arch není hotový, kompiluji ze zdroje..."
-            ( cd "$srcdir" && ./build.sh ) || true
-            deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
-        fi
+    srcdir="$BASE_DIR/packages/dapeos-status-plugin"
+    if [ -d "$srcdir" ]; then
+        log "Kompiluji DapeOS status plugin pro $arch..."
+        ( cd "$srcdir" && ./build.sh ) || true
     fi
+    deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
     if [ -z "$deb" ]; then
         log "C status plugin pro $arch není k dispozici, ponechávám GenMon."
         return 0
@@ -405,12 +401,11 @@ dapeos_status_plugin_setup() {
     log "Instaluji DapeOS status plugin: $(basename "$deb")"
     apt-get install -y "$deb" || return 0
 
-    xml="$USER_HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+    local xml="$USER_HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
     if [ -f "$xml" ]; then
         sed -i 's|name="plugin-12" type="string" value="genmon"|name="plugin-12" type="string" value="dapeos-status"|' "$xml"
     fi
 }
-
 
 genmon_event_setup() {
     local arch deb
