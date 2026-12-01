@@ -25,11 +25,12 @@ DEFAULT_WALLPAPER = "/usr/share/backgrounds/wallpaper.png"
 class LightDMWorker(QThread):
     finished = pyqtSignal(int, str)
 
-    def __init__(self, wallpaper_path, bg_color, draw_user):
+    def __init__(self, wallpaper_path, bg_color, draw_user, show_clock):
         super().__init__()
         self.wallpaper_path = wallpaper_path
         self.bg_color = bg_color
         self.draw_user = draw_user
+        self.show_clock = show_clock
 
     def run(self):
         conf_path = "/etc/lightdm/lightdm-gtk-greeter.conf"
@@ -82,12 +83,20 @@ class LightDMWorker(QThread):
         try:
             with open(tmp_path, 'w') as f:
                 f.writelines(new_lines)
+            tmp_greeter = "/tmp/dapeos-greeter.conf.tmp"
+            with open(tmp_greeter, 'w') as f:
+                f.write("[Greeter]\n")
+                f.write(f"background={self.wallpaper_path}\n")
+                f.write(f"show-clock={'true' if self.show_clock else 'false'}\n")
         except Exception as e:
             self.finished.emit(1, f"{_('Write error:')} {e}")
             return
 
         # 5. Brutální přepsání originálu s právy roota
-        cmd = f"cp {tmp_path} {conf_path} && chmod 644 {conf_path} && rm {tmp_path}"
+        cmd = (f"cp {tmp_path} {conf_path} && chmod 644 {conf_path} && "
+               f"cp {tmp_greeter} /etc/lightdm/dapeos-greeter.conf && "
+               f"chmod 644 /etc/lightdm/dapeos-greeter.conf && "
+               f"rm {tmp_path} {tmp_greeter}")
         
         sudo_bin = None
         for b in ["lxqt-sudo", "pkexec", "gksudo"]:
@@ -112,6 +121,7 @@ class LightDMWallpaperSetter(QWidget):
         # Výchozí hodnoty stavu
         self.selected_color = "#2a7fca"
         self.draw_user_state = False
+        self.show_clock_state = True
         self.saved_path = DEFAULT_WALLPAPER
 
         self.load_app_state() # Načtení předchozího stavu ze souboru
@@ -120,7 +130,7 @@ class LightDMWallpaperSetter(QWidget):
 
     def initUI(self):
         self.setWindowTitle(_("Lockscreen settings"))
-        self.setFixedSize(550, 360)
+        self.setFixedSize(550, 400)
         self.setWindowFlags(Qt.Window | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
         
         self.setStyleSheet("""
@@ -176,6 +186,10 @@ class LightDMWallpaperSetter(QWidget):
         self.chk_draw_user.setChecked(self.draw_user_state)
         layout.addWidget(self.chk_draw_user)
 
+        self.chk_clock = QCheckBox(_("Show clock and date"))
+        self.chk_clock.setChecked(self.show_clock_state)
+        layout.addWidget(self.chk_clock)
+
         layout.addStretch()
         
         self.btn_save = QPushButton(_("Save and apply settings"))
@@ -199,6 +213,13 @@ class LightDMWallpaperSetter(QWidget):
                     self.saved_path = config['State'].get('WallpaperPath', DEFAULT_WALLPAPER)
             except:
                 pass
+        try:
+            greeter = configparser.ConfigParser()
+            greeter.read("/etc/lightdm/dapeos-greeter.conf")
+            if greeter.has_option("Greeter", "show-clock"):
+                self.show_clock_state = greeter.getboolean("Greeter", "show-clock")
+        except:
+            pass
 
     def save_app_state(self):
         """Uloží aktuální stav UI prvků do souboru."""
@@ -267,7 +288,9 @@ class LightDMWallpaperSetter(QWidget):
         self.save_app_state()
         
         # Spuštění zápisu do LightDM konfigurace na pozadí
-        self.worker = LightDMWorker(path, self.selected_color, self.chk_draw_user.isChecked())
+        self.worker = LightDMWorker(path, self.selected_color,
+                                    self.chk_draw_user.isChecked(),
+                                    self.chk_clock.isChecked())
         self.worker.finished.connect(self.on_save_finished)
         self.worker.start()
 
