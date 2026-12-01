@@ -270,7 +270,7 @@ fix_popup_cursor (gpointer data)
     set_cursor_rec (root, cursor);
     g_object_unref (cursor);
     (void) data;
-    return G_SOURCE_REMOVE;
+    return G_SOURCE_CONTINUE;
 }
 
 static void
@@ -289,6 +289,7 @@ on_combo_popup (GtkComboBox *combo, gpointer data)
 {
     (void) combo; (void) data;
     g_timeout_add (100, fix_popup_cursor, NULL);
+    g_timeout_add (250, fix_popup_cursor, NULL);
 }
 
 static void
@@ -434,14 +435,17 @@ build_ui (App *app)
     g_signal_connect (app->login_button, "clicked", G_CALLBACK (on_login), app);
     gtk_box_pack_start (GTK_BOX (app->card), app->login_button, FALSE, FALSE, 0);
 
+    GtkWidget *error_slot = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_size_request (error_slot, 420, 22);
+    gtk_box_pack_start (GTK_BOX (center), error_slot, FALSE, FALSE, 0);
     app->message = gtk_label_new ("");
     gtk_label_set_line_wrap (GTK_LABEL (app->message), FALSE);
     gtk_label_set_ellipsize (GTK_LABEL (app->message), PANGO_ELLIPSIZE_END);
-    gtk_widget_set_size_request (app->message, 360, 18);
+    gtk_widget_set_size_request (app->message, 420, 18);
     gtk_widget_set_name (app->message, "dapeos-message");
     gtk_widget_set_visible (app->message, FALSE);
     gtk_widget_set_halign (app->message, GTK_ALIGN_CENTER);
-    gtk_box_pack_start (GTK_BOX (center), app->message, FALSE, FALSE, 8);
+    gtk_box_pack_start (GTK_BOX (error_slot), app->message, FALSE, FALSE, 0);
 
     GtkWidget *power = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 24);
     gtk_box_set_homogeneous (GTK_BOX (power), TRUE);
@@ -481,7 +485,7 @@ build_ui (App *app)
         "window { background-color: #071820; }"
         "#dapeos-clock { color: #ffffff; font-size: %dpx; font-weight: %d; }"
         "#dapeos-date { color: rgba(255,255,255,0.82); font-size: 18px; }"
-        "#dapeos-card { background-color: rgba(8,25,32,0.94); border-radius: 14px; padding: 24px; }"
+        "#dapeos-card { background-color: rgba(8,25,32,0.94); border-radius: 14px; padding: 16px; }"
         "#dapeos-card entry { background: rgba(255,255,255,0.10); color: #ffffff; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; font-size: 15px; }"
         "#dapeos-card button { background: rgba(255,255,255,0.10); color: #ffffff; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; font-size: 14px; }"
         "#dapeos-card button:hover { background: rgba(42,127,202,0.75); }"
