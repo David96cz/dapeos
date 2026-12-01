@@ -4,8 +4,9 @@ import os
 import subprocess
 import configparser
 from PyQt5.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
-                             QLineEdit, QPushButton, QMessageBox, QLabel, 
-                             QCheckBox, QFileDialog, QColorDialog, QSpinBox)
+                             QLineEdit, QPushButton, QMessageBox, QLabel,
+                             QCheckBox, QFileDialog, QColorDialog, QSpinBox,
+                             QComboBox)
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
 
 try:
@@ -25,7 +26,7 @@ DEFAULT_WALLPAPER = "/usr/share/backgrounds/wallpaper.png"
 class LightDMWorker(QThread):
     finished = pyqtSignal(int, str)
 
-    def __init__(self, wallpaper_path, bg_color, draw_user, show_clock, clock_size, clock_weight):
+    def __init__(self, wallpaper_path, bg_color, draw_user, show_clock, clock_size, clock_weight, clock_format):
         super().__init__()
         self.wallpaper_path = wallpaper_path
         self.bg_color = bg_color
@@ -33,6 +34,7 @@ class LightDMWorker(QThread):
         self.show_clock = show_clock
         self.clock_size = clock_size
         self.clock_weight = clock_weight
+        self.clock_format = clock_format
 
     def run(self):
         conf_path = "/etc/lightdm/lightdm-gtk-greeter.conf"
@@ -92,6 +94,7 @@ class LightDMWorker(QThread):
                 f.write(f"show-clock={'true' if self.show_clock else 'false'}\n")
                 f.write(f"clock-size={self.clock_size}\n")
                 f.write(f"clock-weight={self.clock_weight}\n")
+                f.write(f"clock-format={self.clock_format}\n")
         except Exception as e:
             self.finished.emit(1, f"{_('Write error:')} {e}")
             return
@@ -128,6 +131,7 @@ class LightDMWallpaperSetter(QWidget):
         self.show_clock_state = True
         self.clock_size_state = 72
         self.clock_weight_state = 300
+        self.clock_format_state = "auto"
         self.saved_path = DEFAULT_WALLPAPER
 
         self.load_app_state() # Načtení předchozího stavu ze souboru
@@ -136,7 +140,7 @@ class LightDMWallpaperSetter(QWidget):
 
     def initUI(self):
         self.setWindowTitle(_("Lockscreen settings"))
-        self.setFixedSize(560, 520)
+        self.setFixedSize(560, 570)
         self.setWindowFlags(Qt.Window | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
         
         self.setStyleSheet("""
@@ -234,6 +238,7 @@ class LightDMWallpaperSetter(QWidget):
         self.chk_clock.stateChanged.connect(self.mark_dirty)
         self.spin_size.valueChanged.connect(self.mark_dirty)
         self.spin_weight.valueChanged.connect(self.mark_dirty)
+        self.combo_format.currentIndexChanged.connect(self.mark_dirty)
 
     def mark_dirty(self):
         self.btn_save.setDisabled(False)
@@ -261,6 +266,8 @@ class LightDMWallpaperSetter(QWidget):
                 self.clock_size_state = greeter.getint("Greeter", "clock-size")
             if greeter.has_option("Greeter", "clock-weight"):
                 self.clock_weight_state = greeter.getint("Greeter", "clock-weight")
+            if greeter.has_option("Greeter", "clock-format"):
+                self.clock_format_state = greeter.get("Greeter", "clock-format")
         except:
             pass
 
@@ -335,7 +342,8 @@ class LightDMWallpaperSetter(QWidget):
                                     self.chk_draw_user.isChecked(),
                                     self.chk_clock.isChecked(),
                                     self.spin_size.value(),
-                                    self.spin_weight.value())
+                                    self.spin_weight.value(),
+                                    self.combo_format.currentData())
         self.worker.finished.connect(self.on_save_finished)
         self.worker.start()
 
