@@ -376,11 +376,13 @@ build_ui (App *app)
     gtk_widget_set_size_request (app->card, 420, -1);
     gtk_box_pack_start (GTK_BOX (center), app->card, FALSE, FALSE, 0);
 
-    app->lock_user = gtk_label_new ("");
-    gtk_widget_set_name (app->lock_user, "dapeos-user");
-    gtk_widget_set_halign (app->lock_user, GTK_ALIGN_START);
-    gtk_widget_set_visible (app->lock_user, app->lock_mode);
-    gtk_box_pack_start (GTK_BOX (app->card), app->lock_user, FALSE, FALSE, 0);
+    app->lock_user = NULL;
+    if (app->lock_mode) {
+        app->lock_user = gtk_label_new ("");
+        gtk_widget_set_name (app->lock_user, "dapeos-user");
+        gtk_widget_set_halign (app->lock_user, GTK_ALIGN_START);
+        gtk_box_pack_start (GTK_BOX (app->card), app->lock_user, FALSE, FALSE, 0);
+    }
 
     app->user_combo = gtk_combo_box_text_new ();
     gtk_widget_set_size_request (app->user_combo, -1, 42);
@@ -501,7 +503,7 @@ build_ui (App *app)
         GTK_STYLE_PROVIDER (css), GTK_STYLE_PROVIDER_PRIORITY_USER);
     g_object_unref (css);
 
-    if (app->lock_mode) {
+    if (app->lock_mode && app->lock_user) {
         gchar *lock_name = selected_user (app);
         gtk_label_set_text (GTK_LABEL (app->lock_user), lock_name ? lock_name : "");
         g_free (lock_name);
