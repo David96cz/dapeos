@@ -6,11 +6,10 @@ DEBARCH="$(dpkg --print-architecture)"
 BUILD="$(mktemp -d)"
 trap 'rm -rf "$BUILD"' EXIT
 apt-get update -qq || true
-apt-get install -y build-essential pkg-config libgtk-3-dev liblightdm-gobject-dev || \
-    apt-get install -y build-essential pkg-config libgtk-3-dev libliblightdm-gobject-1-dev || {
-        echo "Chybí vývojové balíčky GTK3/LightDM." >&2
-        exit 1
-    }
+apt-get install -y build-essential pkg-config libgtk-3-dev liblightdm-gobject-dev || {
+    echo "Chybí vývojové balíčky GTK3/LightDM." >&2
+    exit 1
+}
 pkg-config --exists gtk+-3.0 || { echo "Chybí pkg-config gtk+-3.0" >&2; exit 1; }
 pkg-config --exists liblightdm-gobject-1 || { echo "Chybí pkg-config liblightdm-gobject-1" >&2; exit 1; }
 
