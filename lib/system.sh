@@ -397,9 +397,35 @@ setup_display_manager() {
         log "Nastavuji jednotnou tapetu pro KDE Lockscreen..."
         run_as_user "kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image \"file:///usr/share/backgrounds/wallpaper.png\" 2>/dev/null || kwriteconfig5 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image \"file:///usr/share/backgrounds/wallpaper.png\" 2>/dev/null"
     else
-        log "Aplikuji výchozí modrý motiv pro LightDM (LXQt)..."
-        echo "[greeter]" > "$GREETER_CONF"
-        echo "background = /usr/share/backgrounds/wallpaper.png" >> "$GREETER_CONF"
+        if [ -f /usr/share/xgreeters/slick-greeter.desktop ] || command -v lightdm-slick-greeter >/dev/null 2>&1; then
+            log "Aplikuji Slick greeter..."
+            mkdir -p /etc/lightdm/lightdm.conf.d
+            cat > /etc/lightdm/lightdm.conf.d/60-slick-greeter.conf <<'SLICKSEAT'
+[Seat:*]
+greeter-session=slick-greeter
+SLICKSEAT
+            cat > /etc/lightdm/slick-greeter.conf <<'SLICKCONF'
+[Greeter]
+background=/usr/share/backgrounds/wallpaper.png
+theme-name=Adwaita-dark
+icon-theme-name=Papirus-Dark
+font-name=Noto Sans 11
+clock-format=%H:%M
+show-clock=true
+show-hostname=false
+show-power=true
+show-keyboard=true
+show-a11y=false
+show-session=true
+user-background=false
+draw-user-backgrounds=false
+SLICKCONF
+            rm -f /etc/lightdm/lightdm.conf.d/60-slick.conf
+        else
+            log "Slick greeter není dostupný, používám GTK greeter."
+            echo "[greeter]" > "$GREETER_CONF"
+            echo "background = /usr/share/backgrounds/wallpaper.png" >> "$GREETER_CONF"
+        fi
     fi
 
     # 4. Nastavení Autologinu (Zápis i absolutní výmaz)
