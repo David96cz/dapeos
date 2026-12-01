@@ -114,17 +114,12 @@ selected_user (App *app)
         if (list) return g_strdup (lightdm_user_get_name (LIGHTDM_USER (list->data)));
         return NULL;
     }
-    gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
-    if (id && g_strcmp0 (id, "__other__") == 0) {
-        gchar *name = g_strdup (gtk_entry_get_text (GTK_ENTRY (app->username)));
-        g_free (id);
-        return name;
-    }
-    if (app->selected_user && *app->selected_user) {
-        g_free (id);
+    const gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
+    if (id && g_strcmp0 (id, "__other__") == 0)
+        return g_strdup (gtk_entry_get_text (GTK_ENTRY (app->username)));
+    if (app->selected_user && *app->selected_user)
         return g_strdup (app->selected_user);
-    }
-    return g_strdup (id);
+    return g_strdup (id ? id : "");
 }
 
 static void
@@ -206,7 +201,7 @@ on_user_changed (GtkComboBox *combo, gpointer data)
 {
     (void) combo;
     App *app = data;
-    gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
+    const gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
     gboolean other = id && g_strcmp0 (id, "__other__") == 0;
     gtk_widget_set_visible (app->username, other);
     if (other) gtk_widget_grab_focus (app->username);
@@ -217,7 +212,6 @@ on_user_changed (GtkComboBox *combo, gpointer data)
         g_free (app->selected_user);
         app->selected_user = g_strdup (id);
     }
-    g_free (id);
     update_auth_fields (app);
 }
 
@@ -357,9 +351,8 @@ build_ui (App *app)
         gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (app->user_combo), "__other__", "Other…");
     if (app->lock_mode) gtk_widget_set_visible (app->user_combo, FALSE);
     {
-        gchar *initial = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
+        const gchar *initial = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
         if (initial) app->selected_user = g_strdup (initial);
-        g_free (initial);
     }
     g_signal_connect (app->user_combo, "changed", G_CALLBACK (on_user_changed), app);
     g_signal_connect (app->user_combo, "popup", G_CALLBACK (on_combo_popup), app);
