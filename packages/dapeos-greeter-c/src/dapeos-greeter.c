@@ -215,6 +215,10 @@ build_ui (App *app)
 {
     app->window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
     gtk_window_set_decorated (GTK_WINDOW (app->window), FALSE);
+    GdkScreen *screen = gdk_screen_get_default ();
+    gint sw = gdk_screen_get_width (screen), sh = gdk_screen_get_height (screen);
+    gtk_window_set_default_size (GTK_WINDOW (app->window), sw, sh);
+    gtk_window_move (GTK_WINDOW (app->window), 0, 0);
     gtk_window_fullscreen (GTK_WINDOW (app->window));
     g_signal_connect (app->window, "destroy", G_CALLBACK (gtk_main_quit), NULL);
 
@@ -227,6 +231,8 @@ build_ui (App *app)
     GtkWidget *outer = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_set_halign (outer, GTK_ALIGN_FILL);
     gtk_widget_set_valign (outer, GTK_ALIGN_FILL);
+    gtk_widget_set_hexpand (outer, TRUE);
+    gtk_widget_set_vexpand (outer, TRUE);
     gtk_overlay_add_overlay (GTK_OVERLAY (overlay), outer);
 
     GtkWidget *clockbox = gtk_box_new (GTK_ORIENTATION_VERTICAL, 2);
@@ -316,6 +322,7 @@ build_ui (App *app)
     g_object_unref (css);
 
     gtk_widget_show_all (app->window);
+    g_file_set_contents ("/tmp/dapeos-greeter-ready", "", 0, NULL);
     if (app->lock_mode) {
         gtk_widget_set_visible (app->user_combo, FALSE);
         gtk_widget_set_visible (app->username, FALSE);

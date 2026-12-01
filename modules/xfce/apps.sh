@@ -2,6 +2,40 @@
 # shellcheck shell=bash
 # Aplikace: nasazení skriptů, .desktop soubory, akce, autostart.
 
+dapeos_greeter_c_setup() {
+    local srcdir="$BASE_DIR/packages/dapeos-greeter-c"
+    local arch deb
+    [ -d "$srcdir" ] || return 0
+    log "Kompiluji DapeOS greeter..."
+    ( cd "$srcdir" && ./build.sh ) || { log "VAROVÁNÍ: greeter build selhal."; return 0; }
+    arch="$(dpkg --print-architecture)"
+    deb="$srcdir/dapeos-greeter-c_1.0_${arch}.deb"
+    [ -f "$deb" ] && apt-get install -y "$deb" || log "VAROVÁNÍ: greeter deb se nenainstaloval."
+    cat > /usr/local/bin/dapeos-greeter-safe <<'SAFE'
+#!/bin/sh
+rm -f /tmp/dapeos-greeter-ready
+/usr/bin/dapeos-greeter &
+pid=$!
+i=0
+while [ "$i" -lt 150 ]; do
+    [ -f /tmp/dapeos-greeter-ready ] && { wait "$pid"; exit $?; }
+    kill -0 "$pid" 2>/dev/null || break
+    sleep 0.1
+    i=$((i + 1))
+done
+kill "$pid" 2>/dev/null || true
+exec /usr/sbin/slick-greeter
+SAFE
+    chmod 755 /usr/local/bin/dapeos-greeter-safe
+    cat > /usr/share/xgreeters/dapeos-greeter-safe.desktop <<'SAFEDESK'
+[Desktop Entry]
+Type=Application
+Name=DapeOS Greeter (safe)
+Exec=/usr/local/bin/dapeos-greeter-safe
+SAFEDESK
+    chmod 644 /usr/share/xgreeters/dapeos-greeter-safe.desktop
+}
+
 dapeos_quicksettings_c_setup() {
     local pkg="$CONTENTS_DIR/../packages/dapeos-quicksettings-c"
     [ -d "$pkg" ] || return 0
