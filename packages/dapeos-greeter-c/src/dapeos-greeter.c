@@ -164,11 +164,7 @@ on_prompt (LightDMGreeter *greeter, const gchar *text, LightDMPromptType type, g
     (void) greeter;
     App *app = data;
     app->auth_in_progress = TRUE;
-    show_error (app, "");
-    if (app->prompt) {
-        gtk_label_set_text (GTK_LABEL (app->prompt), text ? text : "");
-        gtk_widget_set_visible (app->prompt, text && *text);
-    }
+    gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), text && *text ? text : "Password");
     gtk_entry_set_visibility (GTK_ENTRY (app->password), type != LIGHTDM_PROMPT_TYPE_SECRET);
     gtk_entry_set_text (GTK_ENTRY (app->password), "");
     gtk_widget_grab_focus (app->password);
@@ -187,8 +183,18 @@ on_auth_complete (LightDMGreeter *greeter, gpointer data)
 {
     App *app = data;
     app->auth_in_progress = FALSE;
-    gtk_widget_set_visible (app->prompt, FALSE);
+    gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), "Password");
     if (lightdm_greeter_get_is_authenticated (greeter)) {
+        gchar *logged = selected_user (app);
+        if (logged && *logged) {
+            gchar *cache = g_build_filename ("/var/lib/lightdm/.cache", "dapeos-last-user", NULL);
+            if (cache) {
+                g_mkdir_with_parents ("/var/lib/lightdm/.cache", 0755);
+                g_file_set_contents (cache, logged, -1, NULL);
+                g_free (cache);
+            }
+        }
+        g_free (logged);
         GError *error = NULL;
         if (!lightdm_greeter_start_session_sync (greeter, NULL, &error)) {
             show_error (app, error ? error->message : "Could not start session.");
@@ -361,7 +367,7 @@ build_ui (App *app)
     gtk_widget_set_margin_bottom (center, 48);
     gtk_box_pack_start (GTK_BOX (outer), center, TRUE, TRUE, 0);
 
-    app->card = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
+    app->card = gtk_box_new (GTK_ORIENTATION_VERTICAL, 10);
     gtk_widget_set_name (app->card, "dapeos-card");
     gtk_widget_set_halign (app->card, GTK_ALIGN_CENTER);
     gtk_widget_set_valign (app->card, GTK_ALIGN_CENTER);
@@ -392,6 +398,14 @@ build_ui (App *app)
         const gchar *hint = lightdm_greeter_get_select_user_hint (app->greeter);
         if (!app->lock_mode && hint && *hint)
             gtk_combo_box_set_active_id (GTK_COMBO_BOX (app->user_combo), hint);
+        gchar *cache = g_build_filename ("/var/lib/lightdm/.cache", "dapeos-last-user", NULL);
+        gchar *last = NULL;
+        if (!app->lock_mode && g_file_get_contents (cache, &last, NULL, NULL)) {
+            g_strstrip (last);
+            if (*last) gtk_combo_box_set_active_id (GTK_COMBO_BOX (app->user_combo), last);
+        }
+        g_free (last);
+        g_free (cache);
         const gchar *initial = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
         if (initial) app->selected_user = g_strdup (initial);
     }
@@ -403,12 +417,6 @@ build_ui (App *app)
     gtk_entry_set_placeholder_text (GTK_ENTRY (app->username), "Username");
     gtk_widget_set_visible (app->username, !app->lock_mode && lightdm_greeter_get_show_manual_login_hint (app->greeter));
     gtk_box_pack_start (GTK_BOX (app->card), app->username, FALSE, FALSE, 0);
-
-    app->prompt = gtk_label_new ("");
-    gtk_widget_set_name (app->prompt, "dapeos-prompt");
-    gtk_widget_set_visible (app->prompt, FALSE);
-    gtk_widget_set_halign (app->prompt, GTK_ALIGN_START);
-    gtk_box_pack_start (GTK_BOX (app->card), app->prompt, FALSE, FALSE, 0);
 
     app->password = gtk_entry_new ();
     gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), "Password");
