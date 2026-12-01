@@ -101,8 +101,6 @@ clock_tick (gpointer data)
 static gchar *
 selected_user (App *app)
 {
-    if (app->selected_user && *app->selected_user)
-        return g_strdup (app->selected_user);
     if (app->lock_mode) {
         const gchar *hint = lightdm_greeter_get_select_user_hint (app->greeter);
         if (hint && *hint) return g_strdup (hint);
@@ -116,6 +114,8 @@ selected_user (App *app)
         if (list) return g_strdup (lightdm_user_get_name (LIGHTDM_USER (list->data)));
         return NULL;
     }
+    if (app->selected_user && *app->selected_user)
+        return g_strdup (app->selected_user);
     gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
     if (id && g_strcmp0 (id, "__other__") == 0)
         return g_strdup (gtk_entry_get_text (GTK_ENTRY (app->username)));

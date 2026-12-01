@@ -5,7 +5,7 @@ import subprocess
 import configparser
 from PyQt5.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
                              QLineEdit, QPushButton, QMessageBox, QLabel, 
-                             QCheckBox, QFileDialog, QColorDialog)
+                             QCheckBox, QFileDialog, QColorDialog, QSpinBox)
 from PyQt5.QtCore import Qt, QThread, pyqtSignal
 
 try:
@@ -25,12 +25,14 @@ DEFAULT_WALLPAPER = "/usr/share/backgrounds/wallpaper.png"
 class LightDMWorker(QThread):
     finished = pyqtSignal(int, str)
 
-    def __init__(self, wallpaper_path, bg_color, draw_user, show_clock):
+    def __init__(self, wallpaper_path, bg_color, draw_user, show_clock, clock_size, clock_weight):
         super().__init__()
         self.wallpaper_path = wallpaper_path
         self.bg_color = bg_color
         self.draw_user = draw_user
         self.show_clock = show_clock
+        self.clock_size = clock_size
+        self.clock_weight = clock_weight
 
     def run(self):
         conf_path = "/etc/lightdm/lightdm-gtk-greeter.conf"
@@ -88,6 +90,8 @@ class LightDMWorker(QThread):
                 f.write("[Greeter]\n")
                 f.write(f"background={self.wallpaper_path}\n")
                 f.write(f"show-clock={'true' if self.show_clock else 'false'}\n")
+                f.write(f"clock-size={self.clock_size}\n")
+                f.write(f"clock-weight={self.clock_weight}\n")
         except Exception as e:
             self.finished.emit(1, f"{_('Write error:')} {e}")
             return
@@ -122,6 +126,8 @@ class LightDMWallpaperSetter(QWidget):
         self.selected_color = "#2a7fca"
         self.draw_user_state = False
         self.show_clock_state = True
+        self.clock_size_state = 72
+        self.clock_weight_state = 300
         self.saved_path = DEFAULT_WALLPAPER
 
         self.load_app_state() # Načtení předchozího stavu ze souboru
@@ -130,7 +136,7 @@ class LightDMWallpaperSetter(QWidget):
 
     def initUI(self):
         self.setWindowTitle(_("Lockscreen settings"))
-        self.setFixedSize(550, 400)
+        self.setFixedSize(560, 520)
         self.setWindowFlags(Qt.Window | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
         
         self.setStyleSheet("""
@@ -190,6 +196,23 @@ class LightDMWallpaperSetter(QWidget):
         self.chk_clock.setChecked(self.show_clock_state)
         layout.addWidget(self.chk_clock)
 
+        row_size = QHBoxLayout()
+        row_size.addWidget(QLabel(_("Clock size:")))
+        self.spin_size = QSpinBox()
+        self.spin_size.setRange(40, 160)
+        self.spin_size.setValue(self.clock_size_state)
+        row_size.addWidget(self.spin_size)
+        layout.addLayout(row_size)
+
+        row_weight = QHBoxLayout()
+        row_weight.addWidget(QLabel(_("Clock weight:")))
+        self.spin_weight = QSpinBox()
+        self.spin_weight.setRange(100, 900)
+        self.spin_weight.setSingleStep(100)
+        self.spin_weight.setValue(self.clock_weight_state)
+        row_weight.addWidget(self.spin_weight)
+        layout.addLayout(row_weight)
+
         layout.addStretch()
         
         self.btn_save = QPushButton(_("Save and apply settings"))
@@ -218,6 +241,10 @@ class LightDMWallpaperSetter(QWidget):
             greeter.read("/etc/lightdm/dapeos-greeter.conf")
             if greeter.has_option("Greeter", "show-clock"):
                 self.show_clock_state = greeter.getboolean("Greeter", "show-clock")
+            if greeter.has_option("Greeter", "clock-size"):
+                self.clock_size_state = greeter.getint("Greeter", "clock-size")
+            if greeter.has_option("Greeter", "clock-weight"):
+                self.clock_weight_state = greeter.getint("Greeter", "clock-weight")
         except:
             pass
 
@@ -290,7 +317,9 @@ class LightDMWallpaperSetter(QWidget):
         # Spuštění zápisu do LightDM konfigurace na pozadí
         self.worker = LightDMWorker(path, self.selected_color,
                                     self.chk_draw_user.isChecked(),
-                                    self.chk_clock.isChecked())
+                                    self.chk_clock.isChecked(),
+                                    self.spin_size.value(),
+                                    self.spin_weight.value())
         self.worker.finished.connect(self.on_save_finished)
         self.worker.start()
 
