@@ -205,6 +205,28 @@ on_user_changed (GtkComboBox *combo, gpointer data)
 }
 
 
+static gboolean
+fix_popup_cursor (gpointer data)
+{
+    GdkCursor *cursor = gdk_cursor_new_for_display (gdk_display_get_default (), GDK_LEFT_PTR);
+    GList *wins = gtk_window_list_toplevels ();
+    for (GList *w = wins; w; w = w->next) {
+        GdkWindow *win = gtk_widget_get_window (GTK_WIDGET (w->data));
+        if (win) gdk_window_set_cursor (win, cursor);
+    }
+    g_list_free (wins);
+    g_object_unref (cursor);
+    (void) data;
+    return G_SOURCE_REMOVE;
+}
+
+static void
+on_combo_popup (GtkComboBox *combo, gpointer data)
+{
+    (void) combo; (void) data;
+    g_idle_add (fix_popup_cursor, NULL);
+}
+
 static void
 on_power (GtkButton *button, gpointer data)
 {
@@ -271,6 +293,8 @@ build_ui (App *app)
     GtkWidget *center = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
     gtk_widget_set_hexpand (center, TRUE);
     gtk_widget_set_vexpand (center, TRUE);
+    gtk_widget_set_valign (center, GTK_ALIGN_END);
+    gtk_widget_set_margin_bottom (center, 48);
     gtk_box_pack_start (GTK_BOX (outer), center, TRUE, TRUE, 0);
 
     app->card = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
@@ -301,6 +325,7 @@ build_ui (App *app)
         gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (app->user_combo), "__other__", "Other…");
     if (app->lock_mode) gtk_widget_set_visible (app->user_combo, FALSE);
     g_signal_connect (app->user_combo, "changed", G_CALLBACK (on_user_changed), app);
+    g_signal_connect (app->user_combo, "popup", G_CALLBACK (on_combo_popup), app);
     gtk_box_pack_start (GTK_BOX (app->card), app->user_combo, FALSE, FALSE, 0);
 
     app->username = gtk_entry_new ();
@@ -332,16 +357,21 @@ build_ui (App *app)
     const gchar *actions[] = {"suspend", "restart", "shutdown"};
     const gchar *icons[] = {"system-suspend", "system-reboot", "system-shutdown"};
     for (int i = 0; i < 3; i++) {
+        GtkWidget *item = gtk_box_new (GTK_ORIENTATION_VERTICAL, 4);
+        gtk_widget_set_valign (item, GTK_ALIGN_END);
         GtkWidget *b = gtk_button_new ();
-        GtkWidget *v = gtk_box_new (GTK_ORIENTATION_VERTICAL, 5);
+        gtk_widget_set_size_request (b, 52, 52);
+        gtk_widget_set_halign (b, GTK_ALIGN_CENTER);
         GtkWidget *img = gtk_image_new_from_icon_name (icons[i], GTK_ICON_SIZE_DIALOG);
         gtk_image_set_pixel_size (GTK_IMAGE (img), 32);
+        gtk_container_add (GTK_CONTAINER (b), img);
         GtkWidget *lbl = gtk_label_new (labels[i]);
-        gtk_box_pack_start (GTK_BOX (v), img, FALSE, FALSE, 0);
-        gtk_box_pack_start (GTK_BOX (v), lbl, FALSE, FALSE, 0);
-        gtk_container_add (GTK_CONTAINER (b), v);
+        gtk_label_set_justify (GTK_LABEL (lbl), GTK_JUSTIFY_CENTER);
+        gtk_widget_set_halign (lbl, GTK_ALIGN_CENTER);
+        gtk_box_pack_start (GTK_BOX (item), b, FALSE, FALSE, 0);
+        gtk_box_pack_start (GTK_BOX (item), lbl, FALSE, FALSE, 0);
         g_signal_connect (b, "clicked", G_CALLBACK (on_power), (gpointer) actions[i]);
-        gtk_box_pack_start (GTK_BOX (power), b, FALSE, FALSE, 0);
+        gtk_box_pack_start (GTK_BOX (power), item, FALSE, FALSE, 0);
     }
     gtk_box_pack_end (GTK_BOX (outer), power, FALSE, FALSE, 18);
 
@@ -349,6 +379,8 @@ build_ui (App *app)
 
     GtkSettings *settings = gtk_settings_get_default ();
     g_object_set (settings, "gtk-icon-theme-name", "Papirus-Dark", NULL);
+    g_object_set (settings, "gtk-cursor-theme-name", "Adwaita", NULL);
+    g_object_set (settings, "gtk-cursor-theme-size", 24, NULL);
 
     GtkCssProvider *css = gtk_css_provider_new ();
     const gchar *style =
@@ -363,9 +395,10 @@ build_ui (App *app)
         "#dapeos-card combobox menu { background: #0b222b; color: #ffffff; }"
         "#dapeos-card combobox menu menuitem:hover { background: #2a7fca; }"
         "#dapeos-user { color: #ffffff; font-size: 17px; font-weight: 500; margin-bottom: 2px; }"
-        "#dapeos-power button { background: transparent; border: none; padding: 4px; }"
+        "#dapeos-power button { background: transparent; border: none; padding: 0; min-width: 52px; min-height: 52px; }"
         "#dapeos-power button:hover { background: rgba(255,255,255,0.08); border-radius: 10px; }"
         "#dapeos-power label { color: #ffffff; font-size: 12px; }"
+        "#dapeos-power button label { font-size: 0px; }"
         "#dapeos-message { color: #ffb4b4; font-size: 12px; }";
     gtk_css_provider_load_from_data (css, style, -1, NULL);
     gtk_style_context_add_provider_for_screen (gdk_screen_get_default (),
