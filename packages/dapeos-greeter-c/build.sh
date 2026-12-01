@@ -5,7 +5,14 @@ ARCH="$(dpkg --print-architecture)"
 DEBARCH="$(dpkg --print-architecture)"
 BUILD="$(mktemp -d)"
 trap 'rm -rf "$BUILD"' EXIT
-apt-get install -y build-essential pkg-config libgtk-3-dev liblightdm-gobject-dev
+apt-get update -qq || true
+apt-get install -y build-essential pkg-config libgtk-3-dev liblightdm-gobject-dev || \
+    apt-get install -y build-essential pkg-config libgtk-3-dev liblightdm-gobject-1-dev || {
+        echo "Chybí vývojové balíčky GTK3/LightDM." >&2
+        exit 1
+    }
+pkg-config --exists gtk+-3.0 || { echo "Chybí pkg-config gtk+-3.0" >&2; exit 1; }
+pkg-config --exists lightdm-gobject-1 || { echo "Chybí pkg-config lightdm-gobject-1" >&2; exit 1; }
 
 gcc -O2 -Wall -o "$BUILD/dapeos-greeter" "$HERE/src/dapeos-greeter.c" \
   $(pkg-config --cflags gtk+-3.0 lightdm-gobject-1) \
