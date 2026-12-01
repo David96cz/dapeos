@@ -16,6 +16,7 @@ configure_xfce() {
     flameshot_setup
     xfce_browser_launcher
     clipman16_setup
+    dapeos_greeter_c_setup
     dapeos_quicksettings_c_setup
     dapeos_status_plugin_setup
     genmon_event_setup

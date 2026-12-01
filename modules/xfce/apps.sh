@@ -2,6 +2,17 @@
 # shellcheck shell=bash
 # Aplikace: nasazení skriptů, .desktop soubory, akce, autostart.
 
+dapeos_greeter_c_setup() {
+    local srcdir="$BASE_DIR/packages/dapeos-greeter-c"
+    local arch deb
+    [ -d "$srcdir" ] || return 0
+    log "Kompiluji DapeOS greeter..."
+    ( cd "$srcdir" && ./build.sh ) || { log "VAROVÁNÍ: greeter build selhal."; return 0; }
+    arch="$(dpkg --print-architecture)"
+    deb="$srcdir/dapeos-greeter-c_1.0_${arch}.deb"
+    [ -f "$deb" ] && apt-get install -y "$deb" || log "VAROVÁNÍ: greeter deb se nenainstaloval."
+}
+
 dapeos_quicksettings_c_setup() {
     local pkg="$CONTENTS_DIR/../packages/dapeos-quicksettings-c"
     [ -d "$pkg" ] || return 0

@@ -397,7 +397,12 @@ setup_display_manager() {
         log "Nastavuji jednotnou tapetu pro KDE Lockscreen..."
         run_as_user "kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image \"file:///usr/share/backgrounds/wallpaper.png\" 2>/dev/null || kwriteconfig5 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image \"file:///usr/share/backgrounds/wallpaper.png\" 2>/dev/null"
     else
-        if [ -f /usr/share/xgreeters/slick-greeter.desktop ] || command -v lightdm-slick-greeter >/dev/null 2>&1; then
+        if [ -x /usr/bin/dapeos-greeter ]; then
+            log "Aplikuji DapeOS GTK greeter..."
+            mkdir -p /etc/lightdm/lightdm.conf.d
+            printf '[Seat:*]\ngreeter-session=dapeos-greeter\n' > /etc/lightdm/lightdm.conf.d/60-dapeos-greeter.conf
+            rm -f /etc/lightdm/lightdm.conf.d/60-slick-greeter.conf /etc/lightdm/lightdm.conf.d/60-slick.conf
+        elif [ -f /usr/share/xgreeters/slick-greeter.desktop ] || command -v lightdm-slick-greeter >/dev/null 2>&1; then
             log "Aplikuji Slick greeter..."
             mkdir -p /etc/lightdm/lightdm.conf.d
             cat > /etc/lightdm/lightdm.conf.d/60-slick-greeter.conf <<'SLICKSEAT'
