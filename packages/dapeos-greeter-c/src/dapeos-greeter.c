@@ -171,7 +171,10 @@ on_prompt (LightDMGreeter *greeter, const gchar *text, LightDMPromptType type, g
     app->auth_in_progress = TRUE;
     gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), "Password");
     gtk_entry_set_visibility (GTK_ENTRY (app->password), type != LIGHTDM_PROMPT_TYPE_SECRET);
-    if (gtk_entry_get_text_length (GTK_ENTRY (app->password)) > 0)
+    gchar *user = selected_user (app);
+    gboolean nopass = user_is_nopasswd (user);
+    g_free (user);
+    if (nopass || gtk_entry_get_text_length (GTK_ENTRY (app->password)) > 0)
         g_idle_add (auto_respond, app);
     else
         gtk_widget_grab_focus (app->password);
@@ -387,6 +390,10 @@ build_ui (App *app)
 
     app->user_button = gtk_menu_button_new ();
     gtk_widget_set_size_request (app->user_button, -1, 42);
+    gtk_button_set_image (GTK_BUTTON (app->user_button),
+        gtk_image_new_from_icon_name ("pan-down-symbolic", GTK_ICON_SIZE_MENU));
+    gtk_button_set_image_position (GTK_BUTTON (app->user_button), GTK_POS_RIGHT);
+    gtk_button_set_always_show_image (GTK_BUTTON (app->user_button), TRUE);
     GtkWidget *popover = gtk_popover_new (app->user_button);
     app->user_popover = popover;
     GtkWidget *user_list = gtk_list_box_new ();
