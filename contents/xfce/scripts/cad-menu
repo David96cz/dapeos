@@ -7,6 +7,11 @@ from PyQt5.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QDe
 from PyQt5.QtCore import Qt
 from PyQt5.QtGui import QColor, QPainter
 
+try:
+    from dapeos_i18n import _
+except Exception:
+    _ = lambda s: s
+
 class CADMenu(QWidget):
     def __init__(self):
         super().__init__()
@@ -50,31 +55,31 @@ class CADMenu(QWidget):
         """
 
         # Tlačítko: Zamknout
-        btn_lock = QPushButton('Zamknout')
+        btn_lock = QPushButton(_('Lock'))
         btn_lock.setStyleSheet(button_style)
         btn_lock.setCursor(Qt.PointingHandCursor)
         btn_lock.clicked.connect(self.action_lock)
 
         # Tlačítko: Odhlásit se
-        btn_logout = QPushButton('Odhlásit se')
+        btn_logout = QPushButton(_('Log out'))
         btn_logout.setStyleSheet(button_style)
         btn_logout.setCursor(Qt.PointingHandCursor)
         btn_logout.clicked.connect(self.action_logout)
 
         # Tlačítko: Změnit heslo (Nová volba)
-        btn_passwd = QPushButton('Změnit heslo')
+        btn_passwd = QPushButton(_('Change password'))
         btn_passwd.setStyleSheet(button_style)
         btn_passwd.setCursor(Qt.PointingHandCursor)
         btn_passwd.clicked.connect(self.action_passwd)
 
         # Tlačítko: Správce úloh
-        btn_taskmgr = QPushButton('Správce úloh')
+        btn_taskmgr = QPushButton(_('Task manager'))
         btn_taskmgr.setStyleSheet(button_style)
         btn_taskmgr.setCursor(Qt.PointingHandCursor)
         btn_taskmgr.clicked.connect(self.action_taskmgr)
 
         # Tlačítko: Zrušit
-        btn_cancel = QPushButton('Zrušit')
+        btn_cancel = QPushButton(_('Cancel'))
         btn_cancel.setStyleSheet(button_style)
         btn_cancel.setCursor(Qt.PointingHandCursor)
         btn_cancel.clicked.connect(self.close)
