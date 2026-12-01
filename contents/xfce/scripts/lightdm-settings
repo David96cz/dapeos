@@ -299,8 +299,12 @@ class LightDMWallpaperSetter(QWidget):
 
     def apply_initial_state(self):
         """Aplikuje načtené stavy (naplní cestu a nastaví barvu tlačítka)."""
+        self.txt_path.blockSignals(True)
         self.txt_path.setText(self.saved_path)
+        self.txt_path.blockSignals(False)
         self.btn_color.setStyleSheet(f"background-color: {self.selected_color}; color: white; font-weight: bold;")
+        self.btn_save.setDisabled(True)
+        self.lbl_status.setText("")
 
     def browse_wallpaper(self):
         # 1. Zjistíme, co je aktuálně v textovém poli
