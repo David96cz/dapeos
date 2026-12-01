@@ -400,9 +400,15 @@ setup_display_manager() {
         if [ -x /usr/bin/dapeos-greeter ]; then
             log "Aplikuji DapeOS GTK greeter..."
             mkdir -p /etc/lightdm
-            if ! grep -q '^greeter-session=dapeos-greeter-safe' /etc/lightdm/lightdm.conf 2>/dev/null; then
-                printf '\n[Seat:*]\ngreeter-session=dapeos-greeter-safe\n' >> /etc/lightdm/lightdm.conf
-            fi
+            tmp="$(mktemp)"
+            awk -v val="dapeos-greeter-safe" '
+                /^\[Seat:\*\]/ { print; if (!done) { print "greeter-session=" val; done=1 } next }
+                /^greeter-session=/ { next }
+                { print }
+                END { if (!done) { print "[Seat:*]"; print "greeter-session=" val } }
+            ' /etc/lightdm/lightdm.conf > "$tmp" 2>/dev/null || true
+            [ -s "$tmp" ] && cat "$tmp" > /etc/lightdm/lightdm.conf
+            rm -f "$tmp"
             rm -f /etc/lightdm/lightdm.conf.d/60-slick-greeter.conf /etc/lightdm/lightdm.conf.d/60-slick.conf
         elif [ -f /usr/share/xgreeters/slick-greeter.desktop ] || command -v lightdm-slick-greeter >/dev/null 2>&1; then
             log "Aplikuji Slick greeter..."
