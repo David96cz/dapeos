@@ -2,6 +2,9 @@
 # Nastaví tapetu na všech monitorech a restartuje xfdesktop.
 WALLPAPER="/usr/share/backgrounds/wallpaper.png"
 LOG="/tmp/dapeos-wallpaper.log"
+MARKER="$HOME/.config/dapeos/wallpaper-initialized"
+
+[ -f "$MARKER" ] && exit 0
 
 log() { echo "$(date +%H:%M:%S) $*" >> "$LOG"; }
 
@@ -16,6 +19,17 @@ while [ "$i" -lt 20 ]; do
     sleep 1
 done
 [ -n "$props" ] || { log "žádné last-image vlastnosti"; exit 0; }
+
+# If the user already selected a different wallpaper, never overwrite it.
+for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E '/(image-path|last-image|last-single-image)$'); do
+    v=$(xfconf-query -c xfce4-desktop -p "$p" 2>/dev/null || true)
+    if [ -n "$v" ] && [ "$v" != "$WALLPAPER" ] && [ -f "$v" ]; then
+        mkdir -p "$(dirname "$MARKER")"
+        touch "$MARKER"
+        log "ponechávám uživatelskou tapetu: $v"
+        exit 0
+    fi
+done
 
 xset() {
     xfconf-query -c xfce4-desktop -p "$1" -n -t "$2" -s "$3" 2>>"$LOG" \
@@ -38,12 +52,12 @@ for mon in $monitors; do
     xset "$mon/last-image" string "$WALLPAPER"
     xset "$mon/last-single-image" string "$WALLPAPER"
     xset "$mon/image-show" bool true
-    xset "$mon/image-style" int 4
+    xset "$mon/image-style" int 5
     for wsn in 0 1 2 3; do
         xset "$mon/workspace$wsn/last-image" string "$WALLPAPER"
         xset "$mon/workspace$wsn/image-path" string "$WALLPAPER"
         xset "$mon/workspace$wsn/last-single-image" string "$WALLPAPER"
-        xset "$mon/workspace$wsn/image-style" int 4
+        xset "$mon/workspace$wsn/image-style" int 5
         xset "$mon/workspace$wsn/image-show" bool true
     done
 done
@@ -58,6 +72,8 @@ for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E '/image-show$'
     xset "$p" bool true
 done
 
+mkdir -p "$(dirname "$MARKER")"
+touch "$MARKER"
 log "nastaveno pro: $monitors"
 
 pkill -x xfdesktop 2>/dev/null
