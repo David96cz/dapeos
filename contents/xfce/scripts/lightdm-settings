@@ -217,6 +217,17 @@ class LightDMWallpaperSetter(QWidget):
         row_weight.addWidget(self.spin_weight)
         layout.addLayout(row_weight)
 
+        row_format = QHBoxLayout()
+        row_format.addWidget(QLabel(_("Clock format:")))
+        self.combo_format = QComboBox()
+        self.combo_format.addItem(_("Automatic"), "auto")
+        self.combo_format.addItem(_("24-hour"), "24")
+        self.combo_format.addItem(_("12-hour (AM/PM)"), "12")
+        idx = self.combo_format.findData(self.clock_format_state)
+        self.combo_format.setCurrentIndex(idx if idx >= 0 else 0)
+        row_format.addWidget(self.combo_format)
+        layout.addLayout(row_format)
+
         self.lbl_status = QLabel("")
         self.lbl_status.setWordWrap(True)
         self.lbl_status.setMinimumHeight(34)
