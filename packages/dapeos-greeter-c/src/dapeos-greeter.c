@@ -1,6 +1,7 @@
 #include <gtk/gtk.h>
 #include <lightdm.h>
 #include <string.h>
+#include <grp.h>
 
 typedef struct {
     LightDMGreeter *greeter;
@@ -10,6 +11,7 @@ typedef struct {
     GtkWidget *user_combo;
     GtkWidget *username;
     GtkWidget *password;
+    GtkWidget *login_button;
     GtkWidget *message;
     GtkWidget *card;
     GtkWidget *user_label;
@@ -23,6 +25,29 @@ static void
 show_error (App *app, const gchar *text)
 {
     if (app->message) gtk_label_set_text (GTK_LABEL (app->message), text ? text : "");
+}
+
+static gchar *selected_user (App *app);
+
+static gboolean
+user_is_nopasswd (const gchar *name)
+{
+    if (!name || !*name) return FALSE;
+    struct group *g = getgrnam ("nopasswdlogin");
+    if (!g || !g->gr_mem) return FALSE;
+    for (gchar **m = g->gr_mem; *m; m++)
+        if (g_strcmp0 (*m, name) == 0) return TRUE;
+    return FALSE;
+}
+
+static void
+update_auth_fields (App *app)
+{
+    gchar *user = selected_user (app);
+    gboolean nopass = user_is_nopasswd (user);
+    gtk_widget_set_visible (app->password, !nopass);
+    gtk_button_set_label (GTK_BUTTON (app->login_button), app->lock_mode ? "Unlock" : "Log In");
+    g_free (user);
 }
 
 static gboolean
@@ -176,6 +201,7 @@ on_user_changed (GtkComboBox *combo, gpointer data)
     gtk_widget_set_visible (app->username, other);
     if (other) gtk_widget_grab_focus (app->username);
     g_free (id);
+    update_auth_fields (app);
 }
 
 static gboolean
@@ -299,10 +325,10 @@ build_ui (App *app)
     g_signal_connect (app->password, "activate", G_CALLBACK (on_enter), app);
     gtk_box_pack_start (GTK_BOX (app->card), app->password, FALSE, FALSE, 0);
 
-    GtkWidget *login = gtk_button_new_with_label ("Log In");
-    gtk_widget_set_size_request (login, -1, 44);
-    g_signal_connect (login, "clicked", G_CALLBACK (on_login), app);
-    gtk_box_pack_start (GTK_BOX (app->card), login, FALSE, FALSE, 0);
+    app->login_button = gtk_button_new_with_label ("Log In");
+    gtk_widget_set_size_request (app->login_button, -1, 44);
+    g_signal_connect (app->login_button, "clicked", G_CALLBACK (on_login), app);
+    gtk_box_pack_start (GTK_BOX (app->card), app->login_button, FALSE, FALSE, 0);
 
     app->message = gtk_label_new ("");
     gtk_label_set_line_wrap (GTK_LABEL (app->message), TRUE);
@@ -363,6 +389,7 @@ build_ui (App *app)
     }
     gtk_widget_show_all (app->window);
     gtk_widget_set_cursor_from_name (app->window, "default");
+    update_auth_fields (app);
     g_file_set_contents ("/tmp/dapeos-greeter-ready", "", 0, NULL);
     if (app->lock_mode) {
         gtk_widget_set_visible (app->user_combo, FALSE);

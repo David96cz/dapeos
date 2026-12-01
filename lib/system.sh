@@ -435,6 +435,12 @@ SLICKCONF
         fi
     fi
 
+    # Bezheslový účet: LightDM ho pustí bez promptu přes nopasswdlogin.
+    if [ -n "$REAL_USER" ] && passwd -S "$REAL_USER" 2>/dev/null | awk '$2 == "NP" {exit 0} END {exit 1}'; then
+        groupadd -r nopasswdlogin 2>/dev/null || true
+        gpasswd -a "$REAL_USER" nopasswdlogin >/dev/null 2>&1 || true
+    fi
+
     # 4. Nastavení Autologinu (Zápis i absolutní výmaz)
     if [ "$AUTOLOGIN_REQ" == "TRUE" ]; then
         log "Nastavuji automatické přihlášení pro uživatele $REAL_USER..."
