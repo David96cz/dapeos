@@ -504,6 +504,8 @@ admin_security() {
             echo -e 'polkit.addRule(function(action, subject) {\n    if (subject.isInGroup("sudo")) {\n        return polkit.Result.YES;\n    }\n});' > /etc/polkit-1/rules.d/49-nopasswd_global.rules
             # C) Odstranění hesla pro rychlé přihlášení
             passwd -d "$REAL_USER"
+            groupadd -r nopasswdlogin 2>/dev/null || true
+            gpasswd -a "$REAL_USER" nopasswdlogin >/dev/null 2>&1 || true
             log "Systém je nyní plně odemčen. Instalace a sudo fungují bez dotazu na heslo."
             ;;
 
@@ -529,6 +531,8 @@ admin_security() {
                 if [ "$REMOVE_PASS" == "TRUE" ]; then
                     log "Odstraňuji heslo uživatele '$REAL_USER' pro snadné přihlášení..."
                     passwd -d "$REAL_USER"
+                    groupadd -r nopasswdlogin 2>/dev/null || true
+                    gpasswd -a "$REAL_USER" nopasswdlogin >/dev/null 2>&1 || true
                     log "Heslo uživatele odstraněno. Administraci kryje ROOT."
                 fi
             fi
