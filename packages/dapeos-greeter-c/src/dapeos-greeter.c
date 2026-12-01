@@ -80,12 +80,10 @@ selected_user (App *app)
         if (list) return g_strdup (lightdm_user_get_name (LIGHTDM_USER (list->data)));
         return NULL;
     }
-    gchar *name = gtk_combo_box_text_get_active_text (GTK_COMBO_BOX_TEXT (app->user_combo));
-    if (name && g_strcmp0 (name, "Other…") == 0) {
-        g_free (name);
-        name = g_strdup (gtk_entry_get_text (GTK_ENTRY (app->username)));
-    }
-    return name;
+    gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
+    if (id && g_strcmp0 (id, "__other__") == 0)
+        return g_strdup (gtk_entry_get_text (GTK_ENTRY (app->username)));
+    return g_strdup (id);
 }
 
 static void
@@ -95,7 +93,6 @@ on_login (GtkButton *button, gpointer data)
     App *app = data;
     gchar *user = selected_user (app);
     if (!user || !*user) { show_error (app, "Enter a username."); g_free (user); return; }
-    g_free (user);
     show_error (app, "");
     GError *error = NULL;
     if (!lightdm_greeter_authenticate (app->greeter, user, &error)) {
@@ -114,6 +111,14 @@ on_prompt (LightDMGreeter *greeter, const gchar *text, LightDMPromptType type, g
     gtk_entry_set_visibility (GTK_ENTRY (app->password), type != LIGHTDM_PROMPT_TYPE_SECRET);
     gtk_entry_set_text (GTK_ENTRY (app->password), "");
     gtk_widget_grab_focus (app->password);
+}
+
+static void
+on_show_message (LightDMGreeter *greeter, const gchar *text, LightDMMessageType type, gpointer data)
+{
+    (void) greeter; (void) type;
+    App *app = data;
+    show_error (app, text);
 }
 
 static void
@@ -160,11 +165,11 @@ on_user_changed (GtkComboBox *combo, gpointer data)
 {
     (void) combo;
     App *app = data;
-    gchar *name = gtk_combo_box_text_get_active_text (GTK_COMBO_BOX_TEXT (app->user_combo));
-    gboolean other = name && g_strcmp0 (name, "Other…") == 0;
+    gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
+    gboolean other = id && g_strcmp0 (id, "__other__") == 0;
     gtk_widget_set_visible (app->username, other);
     if (other) gtk_widget_grab_focus (app->username);
-    g_free (name);
+    g_free (id);
 }
 
 static gboolean
@@ -250,11 +255,11 @@ build_ui (App *app)
     for (GList *l = list; l; l = l->next) {
         const gchar *name = lightdm_user_get_name (LIGHTDM_USER (l->data));
         const gchar *display = lightdm_user_get_display_name (LIGHTDM_USER (l->data));
-        gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (app->user_combo), display && *display ? display : name);
+        gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (app->user_combo), name, display && *display ? display : name);
         if (first) { gtk_combo_box_set_active (GTK_COMBO_BOX (app->user_combo), 0); first = FALSE; }
     }
     if (lightdm_greeter_get_show_manual_login_hint (app->greeter))
-        gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (app->user_combo), "Other…");
+        gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (app->user_combo), "__other__", "Other…");
     if (app->lock_mode) gtk_widget_set_visible (app->user_combo, FALSE);
     g_signal_connect (app->user_combo, "changed", G_CALLBACK (on_user_changed), app);
     gtk_box_pack_start (GTK_BOX (app->card), app->user_combo, FALSE, FALSE, 0);
@@ -311,8 +316,13 @@ build_ui (App *app)
     g_object_unref (css);
 
     gtk_widget_show_all (app->window);
-    gtk_widget_set_visible (app->username, !app->lock_mode && lightdm_greeter_get_show_manual_login_hint (app->greeter));
-    if (!app->lock_mode) gtk_widget_grab_focus (app->password);
+    if (app->lock_mode) {
+        gtk_widget_set_visible (app->user_combo, FALSE);
+        gtk_widget_set_visible (app->username, FALSE);
+    } else {
+        gtk_widget_set_visible (app->username, lightdm_greeter_get_show_manual_login_hint (app->greeter));
+        gtk_widget_grab_focus (app->password);
+    }
 }
 
 int
@@ -335,7 +345,7 @@ main (int argc, char **argv)
 
     g_signal_connect (app->greeter, "show-prompt", G_CALLBACK (on_prompt), app);
     g_signal_connect (app->greeter, "authentication-complete", G_CALLBACK (on_auth_complete), app);
-    g_signal_connect (app->greeter, "show-message", G_CALLBACK (on_prompt), app);
+    g_signal_connect (app->greeter, "show-message", G_CALLBACK (on_show_message), app);
 
     build_ui (app);
     clock_tick (app);
