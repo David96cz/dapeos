@@ -251,19 +251,23 @@ on_user_changed (GtkComboBox *combo, gpointer data)
 }
 
 
+static void
+set_cursor_rec (GdkWindow *w, GdkCursor *cursor)
+{
+    if (!w) return;
+    gdk_window_set_cursor (w, cursor);
+    GList *children = gdk_window_get_children (w);
+    for (GList *c = children; c; c = c->next)
+        set_cursor_rec ((GdkWindow *) c->data, cursor);
+    g_list_free (children);
+}
+
 static gboolean
 fix_popup_cursor (gpointer data)
 {
     GdkCursor *cursor = gdk_cursor_new_for_display (gdk_display_get_default (), GDK_LEFT_PTR);
     GdkWindow *root = gdk_screen_get_root_window (gdk_screen_get_default ());
-    void set_rec (GdkWindow *w) {
-        if (!w) return;
-        gdk_window_set_cursor (w, cursor);
-        GList *children = gdk_window_get_children (w);
-        for (GList *c = children; c; c = c->next) set_rec ((GdkWindow *) c->data);
-        g_list_free (children);
-    }
-    set_rec (root);
+    set_cursor_rec (root, cursor);
     g_object_unref (cursor);
     (void) data;
     return G_SOURCE_REMOVE;
