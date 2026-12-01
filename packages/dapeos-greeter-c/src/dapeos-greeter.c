@@ -18,6 +18,9 @@ typedef struct {
     GtkWidget *lock_user;
     gboolean lock_mode;
     gboolean show_clock;
+    gint clock_size;
+    gint clock_weight;
+    gchar *selected_user;
     gchar *background;
 } App;
 
@@ -98,6 +101,8 @@ clock_tick (gpointer data)
 static gchar *
 selected_user (App *app)
 {
+    if (app->selected_user && *app->selected_user)
+        return g_strdup (app->selected_user);
     if (app->lock_mode) {
         const gchar *hint = lightdm_greeter_get_select_user_hint (app->greeter);
         if (hint && *hint) return g_strdup (hint);
@@ -200,6 +205,10 @@ on_user_changed (GtkComboBox *combo, gpointer data)
     gboolean other = id && g_strcmp0 (id, "__other__") == 0;
     gtk_widget_set_visible (app->username, other);
     if (other) gtk_widget_grab_focus (app->username);
+    if (!other && id) {
+        g_free (app->selected_user);
+        app->selected_user = g_strdup (id);
+    }
     g_free (id);
     update_auth_fields (app);
 }
@@ -209,11 +218,11 @@ static gboolean
 fix_popup_cursor (gpointer data)
 {
     GdkCursor *cursor = gdk_cursor_new_for_display (gdk_display_get_default (), GDK_LEFT_PTR);
-    GList *wins = gtk_window_list_toplevels ();
-    for (GList *w = wins; w; w = w->next) {
-        GdkWindow *win = gtk_widget_get_window (GTK_WIDGET (w->data));
-        if (win) gdk_window_set_cursor (win, cursor);
-    }
+    GdkWindow *root = gdk_screen_get_root_window (gdk_screen_get_default ());
+    if (root) gdk_window_set_cursor (root, cursor);
+    GList *wins = gdk_screen_get_toplevel_windows (gdk_screen_get_default ());
+    for (GList *w = wins; w; w = w->next)
+        if (w->data) gdk_window_set_cursor ((GdkWindow *) w->data, cursor);
     g_list_free (wins);
     g_object_unref (cursor);
     (void) data;
@@ -221,10 +230,21 @@ fix_popup_cursor (gpointer data)
 }
 
 static void
+on_greeter_reset (LightDMGreeter *greeter, gpointer data)
+{
+    (void) greeter;
+    App *app = data;
+    if (app->lock_mode || !app->selected_user) return;
+    g_signal_handlers_block_by_func (app->user_combo, on_user_changed, app);
+    gtk_combo_box_set_active_id (GTK_COMBO_BOX (app->user_combo), app->selected_user);
+    g_signal_handlers_unblock_by_func (app->user_combo, on_user_changed, app);
+}
+
+static void
 on_combo_popup (GtkComboBox *combo, gpointer data)
 {
     (void) combo; (void) data;
-    g_idle_add (fix_popup_cursor, NULL);
+    g_timeout_add (100, fix_popup_cursor, NULL);
 }
 
 static void
@@ -249,6 +269,10 @@ load_config (App *app)
         if (bg && *bg) { g_free (app->background); app->background = bg; }
         if (g_key_file_has_key (kf, "Greeter", "show-clock", NULL))
             app->show_clock = g_key_file_get_boolean (kf, "Greeter", "show-clock", NULL);
+        if (g_key_file_has_key (kf, "Greeter", "clock-size", NULL))
+            app->clock_size = CLAMP (g_key_file_get_integer (kf, "Greeter", "clock-size", NULL), 40, 160);
+        if (g_key_file_has_key (kf, "Greeter", "clock-weight", NULL))
+            app->clock_weight = CLAMP (g_key_file_get_integer (kf, "Greeter", "clock-weight", NULL), 100, 900);
     }
     g_key_file_free (kf);
     g_free (path);
@@ -324,6 +348,11 @@ build_ui (App *app)
     if (lightdm_greeter_get_show_manual_login_hint (app->greeter))
         gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (app->user_combo), "__other__", "Other…");
     if (app->lock_mode) gtk_widget_set_visible (app->user_combo, FALSE);
+    {
+        gchar *initial = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
+        if (initial) app->selected_user = g_strdup (initial);
+        g_free (initial);
+    }
     g_signal_connect (app->user_combo, "changed", G_CALLBACK (on_user_changed), app);
     g_signal_connect (app->user_combo, "popup", G_CALLBACK (on_combo_popup), app);
     gtk_box_pack_start (GTK_BOX (app->card), app->user_combo, FALSE, FALSE, 0);
@@ -383,11 +412,11 @@ build_ui (App *app)
     g_object_set (settings, "gtk-cursor-theme-size", 24, NULL);
 
     GtkCssProvider *css = gtk_css_provider_new ();
-    const gchar *style =
+    gchar *style = g_strdup_printf (
         "window { background-color: #071820; }"
-        "#dapeos-clock { color: #ffffff; font-size: 72px; font-weight: 300; }"
+        "#dapeos-clock { color: #ffffff; font-size: %dpx; font-weight: %d; }"
         "#dapeos-date { color: rgba(255,255,255,0.82); font-size: 18px; }"
-        "#dapeos-card { background-color: rgba(8,25,32,0.94); border-radius: 14px; padding: 24px 26px; }"
+        "#dapeos-card { background-color: rgba(8,25,32,0.94); border-radius: 14px; padding: 16px; }"
         "#dapeos-card entry { background: rgba(255,255,255,0.10); color: #ffffff; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; font-size: 15px; }"
         "#dapeos-card button { background: rgba(255,255,255,0.10); color: #ffffff; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; font-size: 14px; }"
         "#dapeos-card button:hover { background: rgba(42,127,202,0.75); }"
@@ -399,8 +428,10 @@ build_ui (App *app)
         "#dapeos-power button:hover { background: rgba(255,255,255,0.08); border-radius: 10px; }"
         "#dapeos-power label { color: #ffffff; font-size: 12px; }"
         "#dapeos-power button label { font-size: 0px; }"
-        "#dapeos-message { color: #ffb4b4; font-size: 12px; }";
+        "#dapeos-message { color: #ffb4b4; font-size: 12px; }",
+        app->clock_size, app->clock_weight);
     gtk_css_provider_load_from_data (css, style, -1, NULL);
+    g_free (style);
     gtk_style_context_add_provider_for_screen (gdk_screen_get_default (),
         GTK_STYLE_PROVIDER (css), GTK_STYLE_PROVIDER_PRIORITY_USER);
     g_object_unref (css);
@@ -434,6 +465,8 @@ main (int argc, char **argv)
     gtk_init (&argc, &argv);
     App *app = g_new0 (App, 1);
     app->show_clock = TRUE;
+    app->clock_size = 72;
+    app->clock_weight = 300;
     app->background = g_strdup ("/usr/share/backgrounds/wallpaper.png");
     load_config (app);
 
@@ -449,6 +482,7 @@ main (int argc, char **argv)
     g_signal_connect (app->greeter, "show-prompt", G_CALLBACK (on_prompt), app);
     g_signal_connect (app->greeter, "authentication-complete", G_CALLBACK (on_auth_complete), app);
     g_signal_connect (app->greeter, "show-message", G_CALLBACK (on_show_message), app);
+    g_signal_connect (app->greeter, "reset", G_CALLBACK (on_greeter_reset), app);
 
     build_ui (app);
     clock_tick (app);
