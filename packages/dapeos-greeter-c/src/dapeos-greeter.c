@@ -316,8 +316,13 @@ build_ui (App *app)
     g_object_unref (css);
 
     gtk_widget_show_all (app->window);
-    gtk_widget_set_visible (app->username, !app->lock_mode && lightdm_greeter_get_show_manual_login_hint (app->greeter));
-    if (!app->lock_mode) gtk_widget_grab_focus (app->password);
+    if (app->lock_mode) {
+        gtk_widget_set_visible (app->user_combo, FALSE);
+        gtk_widget_set_visible (app->username, FALSE);
+    } else {
+        gtk_widget_set_visible (app->username, lightdm_greeter_get_show_manual_login_hint (app->greeter));
+        gtk_widget_grab_focus (app->password);
+    }
 }
 
 int
