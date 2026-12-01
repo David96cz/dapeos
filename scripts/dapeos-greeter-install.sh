@@ -49,6 +49,7 @@ background=/usr/share/backgrounds/wallpaper.png
 show-clock=true
 clock-size=72
 clock-weight=300
+clock-format=auto
 CONF
 fi
 

@@ -256,18 +256,14 @@ fix_popup_cursor (gpointer data)
 {
     GdkCursor *cursor = gdk_cursor_new_for_display (gdk_display_get_default (), GDK_LEFT_PTR);
     GdkWindow *root = gdk_screen_get_root_window (gdk_screen_get_default ());
-    if (root) gdk_window_set_cursor (root, cursor);
-    GList *wins = gdk_screen_get_toplevel_windows (gdk_screen_get_default ());
-    for (GList *w = wins; w; w = w->next) {
-        GdkWindow *win = (GdkWindow *) w->data;
-        if (!win) continue;
-        gdk_window_set_cursor (win, cursor);
-        GList *children = gdk_window_get_children (win);
-        for (GList *c = children; c; c = c->next)
-            if (c->data) gdk_window_set_cursor ((GdkWindow *) c->data, cursor);
+    void set_rec (GdkWindow *w) {
+        if (!w) return;
+        gdk_window_set_cursor (w, cursor);
+        GList *children = gdk_window_get_children (w);
+        for (GList *c = children; c; c = c->next) set_rec ((GdkWindow *) c->data);
         g_list_free (children);
     }
-    g_list_free (wins);
+    set_rec (root);
     g_object_unref (cursor);
     (void) data;
     return G_SOURCE_REMOVE;
@@ -373,7 +369,7 @@ build_ui (App *app)
     gtk_widget_set_name (app->card, "dapeos-card");
     gtk_widget_set_halign (app->card, GTK_ALIGN_CENTER);
     gtk_widget_set_valign (app->card, GTK_ALIGN_CENTER);
-    gtk_widget_set_size_request (app->card, 420, -1);
+    gtk_widget_set_size_request (app->card, 420, app->lock_mode ? 170 : 260);
     gtk_box_pack_start (GTK_BOX (center), app->card, FALSE, FALSE, 0);
 
     app->lock_user = gtk_label_new ("");
@@ -433,12 +429,15 @@ build_ui (App *app)
     gtk_box_pack_start (GTK_BOX (app->card), app->login_button, FALSE, FALSE, 0);
 
     app->message = gtk_label_new ("");
-    gtk_label_set_line_wrap (GTK_LABEL (app->message), TRUE);
+    gtk_label_set_line_wrap (GTK_LABEL (app->message), FALSE);
+    gtk_label_set_ellipsize (GTK_LABEL (app->message), PANGO_ELLIPSIZE_END);
+    gtk_widget_set_size_request (app->message, 360, 18);
     gtk_widget_set_name (app->message, "dapeos-message");
     gtk_widget_set_visible (app->message, FALSE);
     gtk_box_pack_start (GTK_BOX (app->card), app->message, FALSE, FALSE, 0);
 
     GtkWidget *power = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 24);
+    gtk_box_set_homogeneous (GTK_BOX (power), TRUE);
     gtk_widget_set_name (power, "dapeos-power");
     gtk_widget_set_halign (power, GTK_ALIGN_CENTER);
     const gchar *labels[] = {"Suspend", "Restart", "Shut Down"};
@@ -467,7 +466,7 @@ build_ui (App *app)
 
     GtkSettings *settings = gtk_settings_get_default ();
     g_object_set (settings, "gtk-icon-theme-name", "Papirus-Dark", NULL);
-    g_object_set (settings, "gtk-cursor-theme-name", "Adwaita", NULL);
+    g_object_set (settings, "gtk-cursor-theme-name", "breeze", NULL);
     g_object_set (settings, "gtk-cursor-theme-size", 24, NULL);
 
     GtkCssProvider *css = gtk_css_provider_new ();
@@ -475,7 +474,7 @@ build_ui (App *app)
         "window { background-color: #071820; }"
         "#dapeos-clock { color: #ffffff; font-size: %dpx; font-weight: %d; }"
         "#dapeos-date { color: rgba(255,255,255,0.82); font-size: 18px; }"
-        "#dapeos-card { background-color: rgba(8,25,32,0.94); border-radius: 14px; padding: 16px; }"
+        "#dapeos-card { background-color: rgba(8,25,32,0.94); border-radius: 14px; padding: 24px; }"
         "#dapeos-card entry { background: rgba(255,255,255,0.10); color: #ffffff; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; font-size: 15px; }"
         "#dapeos-card button { background: rgba(255,255,255,0.10); color: #ffffff; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; font-size: 14px; }"
         "#dapeos-card button:hover { background: rgba(42,127,202,0.75); }"
