@@ -2,6 +2,8 @@
 #include <lightdm.h>
 #include <string.h>
 #include <grp.h>
+#include <langinfo.h>
+#include <locale.h>
 
 typedef struct {
     LightDMGreeter *greeter;
@@ -12,7 +14,10 @@ typedef struct {
     GtkWidget *username;
     GtkWidget *password;
     GtkWidget *login_button;
+    GtkWidget *prompt;
     GtkWidget *message;
+    gboolean auth_in_progress;
+    gint clock_format;
     GtkWidget *card;
     GtkWidget *user_label;
     GtkWidget *lock_user;
@@ -34,6 +39,7 @@ show_error (App *app, const gchar *text)
 }
 
 static gchar *selected_user (App *app);
+static void on_response (GtkButton *button, gpointer data);
 
 static gboolean
 user_is_nopasswd (const gchar *name)
@@ -91,7 +97,15 @@ clock_tick (gpointer data)
         return G_SOURCE_CONTINUE;
     }
     GDateTime *now = g_date_time_new_now_local ();
-    gchar *t = g_date_time_format (now, "%H:%M");
+    const gchar *fmt;
+    if (app->clock_format == 1) fmt = "%I:%M %p";
+    else if (app->clock_format == 2) fmt = "%H:%M";
+    else {
+        setlocale (LC_TIME, "");
+        const gchar *ampm = nl_langinfo (T_FMT_AMPM);
+        fmt = (ampm && *ampm) ? "%I:%M %p" : "%H:%M";
+    }
+    gchar *t = g_date_time_format (now, fmt);
     gchar *d = g_date_time_format (now, "%A, %B %d, %Y");
     gtk_label_set_text (GTK_LABEL (app->clock), t);
     gtk_label_set_text (GTK_LABEL (app->date), d);
@@ -130,6 +144,7 @@ on_login (GtkButton *button, gpointer data)
 {
     (void) button;
     App *app = data;
+    if (app->auth_in_progress) { on_response (NULL, app); return; }
     gchar *user = selected_user (app);
     if (!user || !*user) { show_error (app, "Enter a username."); g_free (user); return; }
     show_error (app, "");
@@ -137,6 +152,8 @@ on_login (GtkButton *button, gpointer data)
     if (!lightdm_greeter_authenticate (app->greeter, user, &error)) {
         show_error (app, error ? error->message : "Authentication failed.");
         if (error) g_error_free (error);
+    } else {
+        app->auth_in_progress = TRUE;
     }
     g_free (user);
 }
@@ -146,7 +163,12 @@ on_prompt (LightDMGreeter *greeter, const gchar *text, LightDMPromptType type, g
 {
     (void) greeter;
     App *app = data;
-    show_error (app, text);
+    app->auth_in_progress = TRUE;
+    show_error (app, "");
+    if (app->prompt) {
+        gtk_label_set_text (GTK_LABEL (app->prompt), text ? text : "");
+        gtk_widget_set_visible (app->prompt, text && *text);
+    }
     gtk_entry_set_visibility (GTK_ENTRY (app->password), type != LIGHTDM_PROMPT_TYPE_SECRET);
     gtk_entry_set_text (GTK_ENTRY (app->password), "");
     gtk_widget_grab_focus (app->password);
@@ -164,6 +186,8 @@ static void
 on_auth_complete (LightDMGreeter *greeter, gpointer data)
 {
     App *app = data;
+    app->auth_in_progress = FALSE;
+    gtk_widget_set_visible (app->prompt, FALSE);
     if (lightdm_greeter_get_is_authenticated (greeter)) {
         GError *error = NULL;
         if (!lightdm_greeter_start_session_sync (greeter, NULL, &error)) {
@@ -226,8 +250,15 @@ fix_popup_cursor (gpointer data)
     GdkWindow *root = gdk_screen_get_root_window (gdk_screen_get_default ());
     if (root) gdk_window_set_cursor (root, cursor);
     GList *wins = gdk_screen_get_toplevel_windows (gdk_screen_get_default ());
-    for (GList *w = wins; w; w = w->next)
-        if (w->data) gdk_window_set_cursor ((GdkWindow *) w->data, cursor);
+    for (GList *w = wins; w; w = w->next) {
+        GdkWindow *win = (GdkWindow *) w->data;
+        if (!win) continue;
+        gdk_window_set_cursor (win, cursor);
+        GList *children = gdk_window_get_children (win);
+        for (GList *c = children; c; c = c->next)
+            if (c->data) gdk_window_set_cursor ((GdkWindow *) c->data, cursor);
+        g_list_free (children);
+    }
     g_list_free (wins);
     g_object_unref (cursor);
     (void) data;
@@ -278,6 +309,10 @@ load_config (App *app)
             app->clock_size = CLAMP (g_key_file_get_integer (kf, "Greeter", "clock-size", NULL), 40, 160);
         if (g_key_file_has_key (kf, "Greeter", "clock-weight", NULL))
             app->clock_weight = CLAMP (g_key_file_get_integer (kf, "Greeter", "clock-weight", NULL), 100, 900);
+        gchar *cf = g_key_file_get_string (kf, "Greeter", "clock-format", NULL);
+        if (g_strcmp0 (cf, "12") == 0) app->clock_format = 1;
+        else if (g_strcmp0 (cf, "24") == 0) app->clock_format = 2;
+        g_free (cf);
     }
     g_key_file_free (kf);
     g_free (path);
@@ -366,6 +401,12 @@ build_ui (App *app)
     gtk_widget_set_visible (app->username, !app->lock_mode && lightdm_greeter_get_show_manual_login_hint (app->greeter));
     gtk_box_pack_start (GTK_BOX (app->card), app->username, FALSE, FALSE, 0);
 
+    app->prompt = gtk_label_new ("");
+    gtk_widget_set_name (app->prompt, "dapeos-prompt");
+    gtk_widget_set_visible (app->prompt, FALSE);
+    gtk_widget_set_halign (app->prompt, GTK_ALIGN_START);
+    gtk_box_pack_start (GTK_BOX (app->card), app->prompt, FALSE, FALSE, 0);
+
     app->password = gtk_entry_new ();
     gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), "Password");
     gtk_entry_set_visibility (GTK_ENTRY (app->password), FALSE);
@@ -429,6 +470,8 @@ build_ui (App *app)
         "#dapeos-card combobox menu { background: #0b222b; color: #ffffff; }"
         "#dapeos-card combobox menu menuitem:hover { background: #2a7fca; }"
         "#dapeos-user { color: #ffffff; font-size: 17px; font-weight: 500; margin-bottom: 2px; }"
+        "#dapeos-prompt { color: rgba(255,255,255,0.75); font-size: 12px; }"
+        "#dapeos-card entry { caret-color: #ffffff; }"
         "#dapeos-power button { background: transparent; border: none; padding: 0; min-width: 52px; min-height: 52px; }"
         "#dapeos-power button:hover { background: rgba(255,255,255,0.08); border-radius: 10px; }"
         "#dapeos-power label { color: #ffffff; font-size: 12px; }"
@@ -468,11 +511,13 @@ build_ui (App *app)
 int
 main (int argc, char **argv)
 {
+    setlocale (LC_ALL, "");
     gtk_init (&argc, &argv);
     App *app = g_new0 (App, 1);
     app->show_clock = TRUE;
     app->clock_size = 72;
     app->clock_weight = 300;
+    app->clock_format = 0;
     app->background = g_strdup ("/usr/share/backgrounds/wallpaper.png");
     load_config (app);
 
