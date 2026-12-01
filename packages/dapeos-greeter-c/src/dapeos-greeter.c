@@ -164,10 +164,12 @@ on_prompt (LightDMGreeter *greeter, const gchar *text, LightDMPromptType type, g
     (void) greeter;
     App *app = data;
     app->auth_in_progress = TRUE;
-    gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), text && *text ? text : "Password");
+    gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), "Password");
     gtk_entry_set_visibility (GTK_ENTRY (app->password), type != LIGHTDM_PROMPT_TYPE_SECRET);
-    gtk_entry_set_text (GTK_ENTRY (app->password), "");
-    gtk_widget_grab_focus (app->password);
+    if (gtk_entry_get_text_length (GTK_ENTRY (app->password)) > 0)
+        on_response (NULL, app);
+    else
+        gtk_widget_grab_focus (app->password);
 }
 
 static void
