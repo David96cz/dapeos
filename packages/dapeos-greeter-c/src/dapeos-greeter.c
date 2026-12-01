@@ -447,6 +447,7 @@ build_ui (App *app)
         g_free (lock_name);
     }
     gtk_widget_show_all (app->window);
+    gtk_widget_set_visible (app->message, FALSE);
     GdkWindow *win = gtk_widget_get_window (app->window);
     if (win) {
         GdkCursor *cursor = gdk_cursor_new_for_display (gdk_display_get_default (), GDK_LEFT_PTR);
