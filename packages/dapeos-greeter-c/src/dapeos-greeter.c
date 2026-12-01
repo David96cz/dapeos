@@ -10,7 +10,8 @@ typedef struct {
     GtkWidget *window;
     GtkWidget *clock;
     GtkWidget *date;
-    GtkWidget *user_combo;
+    GtkWidget *user_button;
+    GtkWidget *user_popover;
     GtkWidget *username;
     GtkWidget *password;
     GtkWidget *login_button;
@@ -131,12 +132,9 @@ selected_user (App *app)
         if (list) return g_strdup (lightdm_user_get_name (LIGHTDM_USER (list->data)));
         return NULL;
     }
-    const gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
-    if (id && g_strcmp0 (id, "__other__") == 0)
-        return g_strdup (gtk_entry_get_text (GTK_ENTRY (app->username)));
     if (app->selected_user && *app->selected_user)
         return g_strdup (app->selected_user);
-    return g_strdup (id ? id : "");
+    return g_strdup (gtk_entry_get_text (GTK_ENTRY (app->username)));
 }
 
 static void
@@ -239,21 +237,24 @@ on_response (GtkButton *button, gpointer data)
 }
 
 static void
-on_user_changed (GtkComboBox *combo, gpointer data)
+on_user_row_activated (GtkListBox *list, GtkListBoxRow *row, gpointer data)
 {
-    (void) combo;
+    (void) list;
     App *app = data;
-    const gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
-    gboolean other = id && g_strcmp0 (id, "__other__") == 0;
-    gtk_widget_set_visible (app->username, other);
-    if (other) gtk_widget_grab_focus (app->username);
-    if (other) {
+    const gchar *id = g_object_get_data (G_OBJECT (row), "username");
+    if (g_strcmp0 (id, "__other__") == 0) {
         g_free (app->selected_user);
         app->selected_user = NULL;
+        gtk_widget_set_visible (app->username, TRUE);
+        gtk_widget_grab_focus (app->username);
+        gtk_button_set_label (GTK_BUTTON (app->user_button), "Other…");
     } else if (id) {
         g_free (app->selected_user);
         app->selected_user = g_strdup (id);
+        gtk_widget_set_visible (app->username, FALSE);
+        gtk_button_set_label (GTK_BUTTON (app->user_button), id);
     }
+    if (app->user_popover) gtk_popover_popdown (GTK_POPOVER (app->user_popover));
     update_auth_fields (app);
 }
 
@@ -286,18 +287,10 @@ on_greeter_reset (LightDMGreeter *greeter, gpointer data)
     (void) greeter;
     App *app = data;
     if (app->lock_mode || !app->selected_user) return;
-    g_signal_handlers_block_by_func (app->user_combo, on_user_changed, app);
-    gtk_combo_box_set_active_id (GTK_COMBO_BOX (app->user_combo), app->selected_user);
-    g_signal_handlers_unblock_by_func (app->user_combo, on_user_changed, app);
+    if (app->user_button && app->selected_user)
+        gtk_button_set_label (GTK_BUTTON (app->user_button), app->selected_user);
 }
 
-static void
-on_combo_popup (GtkComboBox *combo, gpointer data)
-{
-    (void) combo; (void) data;
-    g_timeout_add (100, fix_popup_cursor, NULL);
-    g_timeout_add (250, fix_popup_cursor, NULL);
-}
 
 static void
 on_power (GtkButton *button, gpointer data)
@@ -392,38 +385,63 @@ build_ui (App *app)
         gtk_box_pack_start (GTK_BOX (app->card), app->lock_user, FALSE, FALSE, 0);
     }
 
-    app->user_combo = gtk_combo_box_text_new ();
-    gtk_widget_set_size_request (app->user_combo, -1, 42);
+    app->user_button = gtk_menu_button_new ();
+    gtk_widget_set_size_request (app->user_button, -1, 42);
+    GtkWidget *popover = gtk_popover_new (app->user_button);
+    app->user_popover = popover;
+    GtkWidget *user_list = gtk_list_box_new ();
+    gtk_list_box_set_selection_mode (GTK_LIST_BOX (user_list), GTK_SELECTION_NONE);
+    gtk_widget_set_size_request (user_list, 320, -1);
     LightDMUserList *users = lightdm_user_list_get_instance ();
-    GList *list = lightdm_user_list_get_users (users);
-    gboolean first = TRUE;
-    for (GList *l = list; l; l = l->next) {
+    GList *ulist = lightdm_user_list_get_users (users);
+    gchar *initial_name = NULL;
+    for (GList *l = ulist; l; l = l->next) {
         const gchar *name = lightdm_user_get_name (LIGHTDM_USER (l->data));
         const gchar *display = lightdm_user_get_display_name (LIGHTDM_USER (l->data));
-        gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (app->user_combo), name, display && *display ? display : name);
-        if (first) { gtk_combo_box_set_active (GTK_COMBO_BOX (app->user_combo), 0); first = FALSE; }
+        GtkWidget *row = gtk_list_box_row_new ();
+        GtkWidget *lbl = gtk_label_new (display && *display ? display : name);
+        gtk_widget_set_halign (lbl, GTK_ALIGN_START);
+        gtk_widget_set_margin_start (lbl, 10);
+        gtk_widget_set_margin_end (lbl, 10);
+        gtk_widget_set_margin_top (lbl, 6);
+        gtk_widget_set_margin_bottom (lbl, 6);
+        gtk_container_add (GTK_CONTAINER (row), lbl);
+        g_object_set_data_full (G_OBJECT (row), "username", g_strdup (name), g_free);
+        gtk_list_box_insert (GTK_LIST_BOX (user_list), row, -1);
+        if (!initial_name) initial_name = g_strdup (name);
     }
-    if (!app->lock_mode)
-        gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (app->user_combo), "__other__", "Other…");
-    if (app->lock_mode) gtk_widget_set_visible (app->user_combo, FALSE);
-    {
-        const gchar *hint = lightdm_greeter_get_select_user_hint (app->greeter);
-        if (!app->lock_mode && hint && *hint)
-            gtk_combo_box_set_active_id (GTK_COMBO_BOX (app->user_combo), hint);
-        gchar *cache = g_build_filename ("/var/lib/lightdm/.cache", "dapeos-last-user", NULL);
-        gchar *last = NULL;
-        if (!app->lock_mode && g_file_get_contents (cache, &last, NULL, NULL)) {
-            g_strstrip (last);
-            if (*last) gtk_combo_box_set_active_id (GTK_COMBO_BOX (app->user_combo), last);
-        }
-        g_free (last);
-        g_free (cache);
-        const gchar *initial = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
-        if (initial) app->selected_user = g_strdup (initial);
+    if (!app->lock_mode) {
+        GtkWidget *row = gtk_list_box_row_new ();
+        GtkWidget *lbl = gtk_label_new ("Other…");
+        gtk_widget_set_halign (lbl, GTK_ALIGN_START);
+        gtk_widget_set_margin_start (lbl, 10);
+        gtk_widget_set_margin_end (lbl, 10);
+        gtk_widget_set_margin_top (lbl, 6);
+        gtk_widget_set_margin_bottom (lbl, 6);
+        gtk_container_add (GTK_CONTAINER (row), lbl);
+        g_object_set_data_full (G_OBJECT (row), "username", g_strdup ("__other__"), g_free);
+        gtk_list_box_insert (GTK_LIST_BOX (user_list), row, -1);
     }
-    g_signal_connect (app->user_combo, "changed", G_CALLBACK (on_user_changed), app);
-    g_signal_connect (app->user_combo, "popup", G_CALLBACK (on_combo_popup), app);
-    gtk_box_pack_start (GTK_BOX (app->card), app->user_combo, FALSE, FALSE, 0);
+    gtk_container_add (GTK_CONTAINER (popover), user_list);
+    gtk_widget_show_all (user_list);
+    gtk_menu_button_set_popover (GTK_MENU_BUTTON (app->user_button), popover);
+    g_signal_connect (user_list, "row-activated", G_CALLBACK (on_user_row_activated), app);
+
+    const gchar *hint = lightdm_greeter_get_select_user_hint (app->greeter);
+    gchar *cache = g_build_filename ("/var/lib/lightdm/.cache", "dapeos-last-user", NULL);
+    gchar *last = NULL;
+    if (!app->lock_mode && g_file_get_contents (cache, &last, NULL, NULL)) {
+        g_strstrip (last);
+        if (*last) { g_free (initial_name); initial_name = g_strdup (last); }
+    }
+    if (!app->lock_mode && hint && *hint) { g_free (initial_name); initial_name = g_strdup (hint); }
+    g_free (last);
+    g_free (cache);
+    app->selected_user = initial_name ? g_strdup (initial_name) : NULL;
+    gtk_button_set_label (GTK_BUTTON (app->user_button), initial_name ? initial_name : "");
+    g_free (initial_name);
+    if (app->lock_mode) gtk_widget_set_visible (app->user_button, FALSE);
+    gtk_box_pack_start (GTK_BOX (app->card), app->user_button, FALSE, FALSE, 0);
 
     app->username = gtk_entry_new ();
     gtk_entry_set_placeholder_text (GTK_ENTRY (app->username), "Username");
@@ -530,7 +548,7 @@ build_ui (App *app)
     update_auth_fields (app);
     g_file_set_contents ("/tmp/dapeos-greeter-ready", "", 0, NULL);
     if (app->lock_mode) {
-        gtk_widget_set_visible (app->user_combo, FALSE);
+        gtk_widget_set_visible (app->user_button, FALSE);
         gtk_widget_set_visible (app->username, FALSE);
     } else {
         gtk_widget_set_visible (app->username, FALSE);
