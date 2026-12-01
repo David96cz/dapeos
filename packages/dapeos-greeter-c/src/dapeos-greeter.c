@@ -471,7 +471,7 @@ build_ui (App *app)
 
     GtkSettings *settings = gtk_settings_get_default ();
     g_object_set (settings, "gtk-icon-theme-name", "Papirus-Dark", NULL);
-    g_object_set (settings, "gtk-cursor-theme-name", "breeze", NULL);
+    g_object_set (settings, "gtk-cursor-theme-name", "breeze_cursors", NULL);
     g_object_set (settings, "gtk-cursor-theme-size", 24, NULL);
 
     GtkCssProvider *css = gtk_css_provider_new ();
