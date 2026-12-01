@@ -417,7 +417,7 @@ build_ui (App *app)
 
     app->username = gtk_entry_new ();
     gtk_entry_set_placeholder_text (GTK_ENTRY (app->username), "Username");
-    gtk_widget_set_visible (app->username, !app->lock_mode && lightdm_greeter_get_show_manual_login_hint (app->greeter));
+    gtk_widget_set_visible (app->username, FALSE);
     gtk_box_pack_start (GTK_BOX (app->card), app->username, FALSE, FALSE, 0);
 
     app->password = gtk_entry_new ();
@@ -516,7 +516,7 @@ build_ui (App *app)
         gtk_widget_set_visible (app->user_combo, FALSE);
         gtk_widget_set_visible (app->username, FALSE);
     } else {
-        gtk_widget_set_visible (app->username, lightdm_greeter_get_show_manual_login_hint (app->greeter));
+        gtk_widget_set_visible (app->username, FALSE);
         gtk_widget_grab_focus (app->password);
     }
 }
