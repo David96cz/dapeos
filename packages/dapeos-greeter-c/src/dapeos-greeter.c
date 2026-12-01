@@ -158,6 +158,13 @@ on_login (GtkButton *button, gpointer data)
     g_free (user);
 }
 
+static gboolean
+auto_respond (gpointer data)
+{
+    on_response (NULL, data);
+    return G_SOURCE_REMOVE;
+}
+
 static void
 on_prompt (LightDMGreeter *greeter, const gchar *text, LightDMPromptType type, gpointer data)
 {
@@ -167,7 +174,7 @@ on_prompt (LightDMGreeter *greeter, const gchar *text, LightDMPromptType type, g
     gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), "Password");
     gtk_entry_set_visibility (GTK_ENTRY (app->password), type != LIGHTDM_PROMPT_TYPE_SECRET);
     if (gtk_entry_get_text_length (GTK_ENTRY (app->password)) > 0)
-        on_response (NULL, app);
+        g_idle_add (auto_respond, app);
     else
         gtk_widget_grab_focus (app->password);
 }
