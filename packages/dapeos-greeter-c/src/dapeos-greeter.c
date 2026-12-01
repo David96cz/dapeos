@@ -353,7 +353,7 @@ build_ui (App *app)
         gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (app->user_combo), name, display && *display ? display : name);
         if (first) { gtk_combo_box_set_active (GTK_COMBO_BOX (app->user_combo), 0); first = FALSE; }
     }
-    if (lightdm_greeter_get_show_manual_login_hint (app->greeter))
+    if (!app->lock_mode)
         gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (app->user_combo), "__other__", "Other…");
     if (app->lock_mode) gtk_widget_set_visible (app->user_combo, FALSE);
     {
