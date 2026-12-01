@@ -204,16 +204,6 @@ on_user_changed (GtkComboBox *combo, gpointer data)
     update_auth_fields (app);
 }
 
-static gboolean
-on_key (GtkWidget *widget, GdkEventKey *event, gpointer data)
-{
-    (void) widget;
-    if (event->keyval == GDK_KEY_Return) {
-        on_response (NULL, data);
-        return TRUE;
-    }
-    return FALSE;
-}
 
 static void
 on_power (GtkButton *button, gpointer data)
@@ -388,7 +378,12 @@ build_ui (App *app)
         g_free (lock_name);
     }
     gtk_widget_show_all (app->window);
-    gtk_widget_set_cursor_from_name (app->window, "default");
+    GdkWindow *win = gtk_widget_get_window (app->window);
+    if (win) {
+        GdkCursor *cursor = gdk_cursor_new_for_display (gdk_display_get_default (), GDK_LEFT_PTR);
+        gdk_window_set_cursor (win, cursor);
+        g_object_unref (cursor);
+    }
     update_auth_fields (app);
     g_file_set_contents ("/tmp/dapeos-greeter-ready", "", 0, NULL);
     if (app->lock_mode) {
