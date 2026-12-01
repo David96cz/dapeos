@@ -373,7 +373,7 @@ build_ui (App *app)
     gtk_widget_set_name (app->card, "dapeos-card");
     gtk_widget_set_halign (app->card, GTK_ALIGN_CENTER);
     gtk_widget_set_valign (app->card, GTK_ALIGN_CENTER);
-    gtk_widget_set_size_request (app->card, 420, app->lock_mode ? 170 : 260);
+    gtk_widget_set_size_request (app->card, 420, -1);
     gtk_box_pack_start (GTK_BOX (center), app->card, FALSE, FALSE, 0);
 
     app->lock_user = gtk_label_new ("");
@@ -438,7 +438,8 @@ build_ui (App *app)
     gtk_widget_set_size_request (app->message, 360, 18);
     gtk_widget_set_name (app->message, "dapeos-message");
     gtk_widget_set_visible (app->message, FALSE);
-    gtk_box_pack_start (GTK_BOX (app->card), app->message, FALSE, FALSE, 0);
+    gtk_widget_set_halign (app->message, GTK_ALIGN_CENTER);
+    gtk_box_pack_start (GTK_BOX (center), app->message, FALSE, FALSE, 8);
 
     GtkWidget *power = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 24);
     gtk_box_set_homogeneous (GTK_BOX (power), TRUE);
