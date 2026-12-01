@@ -7,16 +7,16 @@ BUILD="$(mktemp -d)"
 trap 'rm -rf "$BUILD"' EXIT
 apt-get update -qq || true
 apt-get install -y build-essential pkg-config libgtk-3-dev liblightdm-gobject-dev || \
-    apt-get install -y build-essential pkg-config libgtk-3-dev liblightdm-gobject-1-dev || {
+    apt-get install -y build-essential pkg-config libgtk-3-dev libliblightdm-gobject-1-dev || {
         echo "Chybí vývojové balíčky GTK3/LightDM." >&2
         exit 1
     }
 pkg-config --exists gtk+-3.0 || { echo "Chybí pkg-config gtk+-3.0" >&2; exit 1; }
-pkg-config --exists lightdm-gobject-1 || { echo "Chybí pkg-config lightdm-gobject-1" >&2; exit 1; }
+pkg-config --exists liblightdm-gobject-1 || { echo "Chybí pkg-config liblightdm-gobject-1" >&2; exit 1; }
 
 gcc -O2 -Wall -o "$BUILD/dapeos-greeter" "$HERE/src/dapeos-greeter.c" \
-  $(pkg-config --cflags gtk+-3.0 lightdm-gobject-1) \
-  $(pkg-config --libs gtk+-3.0 lightdm-gobject-1)
+  $(pkg-config --cflags gtk+-3.0 liblightdm-gobject-1) \
+  $(pkg-config --libs gtk+-3.0 liblightdm-gobject-1)
 
 PKG="$BUILD/pkg"
 mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/share/xgreeters" "$PKG/etc/lightdm"
@@ -28,7 +28,7 @@ Package: dapeos-greeter-c
 Version: 1.0
 Architecture: $ARCH
 Maintainer: DapeOS <dapeos@localhost>
-Depends: libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, liblightdm-gobject-1-0
+Depends: libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, libliblightdm-gobject-1-0
 Description: DapeOS GTK LightDM greeter and lock screen
  Shared login and lock UI for DapeOS.
 CTRL
