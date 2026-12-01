@@ -389,6 +389,9 @@ build_ui (App *app)
         gtk_combo_box_text_append (GTK_COMBO_BOX_TEXT (app->user_combo), "__other__", "Other…");
     if (app->lock_mode) gtk_widget_set_visible (app->user_combo, FALSE);
     {
+        const gchar *hint = lightdm_greeter_get_select_user_hint (app->greeter);
+        if (!app->lock_mode && hint && *hint)
+            gtk_combo_box_set_active_id (GTK_COMBO_BOX (app->user_combo), hint);
         const gchar *initial = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
         if (initial) app->selected_user = g_strdup (initial);
     }
