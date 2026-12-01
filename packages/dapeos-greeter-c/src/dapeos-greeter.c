@@ -27,7 +27,10 @@ typedef struct {
 static void
 show_error (App *app, const gchar *text)
 {
-    if (app->message) gtk_label_set_text (GTK_LABEL (app->message), text ? text : "");
+    if (app->message) {
+        gtk_label_set_text (GTK_LABEL (app->message), text ? text : "");
+        gtk_widget_set_visible (app->message, text && *text);
+    }
 }
 
 static gchar *selected_user (App *app);
@@ -378,6 +381,7 @@ build_ui (App *app)
     app->message = gtk_label_new ("");
     gtk_label_set_line_wrap (GTK_LABEL (app->message), TRUE);
     gtk_widget_set_name (app->message, "dapeos-message");
+    gtk_widget_set_visible (app->message, FALSE);
     gtk_box_pack_start (GTK_BOX (app->card), app->message, FALSE, FALSE, 0);
 
     GtkWidget *power = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 24);
@@ -417,7 +421,7 @@ build_ui (App *app)
         "window { background-color: #071820; }"
         "#dapeos-clock { color: #ffffff; font-size: %dpx; font-weight: %d; }"
         "#dapeos-date { color: rgba(255,255,255,0.82); font-size: 18px; }"
-        "#dapeos-card { background-color: rgba(8,25,32,0.94); border-radius: 14px; padding: 16px; }"
+        "#dapeos-card { background-color: rgba(8,25,32,0.94); border-radius: 14px; padding: 16px 16px 8px 16px; }"
         "#dapeos-card entry { background: rgba(255,255,255,0.10); color: #ffffff; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; font-size: 15px; }"
         "#dapeos-card button { background: rgba(255,255,255,0.10); color: #ffffff; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; font-size: 14px; }"
         "#dapeos-card button:hover { background: rgba(42,127,202,0.75); }"
