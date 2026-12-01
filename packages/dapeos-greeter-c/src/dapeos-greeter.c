@@ -114,11 +114,16 @@ selected_user (App *app)
         if (list) return g_strdup (lightdm_user_get_name (LIGHTDM_USER (list->data)));
         return NULL;
     }
-    if (app->selected_user && *app->selected_user)
-        return g_strdup (app->selected_user);
     gchar *id = gtk_combo_box_get_active_id (GTK_COMBO_BOX (app->user_combo));
-    if (id && g_strcmp0 (id, "__other__") == 0)
-        return g_strdup (gtk_entry_get_text (GTK_ENTRY (app->username)));
+    if (id && g_strcmp0 (id, "__other__") == 0) {
+        gchar *name = g_strdup (gtk_entry_get_text (GTK_ENTRY (app->username)));
+        g_free (id);
+        return name;
+    }
+    if (app->selected_user && *app->selected_user) {
+        g_free (id);
+        return g_strdup (app->selected_user);
+    }
     return g_strdup (id);
 }
 
@@ -205,7 +210,10 @@ on_user_changed (GtkComboBox *combo, gpointer data)
     gboolean other = id && g_strcmp0 (id, "__other__") == 0;
     gtk_widget_set_visible (app->username, other);
     if (other) gtk_widget_grab_focus (app->username);
-    if (!other && id) {
+    if (other) {
+        g_free (app->selected_user);
+        app->selected_user = NULL;
+    } else if (id) {
         g_free (app->selected_user);
         app->selected_user = g_strdup (id);
     }
