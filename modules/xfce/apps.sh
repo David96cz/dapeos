@@ -17,7 +17,7 @@ rm -f /tmp/dapeos-greeter-ready
 /usr/bin/dapeos-greeter
 rc=$?
 [ "$rc" -eq 0 ] && exit 0
-exec /usr/sbin/slick-greeter
+exec /usr/sbin/lightdm-gtk-greeter
 SAFE
     chmod 755 /usr/local/bin/dapeos-greeter-safe
     cat > /usr/share/xgreeters/dapeos-greeter-safe.desktop <<'SAFEDESK'
