@@ -145,6 +145,11 @@ on_login (GtkButton *button, gpointer data)
     if (app->auth_in_progress) { on_response (NULL, app); return; }
     gchar *user = selected_user (app);
     if (!user || !*user) { show_error (app, "Enter a username."); g_free (user); return; }
+    if (!user_is_nopasswd (user) && gtk_entry_get_text_length (GTK_ENTRY (app->password)) == 0) {
+        show_error (app, "Enter password.");
+        g_free (user);
+        return;
+    }
     show_error (app, "");
     GError *error = NULL;
     if (!lightdm_greeter_authenticate (app->greeter, user, &error)) {
@@ -546,12 +551,12 @@ build_ui (App *app)
     }
     gtk_widget_show_all (app->window);
     gtk_widget_set_visible (app->message, FALSE);
+    GdkCursor *cursor = gdk_cursor_new_for_display (gdk_display_get_default (), GDK_LEFT_PTR);
     GdkWindow *win = gtk_widget_get_window (app->window);
-    if (win) {
-        GdkCursor *cursor = gdk_cursor_new_for_display (gdk_display_get_default (), GDK_LEFT_PTR);
-        gdk_window_set_cursor (win, cursor);
-        g_object_unref (cursor);
-    }
+    if (win) gdk_window_set_cursor (win, cursor);
+    GdkWindow *root = gdk_screen_get_root_window (screen);
+    if (root) gdk_window_set_cursor (root, cursor);
+    g_object_unref (cursor);
     update_auth_fields (app);
     g_file_set_contents ("/tmp/dapeos-greeter-ready", "", 0, NULL);
     if (app->lock_mode) {
