@@ -14,16 +14,9 @@ dapeos_greeter_c_setup() {
     cat > /usr/local/bin/dapeos-greeter-safe <<'SAFE'
 #!/bin/sh
 rm -f /tmp/dapeos-greeter-ready
-/usr/bin/dapeos-greeter &
-pid=$!
-i=0
-while [ "$i" -lt 150 ]; do
-    [ -f /tmp/dapeos-greeter-ready ] && { wait "$pid"; exit $?; }
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 0.1
-    i=$((i + 1))
-done
-kill "$pid" 2>/dev/null || true
+/usr/bin/dapeos-greeter
+rc=$?
+[ "$rc" -eq 0 ] && exit 0
 exec /usr/sbin/slick-greeter
 SAFE
     chmod 755 /usr/local/bin/dapeos-greeter-safe
