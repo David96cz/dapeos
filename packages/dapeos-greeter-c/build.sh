@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+ARCH="$(dpkg --print-architecture)"
+DEBARCH="$(dpkg --print-architecture)"
+BUILD="$(mktemp -d)"
+trap 'rm -rf "$BUILD"' EXIT
+apt-get install -y build-essential pkg-config libgtk-3-dev liblightdm-gobject-dev
+
+gcc -O2 -Wall -o "$BUILD/dapeos-greeter" "$HERE/src/dapeos-greeter.c" \
+  $(pkg-config --cflags gtk+-3.0 lightdm-gobject-1) \
+  $(pkg-config --libs gtk+-3.0 lightdm-gobject-1)
+
+PKG="$BUILD/pkg"
+mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/share/xgreeters" "$PKG/etc/lightdm"
+cp "$BUILD/dapeos-greeter" "$PKG/usr/bin/"
+cp "$HERE/dapeos-greeter.desktop" "$PKG/usr/share/xgreeters/"
+cp "$HERE/dapeos-greeter.conf" "$PKG/etc/lightdm/"
+cat > "$PKG/DEBIAN/control" <<CTRL
+Package: dapeos-greeter-c
+Version: 1.0
+Architecture: $ARCH
+Maintainer: DapeOS <dapeos@localhost>
+Depends: libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, liblightdm-gobject-1-0
+Description: DapeOS GTK LightDM greeter and lock screen
+ Shared login and lock UI for DapeOS.
+CTRL
+dpkg-deb --root-owner-group --build "$PKG" "$HERE/dapeos-greeter-c_1.0_${DEBARCH}.deb"

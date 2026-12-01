@@ -1,0 +1,4 @@
+[Desktop Entry]
+Type=Application
+Name=DapeOS Greeter
+Exec=/usr/bin/dapeos-greeter
