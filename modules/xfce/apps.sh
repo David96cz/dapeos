@@ -9,6 +9,10 @@ dapeos_greeter_c_setup() {
     arch="$(dpkg --print-architecture)"
     deb="$srcdir/dapeos-greeter-c_1.0_${arch}.deb"
     if [ ! -f "$deb" ]; then
+        if [ "$arch" = "amd64" ]; then
+            log "VAROVÁNÍ: chybí hotový amd64 greeter, nekompiluji."
+            return 0
+        fi
         log "Kompiluji DapeOS greeter..."
         ( cd "$srcdir" && ./build.sh ) || { log "VAROVÁNÍ: greeter build selhal."; return 0; }
     else
@@ -50,6 +54,10 @@ dapeos_quicksettings_c_setup() {
     arch="$(dpkg --print-architecture)"
     deb="$pkg/dapeos-quicksettings-c_1.0_${arch}.deb"
     if [ ! -f "$deb" ]; then
+        if [ "$arch" = "amd64" ]; then
+            log "VAROVÁNÍ: chybí hotový amd64 quicksettings, nekompiluji."
+            return 0
+        fi
         command -v gcc >/dev/null 2>&1 || { log "VAROVÁNÍ: gcc není k dispozici, C quicksettings se nepřeloží."; return 0; }
         pkg-config --exists gtk+-3.0 || { log "VAROVÁNÍ: chybí GTK3 development balíčky."; return 0; }
         ( cd "$pkg" && ./build-deb.sh ) || { log "VAROVÁNÍ: C quicksettings build selhal."; return 0; }
@@ -436,9 +444,13 @@ dapeos_status_plugin_setup() {
     srcdir="$BASE_DIR/packages/dapeos-status-plugin"
     deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
     if [ -z "$deb" ] && [ -d "$srcdir" ]; then
-        log "Kompiluji DapeOS status plugin pro $arch..."
-        ( cd "$srcdir" && ./build.sh ) || true
-        deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
+        if [ "$arch" = "amd64" ]; then
+            log "VAROVÁNÍ: chybí hotový amd64 status plugin, nekompiluji."
+        else
+            log "Kompiluji DapeOS status plugin pro $arch..."
+            ( cd "$srcdir" && ./build.sh ) || true
+            deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
+        fi
     else
         [ -n "$deb" ] && log "Používám hotový DapeOS status plugin pro $arch."
     fi

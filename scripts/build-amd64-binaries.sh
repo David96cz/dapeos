@@ -15,10 +15,11 @@ cd "$ROOT/packages/dapeos-status-plugin"
 ./build.sh
 
 cd "$ROOT"
-git add \
-    packages/dapeos-greeter-c/dapeos-greeter-c_1.0_amd64.deb \
-    packages/dapeos-quicksettings-c/dapeos-quicksettings-c_1.0_amd64.deb \
-    packages/dapeos-status-plugin/dapeos-status-plugin_1.0_amd64.deb
-git commit -m "build: amd64 binaries" || true
-git push origin dev
-echo "AMD64 binaries pushed. Clean install on Celeron will not compile."
+echo "Hotovo. Balíčky jsou připravené:"
+echo "  packages/dapeos-greeter-c/dapeos-greeter-c_1.0_amd64.deb"
+echo "  packages/dapeos-quicksettings-c/dapeos-quicksettings-c_1.0_amd64.deb"
+echo "  packages/dapeos-status-plugin/dapeos-status-plugin_1.0_amd64.deb"
+echo "Teď je vědomě přidej a pushni sám:"
+echo "  git add packages/dapeos-greeter-c/dapeos-greeter-c_1.0_amd64.deb packages/dapeos-quicksettings-c/dapeos-quicksettings-c_1.0_amd64.deb packages/dapeos-status-plugin/dapeos-status-plugin_1.0_amd64.deb"
+echo "  git commit -m 'build: amd64 binaries'"
+echo "  git push origin dev"
