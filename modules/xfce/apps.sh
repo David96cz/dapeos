@@ -27,6 +27,16 @@ Name=DapeOS Greeter (safe)
 Exec=/usr/local/bin/dapeos-greeter-safe
 SAFEDESK
     chmod 644 /usr/share/xgreeters/dapeos-greeter-safe.desktop
+    if [ ! -f /etc/lightdm/dapeos-greeter.conf ]; then
+        cat > /etc/lightdm/dapeos-greeter.conf <<'GREETERCONF'
+[Greeter]
+background=/usr/share/backgrounds/wallpaper.png
+show-clock=true
+clock-size=72
+clock-weight=300
+clock-format=auto
+GREETERCONF
+    fi
 }
 
 dapeos_quicksettings_c_setup() {

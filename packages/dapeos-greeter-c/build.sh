@@ -21,7 +21,6 @@ PKG="$BUILD/pkg"
 mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/share/xgreeters" "$PKG/etc/lightdm"
 cp "$BUILD/dapeos-greeter" "$PKG/usr/bin/"
 cp "$HERE/dapeos-greeter.desktop" "$PKG/usr/share/xgreeters/"
-cp "$HERE/dapeos-greeter.conf" "$PKG/etc/lightdm/"
 cat > "$PKG/DEBIAN/control" <<CTRL
 Package: dapeos-greeter-c
 Version: 1.0
