@@ -13,6 +13,7 @@ typedef struct {
     GtkWidget *message;
     GtkWidget *card;
     GtkWidget *user_label;
+    GtkWidget *lock_user;
     gboolean lock_mode;
     gboolean show_clock;
     gchar *background;
@@ -77,6 +78,11 @@ selected_user (App *app)
         if (hint && *hint) return g_strdup (hint);
         LightDMUserList *users = lightdm_user_list_get_instance ();
         GList *list = lightdm_user_list_get_users (users);
+        for (GList *l = list; l; l = l->next) {
+            LightDMUser *user = LIGHTDM_USER (l->data);
+            if (lightdm_user_get_logged_in (user))
+                return g_strdup (lightdm_user_get_name (user));
+        }
         if (list) return g_strdup (lightdm_user_get_name (LIGHTDM_USER (list->data)));
         return NULL;
     }
@@ -246,12 +252,23 @@ build_ui (App *app)
     gtk_box_pack_start (GTK_BOX (clockbox), app->date, FALSE, FALSE, 0);
     gtk_box_pack_start (GTK_BOX (outer), clockbox, FALSE, FALSE, 0);
 
+    GtkWidget *center = gtk_box_new (GTK_ORIENTATION_VERTICAL, 0);
+    gtk_widget_set_hexpand (center, TRUE);
+    gtk_widget_set_vexpand (center, TRUE);
+    gtk_box_pack_start (GTK_BOX (outer), center, TRUE, TRUE, 0);
+
     app->card = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
     gtk_widget_set_name (app->card, "dapeos-card");
     gtk_widget_set_halign (app->card, GTK_ALIGN_CENTER);
     gtk_widget_set_valign (app->card, GTK_ALIGN_CENTER);
     gtk_widget_set_size_request (app->card, 420, -1);
-    gtk_box_pack_start (GTK_BOX (outer), app->card, TRUE, TRUE, 0);
+    gtk_box_pack_start (GTK_BOX (center), app->card, FALSE, FALSE, 0);
+
+    app->lock_user = gtk_label_new ("");
+    gtk_widget_set_name (app->lock_user, "dapeos-user");
+    gtk_widget_set_halign (app->lock_user, GTK_ALIGN_START);
+    gtk_widget_set_visible (app->lock_user, app->lock_mode);
+    gtk_box_pack_start (GTK_BOX (app->card), app->lock_user, FALSE, FALSE, 0);
 
     app->user_combo = gtk_combo_box_text_new ();
     gtk_widget_set_size_request (app->user_combo, -1, 42);
@@ -292,36 +309,60 @@ build_ui (App *app)
     gtk_widget_set_name (app->message, "dapeos-message");
     gtk_box_pack_start (GTK_BOX (app->card), app->message, FALSE, FALSE, 0);
 
-    GtkWidget *power = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
+    GtkWidget *power = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 24);
+    gtk_widget_set_name (power, "dapeos-power");
     gtk_widget_set_halign (power, GTK_ALIGN_CENTER);
     const gchar *labels[] = {"Suspend", "Restart", "Shut Down"};
     const gchar *actions[] = {"suspend", "restart", "shutdown"};
+    const gchar *icons[] = {"system-suspend", "system-reboot", "system-shutdown"};
     for (int i = 0; i < 3; i++) {
-        GtkWidget *b = gtk_button_new_with_label (labels[i]);
-        g_object_set_data (G_OBJECT (b), "app", app);
+        GtkWidget *b = gtk_button_new ();
+        GtkWidget *v = gtk_box_new (GTK_ORIENTATION_VERTICAL, 5);
+        GtkWidget *img = gtk_image_new_from_icon_name (icons[i], GTK_ICON_SIZE_DIALOG);
+        gtk_image_set_pixel_size (GTK_IMAGE (img), 32);
+        GtkWidget *lbl = gtk_label_new (labels[i]);
+        gtk_box_pack_start (GTK_BOX (v), img, FALSE, FALSE, 0);
+        gtk_box_pack_start (GTK_BOX (v), lbl, FALSE, FALSE, 0);
+        gtk_container_add (GTK_CONTAINER (b), v);
         g_signal_connect (b, "clicked", G_CALLBACK (on_power), (gpointer) actions[i]);
         gtk_box_pack_start (GTK_BOX (power), b, FALSE, FALSE, 0);
     }
-    gtk_box_pack_end (GTK_BOX (outer), power, FALSE, FALSE, 0);
+    gtk_box_pack_end (GTK_BOX (outer), power, FALSE, FALSE, 18);
 
     gtk_container_add (GTK_CONTAINER (app->window), overlay);
+
+    GtkSettings *settings = gtk_settings_get_default ();
+    g_object_set (settings, "gtk-icon-theme-name", "Papirus-Dark", NULL);
 
     GtkCssProvider *css = gtk_css_provider_new ();
     const gchar *style =
         "window { background-color: #071820; }"
         "#dapeos-clock { color: #ffffff; font-size: 72px; font-weight: 300; }"
         "#dapeos-date { color: rgba(255,255,255,0.82); font-size: 18px; }"
-        "#dapeos-card { background-color: rgba(8,25,32,0.92); border-radius: 14px; padding: 24px; }"
+        "#dapeos-card { background-color: rgba(8,25,32,0.94); border-radius: 14px; padding: 24px 26px; }"
         "#dapeos-card entry { background: rgba(255,255,255,0.10); color: #ffffff; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; font-size: 15px; }"
         "#dapeos-card button { background: rgba(255,255,255,0.10); color: #ffffff; border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; padding: 10px; font-size: 14px; }"
         "#dapeos-card button:hover { background: rgba(42,127,202,0.75); }"
+        "#dapeos-card combobox button { background: rgba(255,255,255,0.07); color: #ffffff; border: 1px solid rgba(255,255,255,0.14); }"
+        "#dapeos-card combobox menu { background: #0b222b; color: #ffffff; }"
+        "#dapeos-card combobox menu menuitem:hover { background: #2a7fca; }"
+        "#dapeos-user { color: #ffffff; font-size: 17px; font-weight: 500; margin-bottom: 2px; }"
+        "#dapeos-power button { background: transparent; border: none; padding: 4px; }"
+        "#dapeos-power button:hover { background: rgba(255,255,255,0.08); border-radius: 10px; }"
+        "#dapeos-power label { color: #ffffff; font-size: 12px; }"
         "#dapeos-message { color: #ffb4b4; font-size: 12px; }";
     gtk_css_provider_load_from_data (css, style, -1, NULL);
     gtk_style_context_add_provider_for_screen (gdk_screen_get_default (),
         GTK_STYLE_PROVIDER (css), GTK_STYLE_PROVIDER_PRIORITY_USER);
     g_object_unref (css);
 
+    if (app->lock_mode) {
+        gchar *lock_name = selected_user (app);
+        gtk_label_set_text (GTK_LABEL (app->lock_user), lock_name ? lock_name : "");
+        g_free (lock_name);
+    }
     gtk_widget_show_all (app->window);
+    gtk_widget_set_cursor_from_name (app->window, "default");
     g_file_set_contents ("/tmp/dapeos-greeter-ready", "", 0, NULL);
     if (app->lock_mode) {
         gtk_widget_set_visible (app->user_combo, FALSE);
