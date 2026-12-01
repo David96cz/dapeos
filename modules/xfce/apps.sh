@@ -6,10 +6,14 @@ dapeos_greeter_c_setup() {
     local srcdir="$BASE_DIR/packages/dapeos-greeter-c"
     local arch deb
     [ -d "$srcdir" ] || return 0
-    log "Kompiluji DapeOS greeter..."
-    ( cd "$srcdir" && ./build.sh ) || { log "VAROVÁNÍ: greeter build selhal."; return 0; }
     arch="$(dpkg --print-architecture)"
     deb="$srcdir/dapeos-greeter-c_1.0_${arch}.deb"
+    if [ ! -f "$deb" ]; then
+        log "Kompiluji DapeOS greeter..."
+        ( cd "$srcdir" && ./build.sh ) || { log "VAROVÁNÍ: greeter build selhal."; return 0; }
+    else
+        log "Používám hotový DapeOS greeter pro $arch."
+    fi
     [ -f "$deb" ] && apt-get install -y "$deb" || log "VAROVÁNÍ: greeter deb se nenainstaloval."
     cat > /usr/local/bin/dapeos-greeter-safe <<'SAFE'
 #!/bin/sh
@@ -42,12 +46,16 @@ GREETERCONF
 dapeos_quicksettings_c_setup() {
     local pkg="$CONTENTS_DIR/../packages/dapeos-quicksettings-c"
     [ -d "$pkg" ] || return 0
-    command -v gcc >/dev/null 2>&1 || { log "VAROVÁNÍ: gcc není k dispozici, C quicksettings se nepřeloží."; return 0; }
-    pkg-config --exists gtk+-3.0 || { log "VAROVÁNÍ: chybí GTK3 development balíčky."; return 0; }
-    ( cd "$pkg" && ./build-deb.sh ) || { log "VAROVÁNÍ: C quicksettings build selhal."; return 0; }
     local arch deb
     arch="$(dpkg --print-architecture)"
     deb="$pkg/dapeos-quicksettings-c_1.0_${arch}.deb"
+    if [ ! -f "$deb" ]; then
+        command -v gcc >/dev/null 2>&1 || { log "VAROVÁNÍ: gcc není k dispozici, C quicksettings se nepřeloží."; return 0; }
+        pkg-config --exists gtk+-3.0 || { log "VAROVÁNÍ: chybí GTK3 development balíčky."; return 0; }
+        ( cd "$pkg" && ./build-deb.sh ) || { log "VAROVÁNÍ: C quicksettings build selhal."; return 0; }
+    else
+        log "Používám hotový DapeOS quicksettings pro $arch."
+    fi
     [ -f "$deb" ] && apt-get install -y "$deb" || log "VAROVÁNÍ: C quicksettings deb se nenainstaloval."
 }
 
@@ -426,11 +434,14 @@ dapeos_status_plugin_setup() {
     local arch deb srcdir
     arch="$(dpkg --print-architecture)"
     srcdir="$BASE_DIR/packages/dapeos-status-plugin"
-    if [ -d "$srcdir" ]; then
+    deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
+    if [ -z "$deb" ] && [ -d "$srcdir" ]; then
         log "Kompiluji DapeOS status plugin pro $arch..."
         ( cd "$srcdir" && ./build.sh ) || true
+        deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
+    else
+        [ -n "$deb" ] && log "Používám hotový DapeOS status plugin pro $arch."
     fi
-    deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
     if [ -z "$deb" ]; then
         log "C status plugin pro $arch není k dispozici, ponechávám GenMon."
         return 0
