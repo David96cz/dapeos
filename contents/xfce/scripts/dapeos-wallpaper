@@ -24,9 +24,12 @@ done
 for p in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E '/(image-path|last-image|last-single-image)$'); do
     v=$(xfconf-query -c xfce4-desktop -p "$p" 2>/dev/null || true)
     if [ -n "$v" ] && [ "$v" != "$WALLPAPER" ] && [ -f "$v" ]; then
+        for style in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep -E '/image-style$'); do
+            xfconf-query -c xfce4-desktop -p "$style" -s 5 2>/dev/null || true
+        done
         mkdir -p "$(dirname "$MARKER")"
         touch "$MARKER"
-        log "ponechávám uživatelskou tapetu: $v"
+        log "ponechávám uživatelskou tapetu: $v (zoomed)"
         exit 0
     fi
 done
