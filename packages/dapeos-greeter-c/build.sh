@@ -28,7 +28,7 @@ Package: dapeos-greeter-c
 Version: 1.0
 Architecture: $ARCH
 Maintainer: DapeOS <dapeos@localhost>
-Depends: libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, libliblightdm-gobject-1-0
+Depends: libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, liblightdm-gobject-1-0
 Description: DapeOS GTK LightDM greeter and lock screen
  Shared login and lock UI for DapeOS.
 CTRL
