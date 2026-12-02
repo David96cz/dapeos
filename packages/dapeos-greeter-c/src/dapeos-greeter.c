@@ -514,8 +514,6 @@ build_ui (App *app)
 
     GtkSettings *settings = gtk_settings_get_default ();
     g_object_set (settings, "gtk-icon-theme-name", "Papirus-Dark", NULL);
-    g_object_set (settings, "gtk-cursor-theme-name", "breeze_cursors", NULL);
-    g_object_set (settings, "gtk-cursor-theme-size", 24, NULL);
 
     GtkCssProvider *css = gtk_css_provider_new ();
     gchar *style = g_strdup_printf (
@@ -551,12 +549,6 @@ build_ui (App *app)
     }
     gtk_widget_show_all (app->window);
     gtk_widget_set_visible (app->message, FALSE);
-    GdkCursor *cursor = gdk_cursor_new_for_display (gdk_display_get_default (), GDK_LEFT_PTR);
-    GdkWindow *win = gtk_widget_get_window (app->window);
-    if (win) gdk_window_set_cursor (win, cursor);
-    GdkWindow *root = gdk_screen_get_root_window (screen);
-    if (root) gdk_window_set_cursor (root, cursor);
-    g_object_unref (cursor);
     update_auth_fields (app);
     g_file_set_contents ("/tmp/dapeos-greeter-ready", "", 0, NULL);
     if (app->lock_mode) {
