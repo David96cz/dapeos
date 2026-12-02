@@ -31,9 +31,9 @@ setup_boot() {
     sed -i "s/^GRUB_TIMEOUT=.*/GRUB_TIMEOUT=$TIMEOUT/" /etc/default/grub
 
     if grep -q '^GRUB_TIMEOUT_STYLE=' /etc/default/grub; then
-        sed -i 's/^GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=hidden/' /etc/default/grub
+        sed -i 's/^GRUB_TIMEOUT_STYLE=.*/GRUB_TIMEOUT_STYLE=menu/' /etc/default/grub
     else
-        echo 'GRUB_TIMEOUT_STYLE=hidden' >> /etc/default/grub
+        echo 'GRUB_TIMEOUT_STYLE=menu' >> /etc/default/grub
     fi
 
     sed -i 's/^#GRUB_TERMINAL=console/GRUB_TERMINAL=console/' /etc/default/grub
