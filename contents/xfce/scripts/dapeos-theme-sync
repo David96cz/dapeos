@@ -5,9 +5,6 @@ case "$theme" in
     *[Dd]ark*) icon="Papirus-Dark" ;;
     *)         icon="Papirus-Light" ;;
 esac
-for prop in $(xfconf-query -c xfce4-panel -l 2>/dev/null | grep '/dark-mode$'); do
-    [ "$(xfconf-query -c xfce4-panel -p "$prop" 2>/dev/null)" = "true" ] && icon="Papirus-Dark"
-done
 DIR="$HOME/.local/share/icons/DapeOS-Icons"
 SWAP="$HOME/.local/share/icons/DapeOS-Icons-Swap"
 mkdir -p "$DIR/scalable" "$SWAP/scalable"
