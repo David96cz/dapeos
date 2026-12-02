@@ -100,6 +100,7 @@ xfce_panel_icons() {
     /usr/local/sbin/dapeos-panel-theme-light /usr/local/share/dapeos/panel
 
     if [ -f "$MONO_ICON" ] && [ -d "$USER_HOME/.local/share/icons/DapeOS-Icons/scalable" ]; then
+        install -m 644 "$SEARCH_ICON" "$USER_HOME/.local/share/icons/DapeOS-Icons/scalable/search.svg"
         install -m 644 "$MONO_ICON" "$USER_HOME/.local/share/icons/DapeOS-Icons/scalable/edit-find.svg"
         install -m 644 "$MONO_ICON" "$USER_HOME/.local/share/icons/DapeOS-Icons/scalable/edit-find-symbolic.svg"
         install -m 644 "$MONO_ICON" "$USER_HOME/.local/share/icons/DapeOS-Icons/scalable/search-symbolic.svg"
