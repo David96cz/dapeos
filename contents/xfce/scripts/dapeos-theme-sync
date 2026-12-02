@@ -40,19 +40,9 @@ MaxSize=512
 Type=Scalable
 Context=Applications
 EOF
-# Mono search icon: dark outline in light mode, light outline in dark mode.
-mono_icon="/usr/local/share/dapeos/panel/edit-find-mono-light.svg"
-case "$theme" in
-    *[Dd]ark*) mono_icon="/usr/local/share/dapeos/panel/edit-find-mono-dark.svg" ;;
-esac
-if [ -f "$mono_icon" ]; then
-    install -m 644 "$mono_icon" "$DIR/scalable/edit-find.svg"
-    install -m 644 "$mono_icon" "$DIR/scalable/edit-find-symbolic.svg"
-    install -m 644 "$mono_icon" "$DIR/scalable/search-symbolic.svg"
-    install -m 644 "$mono_icon" "$DIR/scalable/system-search-symbolic.svg"
-fi
-if [ -f "/usr/local/share/dapeos/panel/edit-find.svg" ]; then
-    install -m 644 "/usr/local/share/dapeos/panel/edit-find.svg" "$DIR/scalable/search.svg"
+# Blue lupa is only for Albert/Search; system edit-find stays Papirus.
+if [ -f "/usr/local/share/dapeos/panel/albert-search.svg" ]; then
+    install -m 644 "/usr/local/share/dapeos/panel/albert-search.svg" "$DIR/scalable/albert-search.svg"
 fi
 
 # gtk-update-icon-cache needs at least one real icon.
