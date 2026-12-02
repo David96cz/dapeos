@@ -97,12 +97,19 @@ xfce_panel_icons() {
     /usr/local/sbin/dapeos-panel-theme-light /usr/local/share/dapeos/panel
 
     SEARCH_ICON="$CONTENTS_DIR/xfce/icons/panel/edit-find.svg"
+    MONO_ICON="$CONTENTS_DIR/xfce/icons/panel/edit-find-mono.svg"
     if [ -f "$SEARCH_ICON" ]; then
         for theme in Papirus-Dark Papirus-Light; do
             find -L "/usr/share/icons/$theme" -name 'search.svg'  -print0 2>/dev/null |
             while IFS= read -r -d '' f; do
                 cp -f "$SEARCH_ICON" "$f"
             done
+            if [ -f "$MONO_ICON" ]; then
+                find -L "/usr/share/icons/$theme" -name 'edit-find.svg' -print0 2>/dev/null |
+                while IFS= read -r -d '' f; do
+                    cp -f "$MONO_ICON" "$f"
+                done
+            fi
             gtk-update-icon-cache -f -t "/usr/share/icons/$theme" >/dev/null 2>&1 || true
         done
     fi
