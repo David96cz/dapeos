@@ -240,7 +240,7 @@ build_svg (DapeosStatus *st)
         total, H, total, H);
 
     if (st->net_type == 1) {
-        g_string_append_printf (s, "<g transform=\"translate(%d,-1.5) scale(%.4f)\" fill=\"%s\">", x, scale, color);
+        g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%.4f)\" fill=\"%s\">", x, scale, color);
         g_string_append (s, "<rect x=\"4\" y=\"8\" width=\"14\" height=\"8\" rx=\"2\"/>");
         g_string_append (s, "<rect x=\"6\" y=\"4\" width=\"2\" height=\"5\" rx=\"1\"/>");
         g_string_append (s, "<rect x=\"10\" y=\"4\" width=\"2\" height=\"5\" rx=\"1\"/>");
