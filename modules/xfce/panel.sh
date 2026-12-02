@@ -98,6 +98,14 @@ xfce_panel_icons() {
 
     SEARCH_ICON="$CONTENTS_DIR/xfce/icons/panel/edit-find.svg"
     MONO_ICON="$CONTENTS_DIR/xfce/icons/panel/edit-find-mono.svg"
+
+    # Panel themes must always use the blue search icon, never the mono one.
+    for dst in Papirus-Panel Papirus-Panel-Light; do
+        [ -d "/usr/share/icons/$dst/scalable" ] || continue
+        rm -f "/usr/share/icons/$dst/scalable/search.svg"
+        cp -f "$SEARCH_ICON" "/usr/share/icons/$dst/scalable/search.svg"
+        gtk-update-icon-cache -f -t "/usr/share/icons/$dst" >/dev/null 2>&1 || true
+    done
     if [ -f "$SEARCH_ICON" ]; then
         for theme in Papirus-Dark Papirus-Light; do
             find -L "/usr/share/icons/$theme" -name 'search.svg'  -print0 2>/dev/null |
