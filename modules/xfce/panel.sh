@@ -93,6 +93,9 @@ xfce_panel_icons() {
     install -m 755 "$CONTENTS_DIR/xfce/scripts/dapeos-panel-theme-light" /usr/local/sbin/
     install -m 755 "$CONTENTS_DIR/xfce/scripts/dapeos-panel-watch" /usr/local/bin/
 
+    SEARCH_ICON="$CONTENTS_DIR/xfce/icons/panel/edit-find.svg"
+    MONO_ICON="$CONTENTS_DIR/xfce/icons/panel/edit-find-mono.svg"
+
     /usr/local/sbin/dapeos-panel-theme /usr/local/share/dapeos/panel
     /usr/local/sbin/dapeos-panel-theme-light /usr/local/share/dapeos/panel
 
