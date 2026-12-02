@@ -96,6 +96,13 @@ xfce_panel_icons() {
     /usr/local/sbin/dapeos-panel-theme /usr/local/share/dapeos/panel
     /usr/local/sbin/dapeos-panel-theme-light /usr/local/share/dapeos/panel
 
+    if [ -f "$MONO_ICON" ] && [ -d "$USER_HOME/.local/share/icons/DapeOS-Icons/scalable" ]; then
+        install -m 644 "$MONO_ICON" "$USER_HOME/.local/share/icons/DapeOS-Icons/scalable/edit-find-symbolic.svg"
+        install -m 644 "$MONO_ICON" "$USER_HOME/.local/share/icons/DapeOS-Icons/scalable/search-symbolic.svg"
+        install -m 644 "$MONO_ICON" "$USER_HOME/.local/share/icons/DapeOS-Icons/scalable/system-search-symbolic.svg"
+        gtk-update-icon-cache -f -t "$USER_HOME/.local/share/icons/DapeOS-Icons" >/dev/null 2>&1 || true
+    fi
+
     SEARCH_ICON="$CONTENTS_DIR/xfce/icons/panel/edit-find.svg"
     MONO_ICON="$CONTENTS_DIR/xfce/icons/panel/edit-find-mono.svg"
 
@@ -116,6 +123,12 @@ xfce_panel_icons() {
                 find -L "/usr/share/icons/$theme" -name 'edit-find.svg' -print0 2>/dev/null |
                 while IFS= read -r -d '' f; do
                     cp -f "$MONO_ICON" "$f"
+                done
+                for symbolic in edit-find-symbolic.svg system-search-symbolic.svg search-symbolic.svg; do
+                    find -L "/usr/share/icons/$theme" -name "$symbolic" -print0 2>/dev/null |
+                    while IFS= read -r -d '' f; do
+                        cp -f "$MONO_ICON" "$f"
+                    done
                 done
             fi
             gtk-update-icon-cache -f -t "/usr/share/icons/$theme" >/dev/null 2>&1 || true
