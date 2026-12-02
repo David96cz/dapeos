@@ -26,6 +26,8 @@ typedef struct {
     gboolean show_clock;
     gint clock_size;
     gint clock_weight;
+    gchar *cursor_theme;
+    gint cursor_size;
     gchar *selected_user;
     gchar *background;
 } App;
@@ -330,6 +332,10 @@ load_config (App *app)
         if (g_strcmp0 (cf, "12") == 0) app->clock_format = 1;
         else if (g_strcmp0 (cf, "24") == 0) app->clock_format = 2;
         g_free (cf);
+        gchar *ct = g_key_file_get_string (kf, "Greeter", "cursor-theme", NULL);
+        if (ct && *ct) { g_free (app->cursor_theme); app->cursor_theme = ct; } else g_free (ct);
+        if (g_key_file_has_key (kf, "Greeter", "cursor-size", NULL))
+            app->cursor_size = CLAMP (g_key_file_get_integer (kf, "Greeter", "cursor-size", NULL), 8, 128);
     }
     g_key_file_free (kf);
     g_free (path);
@@ -514,6 +520,8 @@ build_ui (App *app)
 
     GtkSettings *settings = gtk_settings_get_default ();
     g_object_set (settings, "gtk-icon-theme-name", "Papirus-Dark", NULL);
+    g_object_set (settings, "gtk-cursor-theme-name", app->cursor_theme, NULL);
+    g_object_set (settings, "gtk-cursor-theme-size", app->cursor_size, NULL);
 
     GtkCssProvider *css = gtk_css_provider_new ();
     gchar *style = g_strdup_printf (
@@ -576,6 +584,8 @@ main (int argc, char **argv)
     app->clock_size = 72;
     app->clock_weight = 300;
     app->clock_format = 0;
+    app->cursor_theme = g_strdup ("Adwaita");
+    app->cursor_size = 24;
     app->background = g_strdup ("/usr/share/backgrounds/wallpaper.png");
     load_config (app);
 

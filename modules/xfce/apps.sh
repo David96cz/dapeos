@@ -43,6 +43,8 @@ show-clock=true
 clock-size=72
 clock-weight=300
 clock-format=auto
+cursor-theme=Adwaita
+cursor-size=24
 GREETERCONF
     fi
 }
