@@ -549,6 +549,12 @@ build_ui (App *app)
     }
     gtk_widget_show_all (app->window);
     gtk_widget_set_visible (app->message, FALSE);
+    GdkWindow *greeter_window = gtk_widget_get_window (app->window);
+    if (greeter_window) {
+        GdkCursor *cursor = gdk_cursor_new_for_display (gdk_display_get_default (), GDK_LEFT_PTR);
+        gdk_window_set_cursor (greeter_window, cursor);
+        g_object_unref (cursor);
+    }
     update_auth_fields (app);
     g_file_set_contents ("/tmp/dapeos-greeter-ready", "", 0, NULL);
     if (app->lock_mode) {
