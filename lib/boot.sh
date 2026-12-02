@@ -43,7 +43,7 @@ setup_boot() {
     cur="$(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/\1/p' /etc/default/grub | head -1)"
 
     if [ "$BOOT_LOGO" = "TRUE" ]; then
-        for p in quiet splash loglevel=3 rd.systemd.show_status=false vga=current; do
+        for p in quiet splash loglevel=3 rd.systemd.show_status=false; do
             case " $cur " in *" $p "*) ;; *) cur="${cur:+$cur }$p" ;; esac
         done
     else
