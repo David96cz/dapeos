@@ -32,9 +32,9 @@ status_debug (const char *fmt, ...)
         return;
     va_list ap;
     va_start (ap, fmt);
-    g_printerr ("DAPEOS_STATUS: ");
-    g_vfprintf (stderr, fmt, ap);
-    g_printerr ("\n");
+    gchar *msg = g_strdup_vprintf (fmt, ap);
+    g_printerr ("DAPEOS_STATUS: %s\n", msg);
+    g_free (msg);
     va_end (ap);
 }
 
