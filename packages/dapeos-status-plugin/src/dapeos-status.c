@@ -447,6 +447,7 @@ static gboolean
 on_size_changed (XfcePanelPlugin *plugin, gint size, gpointer data)
 {
     DapeosStatus *st = data;
+    status_debug ("size-changed size=%d layout=%d", size, layout_width (st));
     gtk_widget_set_size_request (st->area, layout_width (st), st->icon_size);
     gtk_widget_set_size_request (GTK_WIDGET (plugin), layout_width (st), st->icon_size);
     update_image (st);
