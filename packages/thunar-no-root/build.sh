@@ -51,7 +51,7 @@ for p in "$HERE/no-root.patch" "$HERE/protect-xdg.patch"; do
 done
 
 BASEVER="$(dpkg-parsechangelog -SVersion)"
-NEWVER="${BASEVER}+dapeos8"
+NEWVER="${BASEVER}+dapeos9"
 export DEBEMAIL="dapeos@localhost"
 export DEBFULLNAME="DapeOS"
 dch --newversion "$NEWVER" --distribution trixie \

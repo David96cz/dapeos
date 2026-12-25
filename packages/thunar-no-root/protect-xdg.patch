@@ -9,16 +9,16 @@
  
  #define ACCEL_MAP_PATH "Thunar/accels.scm"
  
-@@ -2347,6 +2349,9 @@
+@@ -2346,6 +2348,9 @@
+   _thunar_return_if_fail (parent == NULL || GDK_IS_SCREEN (parent) || GTK_IS_WIDGET (parent));
    _thunar_return_if_fail (THUNAR_IS_APPLICATION (application));
    _thunar_return_if_fail (target_file != NULL);
- 
++
 +  if (dapeos_block_protected (parent, source_file_list))
 +    return;
-+
+ 
    /* Source folder cannot be moved into its subdirectory */
    for (GList *lp = source_file_list; lp != NULL; lp = lp->next)
-     {
 @@ -2412,6 +2417,9 @@
    _thunar_return_if_fail (parent == NULL || GDK_IS_SCREEN (parent) || GTK_IS_WIDGET (parent));
    _thunar_return_if_fail (THUNAR_IS_APPLICATION (application));
@@ -70,7 +70,7 @@
      }
    else if (G_LIKELY (!permanently) && warn)
      {
-@@ -2624,6 +2641,55 @@
+@@ -2624,6 +2641,67 @@
  
  
  
@@ -95,15 +95,27 @@
 +        G_USER_DIRECTORY_TEMPLATES,
 +        G_USER_DIRECTORY_PUBLIC_SHARE
 +      };
-+      for (guint i = 0; i < G_N_ELEMENTS (special_dirs); i++)
++      gchar *local_dir = g_build_filename (g_get_home_dir (), ".local", NULL);
++
++      if (g_strcmp0 (path, g_get_user_config_dir ()) == 0
++          || g_strcmp0 (path, local_dir) == 0)
 +        {
-+          const gchar *dir = g_get_user_special_dir (special_dirs[i]);
-+          if (dir != NULL && g_strcmp0 (path, dir) == 0)
++          protected = TRUE;
++        }
++      else
++        {
++          for (guint i = 0; i < G_N_ELEMENTS (special_dirs); i++)
 +            {
-+              protected = TRUE;
-+              break;
++              const gchar *dir = g_get_user_special_dir (special_dirs[i]);
++              if (dir != NULL && g_strcmp0 (path, dir) == 0)
++                {
++                  protected = TRUE;
++                  break;
++                }
 +            }
 +        }
++
++      g_free (local_dir);
 +    }
 +  g_free (path);
 +  return protected;
@@ -126,16 +138,16 @@
  /* thunar_application_trash:
   * @application       : a #ThunarApplication.
   * @parent            : a #GdkScreen, a #GtkWidget or %NULL.
-@@ -2642,6 +2708,9 @@
+@@ -2641,6 +2719,9 @@
+   _thunar_return_if_fail (parent == NULL || GDK_IS_SCREEN (parent) || GTK_IS_WIDGET (parent));
    _thunar_return_if_fail (THUNAR_IS_APPLICATION (application));
    _thunar_return_if_fail (file_list != NULL);
- 
++
 +  if (dapeos_block_protected (parent, file_list))
 +    return;
-+
+ 
    thunar_application_launch (application, parent, "user-trash-full",
                               _("Moving files into the trash..."), trash_stub,
-                              file_list, NULL, TRUE, FALSE, log_mode, NULL);
 --- a/thunar/thunar-application.h
 +++ b/thunar/thunar-application.h
 @@ -167,6 +167,9 @@
@@ -245,3 +257,37 @@
  }
  
  
+--- a/thunar/thunar-util.c
++++ b/thunar/thunar-util.c
+@@ -1459,9 +1459,14 @@
+         temp_string = g_strdup (_ ("mount point"));
+       else if (G_LIKELY (content_type != NULL))
+         {
+-          gchar *description = g_content_type_get_description (content_type);
+-          temp_string = g_strdup (description);
+-          g_free (description);
++          if (g_content_type_equals (content_type, "inode/directory"))
++            temp_string = g_strdup (_("Folder"));
++          else
++            {
++              gchar *description = g_content_type_get_description (content_type);
++              temp_string = g_strdup (description);
++              g_free (description);
++            }
+         }
+       text_list = g_list_append (text_list, temp_string);
+     }
+--- a/thunar/thunar-properties-dialog.c
++++ b/thunar/thunar-properties-dialog.c
+@@ -1734,7 +1734,10 @@
+   if (content_type != NULL
+       && !g_content_type_equals (content_type, "inode/symlink"))
+     {
+-      str = g_content_type_get_description (content_type);
++      if (g_content_type_equals (content_type, "inode/directory"))
++        str = g_strdup (_("Folder"));
++      else
++        str = g_content_type_get_description (content_type);
+       gtk_widget_set_tooltip_text (dialog->kind_ebox, content_type);
+       gtk_label_set_text (GTK_LABEL (dialog->kind_label), str);
+       g_free (str);
