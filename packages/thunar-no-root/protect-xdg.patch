@@ -191,3 +191,57 @@
        g_object_get (G_OBJECT (action_mgr->preferences), "misc-show-delete-action", &show_delete_item, NULL);
        if (thunar_action_manager_show_trash (action_mgr) && !show_delete_item)
          return NULL;
+@@ -1861,6 +1879,8 @@
+         }
+       else
+         {
++          if (dapeos_action_selection_protected (action_mgr))
++            return NULL;
+           show_item = action_mgr->files_are_selected;
+           if (!show_item && !force)
+             return NULL;
+--- a/thunar/thunar-file.c
++++ b/thunar/thunar-file.c
+@@ -2505,7 +2505,17 @@
+     file->content_type = g_strdup (content_type);
+   g_mutex_unlock (&file->content_type_mutex);
+ }
++
++
++
++static gchar *
++dapeos_content_type_description (const gchar *content_type)
++{
++  if (content_type != NULL && g_content_type_equals (content_type, "inode/directory"))
++    return g_strdup (_("Folder"));
+ 
++  return g_content_type_get_description (content_type);
++}
+ 
+ 
+ /**
+@@ -2536,7 +2546,7 @@
+   /* append " (link to <target>)" to description if link is not broken */
+   if (G_UNLIKELY (thunar_file_is_symlink (file)))
+     {
+-      type_text = g_content_type_get_description (content_type);
++      type_text = dapeos_content_type_description (content_type);
+       description = g_strdup_printf (_("%s (link to %s)"), type_text, thunar_file_get_symlink_target (file));
+       g_free (type_text);
+       return description;
+@@ -2545,13 +2555,13 @@
+   /* append " (mount point)" to description if folder is a mount point */
+   if (G_UNLIKELY (thunar_file_is_mountpoint (file)))
+     {
+-      type_text = g_content_type_get_description (content_type);
++      type_text = dapeos_content_type_description (content_type);
+       description = g_strdup_printf (_("%s (mount point)"), type_text);
+       g_free (type_text);
+       return description;
+     }
+ 
+-  return g_content_type_get_description (content_type);
++  return dapeos_content_type_description (content_type);
+ }
+ 
+ 
