@@ -423,7 +423,6 @@ on_size_changed (XfcePanelPlugin *plugin, gint size, gpointer data)
 {
     DapeosStatus *st = data;
     gtk_widget_set_size_request (st->area, layout_width (st), st->icon_size);
-    gtk_widget_set_size_request (GTK_WIDGET (plugin), 74, 22);
     update_image (st);
     return TRUE;
 }
@@ -570,8 +569,8 @@ dapeos_status_construct (XfcePanelPlugin *plugin)
     g_object_unref (nfile);
     g_free (npath); g_free (ndir);
 
-    xfce_panel_plugin_set_small (plugin, TRUE);
-    gtk_widget_show_all (GTK_WIDGET (plugin));
+    xfce_panel_plugin_set_small (plugin, FALSE);
+    gtk_widget_show_all (eventbox);
 }
 
 XFCE_PANEL_PLUGIN_REGISTER (dapeos_status_construct)
