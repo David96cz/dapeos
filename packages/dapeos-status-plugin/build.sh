@@ -8,6 +8,7 @@ ARCH="$(dpkg --print-architecture)"
 MULTIARCH="$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
 OUT="$HERE"
 BUILD="$(mktemp -d)"
+chmod 755 "$BUILD"
 
 apt-get install -y build-essential pkg-config \
     libgtk-3-dev libxfce4panel-2.0-dev libxfce4ui-2-dev \
