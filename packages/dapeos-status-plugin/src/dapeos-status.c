@@ -234,13 +234,16 @@ build_svg (DapeosStatus *st)
     gint total = PADL + 3 * W + 2 * GAP + PADR;
     gint x = PADL;
     gchar *color = st->dark ? "#dfdfdf" : "#444444";
+    gchar scale_str[G_ASCII_DTOSTR_BUF_SIZE];
+    gchar op_str[G_ASCII_DTOSTR_BUF_SIZE];
+    g_ascii_formatd (scale_str, sizeof (scale_str), "%.4f", scale);
     GString *s = g_string_new ("");
     g_string_append_printf (s,
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">",
         total, H, total, H);
 
     if (st->net_type == 1) {
-        g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%.4f)\" fill=\"%s\">", x, scale, color);
+        g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%s)\" fill=\"%s\">", x, scale_str, color);
         g_string_append (s, "<rect x=\"4\" y=\"8\" width=\"14\" height=\"8\" rx=\"2\"/>");
         g_string_append (s, "<rect x=\"6\" y=\"4\" width=\"2\" height=\"5\" rx=\"1\"/>");
         g_string_append (s, "<rect x=\"10\" y=\"4\" width=\"2\" height=\"5\" rx=\"1\"/>");
@@ -248,9 +251,10 @@ build_svg (DapeosStatus *st)
         g_string_append (s, "</g>");
     } else {
         gdouble op = (st->net_type == 2 || !st->wifi_enabled) ? 1.0 : 0.35;
+        g_ascii_formatd (op_str, sizeof (op_str), "%.2f", op);
         g_string_append_printf (s,
-            "<g transform=\"translate(%d,0) scale(%.4f)\" opacity=\"%.2f\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.7\" stroke-linecap=\"round\">",
-            x, scale, op, color);
+            "<g transform=\"translate(%d,0) scale(%s)\" opacity=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.7\" stroke-linecap=\"round\">",
+            x, scale_str, op_str, color);
         g_string_append_printf (s, "<circle cx=\"11\" cy=\"16.5\" r=\"1.3\" fill=\"%s\" stroke=\"none\"/>", color);
         g_string_append (s, "<path d=\"M6.8 13.4a6.3 6.3 0 0 1 8.4 0\"/>");
         g_string_append (s, "<path d=\"M3.8 10.2a10.6 10.6 0 0 1 14.4 0\"/>");
@@ -261,13 +265,13 @@ build_svg (DapeosStatus *st)
 
     x = PADL + W + GAP;
     if (st->cap < 0) {
-        g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%.4f)\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.5\" opacity=\"0.35\">", x, scale, color);
+        g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%s)\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.5\" opacity=\"0.35\">", x, scale_str, color);
         g_string_append (s, "<rect x=\"3\" y=\"7\" width=\"14\" height=\"9\" rx=\"2\"/>");
         g_string_append (s, "</g>");
     } else {
         gint fillw = MAX (2, MIN (10, 10 * st->cap / 100));
         gchar *fill = st->cap > 30 ? "#4caf50" : (st->cap > 15 ? "#ff9800" : "#f44336");
-        g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%.4f)\">", x, scale);
+        g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%s)\">", x, scale_str);
         g_string_append_printf (s, "<rect x=\"3\" y=\"7\" width=\"14\" height=\"9\" rx=\"2\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.5\"/>", color);
         g_string_append_printf (s, "<rect x=\"5\" y=\"9\" width=\"%d\" height=\"5\" rx=\"1\" fill=\"%s\"/>", fillw, fill);
         g_string_append_printf (s, "<rect x=\"18\" y=\"9.5\" width=\"2\" height=\"4\" rx=\"1\" fill=\"%s\"/>", color);
@@ -277,7 +281,7 @@ build_svg (DapeosStatus *st)
     }
 
     x = PADL + 2 * (W + GAP);
-    g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%.4f)\" fill=\"%s\">", x, scale, color);
+    g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%s)\" fill=\"%s\">", x, scale_str, color);
     g_string_append (s, "<path d=\"M4 8.5h3l4.5-3.5v12L7 13.5H4z\"/>");
     if (st->mute) {
         g_string_append (s, "<path d=\"M13.5 8.5l5 5M18.5 8.5l-5 5\" fill=\"none\" stroke=\"#f44336\" stroke-width=\"1.7\" stroke-linecap=\"round\"/>");
