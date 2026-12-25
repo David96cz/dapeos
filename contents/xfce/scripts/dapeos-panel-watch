@@ -6,6 +6,10 @@ flock -n 9 || exit 0
 restart_panel() {
     # Keep the panel's children on the live session environment even if the
     # watcher was (re)started from a minimal shell.
+    case ":$PATH:" in
+        *":/usr/local/bin:"*) ;;
+        *) export PATH="/usr/local/bin:/usr/local/sbin:$PATH" ;;
+    esac
     export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
     export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-XFCE}"
     export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-x11}"

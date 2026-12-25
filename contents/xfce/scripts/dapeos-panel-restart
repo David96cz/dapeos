@@ -1,5 +1,9 @@
 #!/bin/sh
 reopen=0
+case ":$PATH:" in
+    *":/usr/local/bin:"*) ;;
+    *) export PATH="/usr/local/bin:/usr/local/sbin:$PATH" ;;
+esac
 pgrep -f 'xfce4-panel.* --settings' >/dev/null 2>&1 && reopen=1
 
 for _p in $(pgrep -f 'xfce4-panel' 2>/dev/null); do
