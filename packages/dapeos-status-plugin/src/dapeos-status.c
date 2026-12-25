@@ -563,6 +563,19 @@ debug_alloc (gpointer data)
                   gtk_widget_get_allocated_height (st->area),
                   gtk_widget_get_visible (st->area),
                   gtk_widget_get_mapped (st->area));
+    if (plugin) {
+        gint rw = -1, rh = -1;
+        gtk_widget_get_size_request (plugin, &rw, &rh);
+        status_debug ("plugin request=%dx%d", rw, rh);
+    }
+    for (GtkWidget *w = gtk_widget_get_parent (plugin); w; w = gtk_widget_get_parent (w)) {
+        GtkWidget *p = gtk_widget_get_parent (w);
+        status_debug ("ancestor %s %dx%d parent=%s",
+                      G_OBJECT_TYPE_NAME (w),
+                      gtk_widget_get_allocated_width (w),
+                      gtk_widget_get_allocated_height (w),
+                      p ? G_OBJECT_TYPE_NAME (p) : "(null)");
+    }
     return FALSE;
 }
 
