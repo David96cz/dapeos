@@ -560,7 +560,10 @@ force_size (gpointer data)
     gtk_widget_set_size_request (plugin, layout_width (st), st->icon_size);
     gtk_widget_queue_resize (plugin);
     GtkWidget *itembar = gtk_widget_get_parent (plugin);
-    if (itembar) gtk_widget_queue_resize (itembar);
+    if (itembar) {
+        gtk_widget_queue_resize (itembar);
+        gtk_widget_queue_allocate (itembar);
+    }
     GtkWidget *top = gtk_widget_get_toplevel (plugin);
     if (top) gtk_widget_queue_resize (top);
     status_debug ("force_size queued area=%d", gtk_widget_get_allocated_width (st->area));
