@@ -128,7 +128,8 @@ flameshot_setup() {
     else
         sed -i '/^disabledTrayIcon=/d;/^showStartupLaunchMessage=/d' "$ini" || true
         if grep -q '^\[General\]' "$ini"; then
-            sed -i '/^\[General\]/a disabledTrayIcon=true\nshowStartupLaunchMessage=false' "$ini" || true
+            sed -i '/^\[General\]/a disabledTrayIcon=true' "$ini" || true
+            sed -i '/^\[General\]/a showStartupLaunchMessage=false' "$ini" || true
         else
             printf '[General]\ndisabledTrayIcon=true\nshowStartupLaunchMessage=false\n' >> "$ini"
         fi
