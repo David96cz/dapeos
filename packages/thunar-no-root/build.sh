@@ -46,11 +46,11 @@ for p in "$HERE/no-root.patch" "$HERE/protect-xdg.patch"; do
 done
 
 BASEVER="$(dpkg-parsechangelog -SVersion)"
-NEWVER="${BASEVER}+dapeos3"
+NEWVER="${BASEVER}+dapeos4"
 export DEBEMAIL="dapeos@localhost"
 export DEBFULLNAME="DapeOS"
 dch --newversion "$NEWVER" --distribution trixie \
-    "Hide hardcoded File System entry in the shortcuts sidebar."
+    "Protect all direct children of home in Thunar GUI; hide File System."
 
 dpkg-buildpackage -b -uc -us -j"$(nproc)"
 
