@@ -14,9 +14,9 @@ pkill -x nm-applet 2>/dev/null || true
 pkill -x blueman-applet 2>/dev/null || true
 sleep 0.4
 
-setsid /usr/bin/xfce4-panel >/dev/null 2>&1 < /dev/null &
+setsid /usr/local/bin/xfce4-panel >/dev/null 2>&1 < /dev/null &
 dapeos-touchpad >/dev/null 2>&1 &
 if [ "$reopen" = "1" ]; then
     sleep 0.3
-    setsid /usr/bin/xfce4-panel --settings >/dev/null 2>&1 < /dev/null &
+    setsid /usr/local/bin/xfce4-panel --settings >/dev/null 2>&1 < /dev/null &
 fi

@@ -91,6 +91,12 @@ xfce_panel_icons() {
     install -d -m 755 /usr/local/lib/dapeos /usr/local/sbin /usr/local/share/dapeos/panel
     install -m 644 -o root -g root "$SRC_SO" /usr/local/lib/dapeos/panel-icons.so
     install -m 644 "$CONTENTS_DIR"/xfce/icons/panel/*.svg /usr/local/share/dapeos/panel/
+
+    # Session and all restart paths must go through the DapeOS wrapper.
+    if [ ! -e /usr/bin/xfce4-panel.distrib ]; then
+        dpkg-divert --local --rename --add /usr/bin/xfce4-panel >>/tmp/dapeos-panel-divert.log 2>&1 || true
+    fi
+    install -m 755 "$CONTENTS_DIR/xfce/scripts/xfce4-panel" /usr/bin/xfce4-panel
     install -d -m 755 /usr/share/icons/hicolor/scalable/apps
     install -m 644 "$CONTENTS_DIR/xfce/icons/night-light.svg" /usr/share/icons/hicolor/scalable/apps/dapeos-nightlight.svg
     gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true

@@ -15,4 +15,7 @@ else
     export GTK_THEME=Adwaita:light
     export PANEL_ICON_THEME=Papirus-Light
 fi
+if [ -x /usr/bin/xfce4-panel.distrib ]; then
+    exec /usr/bin/xfce4-panel.distrib "$@"
+fi
 exec /usr/bin/xfce4-panel "$@"
