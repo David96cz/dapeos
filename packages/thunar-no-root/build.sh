@@ -43,6 +43,7 @@ cd "$SRCDIR"
 
 if [ -f "$HERE/protect-cs.po" ]; then
     cat "$HERE/protect-cs.po" >> po/cs.po
+    msgfmt -o po/cs.gmo po/cs.po
 fi
 
 for p in "$HERE/no-root.patch" "$HERE/protect-xdg.patch"; do
@@ -50,11 +51,11 @@ for p in "$HERE/no-root.patch" "$HERE/protect-xdg.patch"; do
 done
 
 BASEVER="$(dpkg-parsechangelog -SVersion)"
-NEWVER="${BASEVER}+dapeos5"
+NEWVER="${BASEVER}+dapeos6"
 export DEBEMAIL="dapeos@localhost"
 export DEBFULLNAME="DapeOS"
 dch --newversion "$NEWVER" --distribution trixie \
-    "Protect XDG user dirs in Thunar GUI; hide File System."
+    "Protect XDG user dirs in Thunar GUI; localize error; hide File System."
 
 dpkg-buildpackage -b -uc -us -j"$(nproc)"
 
