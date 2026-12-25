@@ -1,8 +1,10 @@
 #!/bin/bash
 set -euo pipefail
+umask 022
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ARCH="$(dpkg --print-architecture)"
 BUILD="$(mktemp -d)"
+chmod 755 "$BUILD"
 trap 'rm -rf "$BUILD"' EXIT
 
 gcc -O2 -Wall -o "$BUILD/dapeos-quicksettings-c" "$HERE/src/dapeos-quicksettings.c" \
