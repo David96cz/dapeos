@@ -300,10 +300,13 @@ update_image (DapeosStatus *st)
     cairo_surface_t *surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, out_w, out_h);
     cairo_t *cr = cairo_create (surface);
 
+    gboolean rendered = FALSE;
     if (handle) {
-        rsvg_handle_render_cairo (handle, cr);
+        RsvgRectangle viewport = { 0, 0, out_w, out_h };
+        rendered = rsvg_handle_render_document (handle, cr, &viewport, &error);
         g_object_unref (handle);
-    } else {
+    }
+    if (!rendered) {
         cairo_set_source_rgb (cr, 0.9, 0.2, 0.2);
         cairo_rectangle (cr, 0, 0, 22, 22);
         cairo_fill (cr);
@@ -311,6 +314,7 @@ update_image (DapeosStatus *st)
     if (error) g_error_free (error);
     cairo_destroy (cr);
     g_string_free (svg, TRUE);
+    cairo_surface_flush (surface);
 
     GdkPixbuf *pix = gdk_pixbuf_get_from_surface (surface, 0, 0, out_w, out_h);
     cairo_surface_destroy (surface);
@@ -423,7 +427,7 @@ on_size_changed (XfcePanelPlugin *plugin, gint size, gpointer data)
 {
     DapeosStatus *st = data;
     gtk_widget_set_size_request (st->area, layout_width (st), st->icon_size);
-    gtk_widget_set_size_request (GTK_WIDGET (plugin), 74, 22);
+    gtk_widget_set_size_request (GTK_WIDGET (plugin), layout_width (st), st->icon_size);
     update_image (st);
     return TRUE;
 }
