@@ -119,6 +119,21 @@ flameshot_setup() {
         DEBIAN_FRONTEND=noninteractive apt-get install -y -t trixie-backports flameshot \
             || log "VAROVÁNÍ: Flameshot z backports se nepodařilo nainstalovat."
     fi
+
+    local dir="$USER_HOME/.config/flameshot"
+    local ini="$dir/flameshot.ini"
+    install -d -m 755 "$dir"
+    if [ ! -f "$ini" ]; then
+        install -m 644 "$CONTENTS_DIR/xfce/config/flameshot.conf" "$ini"
+    else
+        sed -i '/^disabledTrayIcon=/d;/^showStartupLaunchMessage=/d' "$ini" || true
+        if grep -q '^\[General\]' "$ini"; then
+            sed -i '/^\[General\]/a disabledTrayIcon=true\nshowStartupLaunchMessage=false' "$ini" || true
+        else
+            printf '[General]\ndisabledTrayIcon=true\nshowStartupLaunchMessage=false\n' >> "$ini"
+        fi
+    fi
+    chown -R "$REAL_USER:$REAL_USER" "$dir" 2>/dev/null || true
 }
 
 xfce_default_apps() {
