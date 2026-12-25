@@ -1,6 +1,7 @@
 #!/bin/bash
 # Build the DapeOS event-driven status panel plugin.
 set -euo pipefail
+umask 022
 if [ "$EUID" -ne 0 ]; then exec sudo bash "$0" "$@"; fi
 
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
