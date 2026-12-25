@@ -553,6 +553,15 @@ on_size_allocate (GtkWidget *widget, GdkRectangle *allocation, gpointer data)
                   gtk_widget_get_visible (widget), gtk_widget_get_mapped (widget));
 }
 
+static void
+on_itembar_allocate (GtkWidget *widget, GdkRectangle *allocation, gpointer data)
+{
+    DapeosStatus *st = data;
+    status_debug ("itembar-allocate=%dx%d area=%dx%d", allocation->width, allocation->height,
+                  gtk_widget_get_allocated_width (st->area),
+                  gtk_widget_get_allocated_height (st->area));
+}
+
 static gboolean
 force_size (gpointer data)
 {
@@ -569,6 +578,10 @@ force_size (gpointer data)
     gtk_widget_queue_resize (plugin);
     GtkWidget *itembar = gtk_widget_get_parent (plugin);
     if (itembar) {
+        if (!g_object_get_data (G_OBJECT (plugin), "itembar-watch")) {
+            g_signal_connect (itembar, "size-allocate", G_CALLBACK (on_itembar_allocate), st);
+            g_object_set_data (G_OBJECT (plugin), "itembar-watch", GINT_TO_POINTER (1));
+        }
         gtk_widget_queue_resize (itembar);
         gtk_widget_queue_allocate (itembar);
     }
