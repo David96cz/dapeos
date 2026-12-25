@@ -307,6 +307,7 @@ static void
 update_image (DapeosStatus *st)
 {
     GString *svg = build_svg (st);
+    guint svg_len = svg->len;
     GError *error = NULL;
     RsvgHandle *handle = rsvg_handle_new_from_data ((const guint8 *) svg->str, svg->len, &error);
     gint out_w = layout_width (st);
@@ -332,14 +333,14 @@ update_image (DapeosStatus *st)
 
     GdkPixbuf *pix = gdk_pixbuf_get_from_surface (surface, 0, 0, out_w, out_h);
     cairo_surface_destroy (surface);
+    gboolean had_pix = pix != NULL;
     if (pix) {
         gtk_image_set_from_pixbuf (GTK_IMAGE (st->area), pix);
         g_object_unref (pix);
-    } else {
     }
-    status_debug ("render=%d handle=%p pix=%p svg_len=%lu out=%dx%d image_visible=%d",
-                  rendered, handle, pix, (unsigned long) (svg ? svg->len : 0),
-                  out_w, out_h, gtk_widget_get_visible (st->area));
+    status_debug ("render=%d pix=%d svg_len=%u out=%dx%d image_visible=%d",
+                  rendered, had_pix, svg_len, out_w, out_h,
+                  gtk_widget_get_visible (st->area));
 
     gchar *tip = g_strdup_printf ("%s%s | sound: %d%% | battery: %s",
         st->net_type == 1 ? "Ethernet: " : (st->net_type == 2 ? "Wi-Fi: " : ""),
