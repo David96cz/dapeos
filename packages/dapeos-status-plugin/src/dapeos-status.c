@@ -3,7 +3,6 @@
 #include <libxfce4panel/libxfce4panel.h>
 #include <libxfce4util/libxfce4util.h>
 #include <librsvg/rsvg.h>
-#include <stdarg.h>
 
 typedef struct {
     gint net_type;          /* 0 none, 1 ethernet, 2 wifi */
@@ -24,22 +23,6 @@ typedef struct {
 } DapeosStatus;
 
 static void update_image (DapeosStatus *st);
-
-static void
-status_debug (const char *fmt, ...)
-{
-    va_list ap;
-    va_start (ap, fmt);
-    gchar *msg = g_strdup_vprintf (fmt, ap);
-    g_printerr ("DAPEOS_STATUS: %s\n", msg);
-    FILE *f = fopen ("/tmp/dapeos-status-debug.log", "a");
-    if (f) {
-        fprintf (f, "DAPEOS_STATUS: %s\n", msg);
-        fclose (f);
-    }
-    g_free (msg);
-    va_end (ap);
-}
 
 static gchar *
 run_cmd (const gchar *cmd)
@@ -310,7 +293,6 @@ static void
 update_image (DapeosStatus *st)
 {
     GString *svg = build_svg (st);
-    guint svg_len = svg->len;
     GError *error = NULL;
     RsvgHandle *handle = rsvg_handle_new_from_data ((const guint8 *) svg->str, svg->len, &error);
     gint out_w = layout_width (st);
@@ -318,13 +300,10 @@ update_image (DapeosStatus *st)
     cairo_surface_t *surface = cairo_image_surface_create (CAIRO_FORMAT_ARGB32, out_w, out_h);
     cairo_t *cr = cairo_create (surface);
 
-    gboolean rendered = FALSE;
     if (handle) {
-        RsvgRectangle viewport = { 0, 0, out_w, out_h };
-        rendered = rsvg_handle_render_document (handle, cr, &viewport, &error);
+        rsvg_handle_render_cairo (handle, cr);
         g_object_unref (handle);
-    }
-    if (!rendered) {
+    } else {
         cairo_set_source_rgb (cr, 0.9, 0.2, 0.2);
         cairo_rectangle (cr, 0, 0, 22, 22);
         cairo_fill (cr);
@@ -332,18 +311,14 @@ update_image (DapeosStatus *st)
     if (error) g_error_free (error);
     cairo_destroy (cr);
     g_string_free (svg, TRUE);
-    cairo_surface_flush (surface);
 
     GdkPixbuf *pix = gdk_pixbuf_get_from_surface (surface, 0, 0, out_w, out_h);
     cairo_surface_destroy (surface);
-    gboolean had_pix = pix != NULL;
     if (pix) {
         gtk_image_set_from_pixbuf (GTK_IMAGE (st->area), pix);
         g_object_unref (pix);
+    } else {
     }
-    status_debug ("render=%d pix=%d svg_len=%u out=%dx%d image_visible=%d",
-                  rendered, had_pix, svg_len, out_w, out_h,
-                  gtk_widget_get_visible (st->area));
 
     gchar *tip = g_strdup_printf ("%s%s | sound: %d%% | battery: %s",
         st->net_type == 1 ? "Ethernet: " : (st->net_type == 2 ? "Wi-Fi: " : ""),
@@ -447,11 +422,10 @@ static gboolean
 on_size_changed (XfcePanelPlugin *plugin, gint size, gpointer data)
 {
     DapeosStatus *st = data;
-    status_debug ("size-changed size=%d layout=%d", size, layout_width (st));
     gtk_widget_set_size_request (st->area, layout_width (st), st->icon_size);
-    gtk_widget_set_size_request (GTK_WIDGET (plugin), layout_width (st), st->icon_size);
+    gtk_widget_set_size_request (GTK_WIDGET (plugin), 74, 22);
     update_image (st);
-    return FALSE;
+    return TRUE;
 }
 
 static void
@@ -546,122 +520,6 @@ install_volume_monitor (XfcePanelPlugin *plugin, DapeosStatus *st)
 }
 
 static void
-on_size_allocate (GtkWidget *widget, GdkRectangle *allocation, gpointer data)
-{
-    status_debug ("size-allocate plugin=%dx%d visible=%d mapped=%d",
-                  allocation->width, allocation->height,
-                  gtk_widget_get_visible (widget), gtk_widget_get_mapped (widget));
-}
-
-static void
-on_itembar_allocate (GtkWidget *widget, GdkRectangle *allocation, gpointer data)
-{
-    DapeosStatus *st = data;
-    status_debug ("itembar-allocate=%dx%d area=%dx%d", allocation->width, allocation->height,
-                  gtk_widget_get_allocated_width (st->area),
-                  gtk_widget_get_allocated_height (st->area));
-}
-
-static gboolean
-force_size (gpointer data)
-{
-    DapeosStatus *st = data;
-    GtkWidget *box = gtk_widget_get_parent (st->area);
-    GtkWidget *eventbox = box ? gtk_widget_get_parent (box) : NULL;
-    GtkWidget *plugin = eventbox ? gtk_widget_get_parent (eventbox) : NULL;
-    if (!plugin)
-        return FALSE;
-    gtk_widget_set_size_request (st->area, layout_width (st), st->icon_size);
-    if (eventbox) gtk_widget_set_size_request (eventbox, layout_width (st), st->icon_size);
-    if (box) gtk_widget_set_size_request (box, layout_width (st), st->icon_size);
-    gtk_widget_set_size_request (plugin, layout_width (st), st->icon_size);
-    gtk_widget_queue_resize (plugin);
-    GtkWidget *itembar = gtk_widget_get_parent (plugin);
-    if (itembar) {
-        if (!g_object_get_data (G_OBJECT (plugin), "itembar-watch")) {
-            g_signal_connect (itembar, "size-allocate", G_CALLBACK (on_itembar_allocate), st);
-            g_object_set_data (G_OBJECT (plugin), "itembar-watch", GINT_TO_POINTER (1));
-        }
-        gtk_widget_queue_resize (itembar);
-        gtk_widget_queue_allocate (itembar);
-    }
-    GtkWidget *top = gtk_widget_get_toplevel (plugin);
-    if (top) {
-        gtk_widget_queue_resize (top);
-        gtk_widget_queue_allocate (top);
-        if (GTK_IS_WINDOW (top)) {
-            gint w = 0, h = 0;
-            gtk_window_get_size (GTK_WINDOW (top), &w, &h);
-            gtk_window_resize (GTK_WINDOW (top), w, h > 40 ? h - 1 : h + 1);
-            gtk_window_resize (GTK_WINDOW (top), w, h);
-        }
-    }
-    status_debug ("force_size queued area=%d", gtk_widget_get_allocated_width (st->area));
-    return gtk_widget_get_allocated_width (st->area) < layout_width (st);
-}
-
-static gboolean
-debug_alloc (gpointer data)
-{
-    DapeosStatus *st = data;
-    GtkWidget *box = gtk_widget_get_parent (st->area);
-    GtkWidget *eventbox = box ? gtk_widget_get_parent (box) : NULL;
-    GtkWidget *plugin = eventbox ? gtk_widget_get_parent (eventbox) : NULL;
-    status_debug ("alloc plugin=%dx%d eventbox=%dx%d box=%dx%d area=%dx%d area_visible=%d area_mapped=%d plugin_visible=%d plugin_mapped=%d",
-                  plugin ? gtk_widget_get_allocated_width (plugin) : -1,
-                  plugin ? gtk_widget_get_allocated_height (plugin) : -1,
-                  eventbox ? gtk_widget_get_allocated_width (eventbox) : -1,
-                  eventbox ? gtk_widget_get_allocated_height (eventbox) : -1,
-                  box ? gtk_widget_get_allocated_width (box) : -1,
-                  box ? gtk_widget_get_allocated_height (box) : -1,
-                  gtk_widget_get_allocated_width (st->area),
-                  gtk_widget_get_allocated_height (st->area),
-                  gtk_widget_get_visible (st->area),
-                  gtk_widget_get_mapped (st->area),
-                  plugin ? gtk_widget_get_visible (plugin) : -1,
-                  plugin ? gtk_widget_get_mapped (plugin) : -1);
-    if (plugin) {
-        gint rw = -1, rh = -1;
-        gtk_widget_get_size_request (plugin, &rw, &rh);
-        gint pmin = 0, pnat = 0, pminh = 0, pnath = 0;
-        gtk_widget_get_preferred_width (plugin, &pmin, &pnat);
-        gtk_widget_get_preferred_width_for_height (plugin, 36, &pminh, &pnath);
-        status_debug ("plugin request=%dx%d preferred=%d/%d for_h=%d/%d",
-                      rw, rh, pmin, pnat, pminh, pnath);
-    }
-    if (plugin) {
-        GtkWidget *itembar = gtk_widget_get_parent (plugin);
-        if (itembar && GTK_IS_CONTAINER (itembar)) {
-            gboolean expand = FALSE, shrink = FALSE, small = FALSE;
-            gtk_container_child_get (GTK_CONTAINER (itembar), plugin,
-                                     "expand", &expand, "shrink", &shrink,
-                                     "small", &small, NULL);
-            GList *kids = gtk_container_get_children (GTK_CONTAINER (itembar));
-            GList *found = g_list_find (kids, plugin);
-            gint isz = -1, inrows = -1;
-            g_object_get (itembar, "size", &isz, "nrows", &inrows, NULL);
-            gint h0 = 0, h1 = 0, h36 = 0;
-            gtk_widget_get_preferred_width_for_height (plugin, 0, NULL, &h0);
-            gtk_widget_get_preferred_width_for_height (plugin, 1, NULL, &h1);
-            gtk_widget_get_preferred_width_for_height (plugin, 36, NULL, &h36);
-            status_debug ("child expand=%d shrink=%d small=%d found=%d children=%u itembar_size=%d nrows=%d pref0=%d pref1=%d pref36=%d",
-                          expand, shrink, small, found != NULL, g_list_length (kids),
-                          isz, inrows, h0, h1, h36);
-            g_list_free (kids);
-        }
-    }
-    for (GtkWidget *w = gtk_widget_get_parent (plugin); w; w = gtk_widget_get_parent (w)) {
-        GtkWidget *p = gtk_widget_get_parent (w);
-        status_debug ("ancestor %s %dx%d parent=%s",
-                      G_OBJECT_TYPE_NAME (w),
-                      gtk_widget_get_allocated_width (w),
-                      gtk_widget_get_allocated_height (w),
-                      p ? G_OBJECT_TYPE_NAME (p) : "(null)");
-    }
-    return FALSE;
-}
-
-static void
 dapeos_status_construct (XfcePanelPlugin *plugin)
 {
     DapeosStatus *st = g_new0 (DapeosStatus, 1);
@@ -695,7 +553,6 @@ dapeos_status_construct (XfcePanelPlugin *plugin)
     g_timeout_add_seconds (5, battery_tick, st);
 
     g_signal_connect (plugin, "size-changed", G_CALLBACK (on_size_changed), st);
-    g_signal_connect (plugin, "size-allocate", G_CALLBACK (on_size_allocate), st);
 
     install_volume_monitor (plugin, st);
 
@@ -713,10 +570,8 @@ dapeos_status_construct (XfcePanelPlugin *plugin)
     g_object_unref (nfile);
     g_free (npath); g_free (ndir);
 
-    gtk_widget_show_all (eventbox);
-    status_debug ("construct done");
-    g_timeout_add (200, force_size, st);
-    g_timeout_add (1000, debug_alloc, st);
+    xfce_panel_plugin_set_small (plugin, TRUE);
+    gtk_widget_show_all (GTK_WIDGET (plugin));
 }
 
 XFCE_PANEL_PLUGIN_REGISTER (dapeos_status_construct)
