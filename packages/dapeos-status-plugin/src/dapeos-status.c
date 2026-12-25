@@ -294,6 +294,7 @@ update_image (DapeosStatus *st)
 {
     GString *svg = build_svg (st);
     GError *error = NULL;
+    g_file_set_contents ("/tmp/dapeos-status.svg", svg->str, svg->len, NULL);
     RsvgHandle *handle = rsvg_handle_new_from_data ((const guint8 *) svg->str, svg->len, &error);
     gint out_w = layout_width (st);
     gint out_h = st->icon_size;
@@ -319,6 +320,7 @@ update_image (DapeosStatus *st)
     GdkPixbuf *pix = gdk_pixbuf_get_from_surface (surface, 0, 0, out_w, out_h);
     cairo_surface_destroy (surface);
     if (pix) {
+        gdk_pixbuf_save (pix, "/tmp/dapeos-status.png", "png", NULL, NULL);
         gtk_image_set_from_pixbuf (GTK_IMAGE (st->area), pix);
         g_object_unref (pix);
     } else {
