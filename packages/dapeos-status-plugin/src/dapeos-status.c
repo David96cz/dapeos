@@ -546,6 +546,24 @@ install_volume_monitor (XfcePanelPlugin *plugin, DapeosStatus *st)
 }
 
 static gboolean
+force_size (gpointer data)
+{
+    DapeosStatus *st = data;
+    GtkWidget *box = gtk_widget_get_parent (st->area);
+    GtkWidget *eventbox = box ? gtk_widget_get_parent (box) : NULL;
+    GtkWidget *plugin = eventbox ? gtk_widget_get_parent (eventbox) : NULL;
+    if (!plugin)
+        return FALSE;
+    gtk_widget_set_size_request (st->area, layout_width (st), st->icon_size);
+    if (eventbox) gtk_widget_set_size_request (eventbox, layout_width (st), st->icon_size);
+    if (box) gtk_widget_set_size_request (box, layout_width (st), st->icon_size);
+    gtk_widget_set_size_request (plugin, layout_width (st), st->icon_size);
+    gtk_widget_queue_resize (plugin);
+    status_debug ("force_size queued");
+    return FALSE;
+}
+
+static gboolean
 debug_alloc (gpointer data)
 {
     DapeosStatus *st = data;
@@ -636,6 +654,7 @@ dapeos_status_construct (XfcePanelPlugin *plugin)
 
     gtk_widget_show_all (GTK_WIDGET (plugin));
     status_debug ("construct done");
+    g_timeout_add (100, force_size, st);
     g_timeout_add (1000, debug_alloc, st);
 }
 
