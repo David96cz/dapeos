@@ -26,7 +26,7 @@ mkdir -p "$PKG/DEBIAN" \
          "$PKG/usr/share/xfce4/panel/plugins"
 
 cp "$BUILD/libdapeos-status.so" "$PKG/usr/lib/$MULTIARCH/xfce4/panel/plugins/"
-cp "$HERE/dapeos-status.desktop" "$PKG/usr/share/xfce4/panel/plugins/"
+install -m 644 "$HERE/dapeos-status.desktop" "$PKG/usr/share/xfce4/panel/plugins/"
 
 cat > "$PKG/DEBIAN/control" <<CTRL
 Package: dapeos-status-plugin
