@@ -4,6 +4,14 @@ exec 9>/tmp/dapeos-panel-watch.lock
 flock -n 9 || exit 0
 
 restart_panel() {
+    # Keep the panel's children on the live session environment even if the
+    # watcher was (re)started from a minimal shell.
+    export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-XFCE}"
+    export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-x11}"
+    export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+    export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
+
     pkill -9 -f '[d]apeos-quicksettings' 2>/dev/null || true
     local reopen=0
     pgrep -f 'xfce4-panel.* --settings' >/dev/null 2>&1 && reopen=1
