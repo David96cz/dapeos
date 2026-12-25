@@ -573,7 +573,10 @@ force_size (gpointer data)
         gtk_widget_queue_allocate (itembar);
     }
     GtkWidget *top = gtk_widget_get_toplevel (plugin);
-    if (top) gtk_widget_queue_resize (top);
+    if (top) {
+        gtk_widget_queue_resize (top);
+        gtk_widget_queue_allocate (top);
+    }
     status_debug ("force_size queued area=%d", gtk_widget_get_allocated_width (st->area));
     return gtk_widget_get_allocated_width (st->area) < layout_width (st);
 }
