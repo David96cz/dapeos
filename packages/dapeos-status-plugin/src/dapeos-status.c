@@ -563,8 +563,8 @@ force_size (gpointer data)
     if (itembar) gtk_widget_queue_resize (itembar);
     GtkWidget *top = gtk_widget_get_toplevel (plugin);
     if (top) gtk_widget_queue_resize (top);
-    status_debug ("force_size queued");
-    return FALSE;
+    status_debug ("force_size queued area=%d", gtk_widget_get_allocated_width (st->area));
+    return gtk_widget_get_allocated_width (st->area) < layout_width (st);
 }
 
 static gboolean
@@ -658,7 +658,7 @@ dapeos_status_construct (XfcePanelPlugin *plugin)
 
     gtk_widget_show_all (GTK_WIDGET (plugin));
     status_debug ("construct done");
-    g_timeout_add (500, force_size, st);
+    g_timeout_add (200, force_size, st);
     g_timeout_add (1000, debug_alloc, st);
 }
 
