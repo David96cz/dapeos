@@ -608,8 +608,15 @@ debug_alloc (gpointer data)
                                      "small", &small, NULL);
             GList *kids = gtk_container_get_children (GTK_CONTAINER (itembar));
             GList *found = g_list_find (kids, plugin);
-            status_debug ("child expand=%d shrink=%d small=%d found=%d children=%u",
-                          expand, shrink, small, found != NULL, g_list_length (kids));
+            gint isz = -1, inrows = -1;
+            g_object_get (itembar, "size", &isz, "nrows", &inrows, NULL);
+            gint h0 = 0, h1 = 0, h36 = 0;
+            gtk_widget_get_preferred_width_for_height (plugin, 0, NULL, &h0);
+            gtk_widget_get_preferred_width_for_height (plugin, 1, NULL, &h1);
+            gtk_widget_get_preferred_width_for_height (plugin, 36, NULL, &h36);
+            status_debug ("child expand=%d shrink=%d small=%d found=%d children=%u itembar_size=%d nrows=%d pref0=%d pref1=%d pref36=%d",
+                          expand, shrink, small, found != NULL, g_list_length (kids),
+                          isz, inrows, h0, h1, h36);
             g_list_free (kids);
         }
     }
