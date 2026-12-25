@@ -694,7 +694,7 @@ dapeos_status_construct (XfcePanelPlugin *plugin)
     g_object_unref (nfile);
     g_free (npath); g_free (ndir);
 
-    gtk_widget_show_all (GTK_WIDGET (plugin));
+    gtk_widget_show_all (eventbox);
     status_debug ("construct done");
     g_timeout_add (200, force_size, st);
     g_timeout_add (1000, debug_alloc, st);
