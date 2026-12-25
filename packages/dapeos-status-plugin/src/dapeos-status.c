@@ -3,6 +3,7 @@
 #include <libxfce4panel/libxfce4panel.h>
 #include <libxfce4util/libxfce4util.h>
 #include <librsvg/rsvg.h>
+#include <stdarg.h>
 
 typedef struct {
     gint net_type;          /* 0 none, 1 ethernet, 2 wifi */
@@ -23,6 +24,19 @@ typedef struct {
 } DapeosStatus;
 
 static void update_image (DapeosStatus *st);
+
+static void
+status_debug (const char *fmt, ...)
+{
+    if (!g_getenv ("DAPEOS_STATUS_DEBUG"))
+        return;
+    va_list ap;
+    va_start (ap, fmt);
+    g_printerr ("DAPEOS_STATUS: ");
+    g_vfprintf (stderr, fmt, ap);
+    g_printerr ("\n");
+    va_end (ap);
+}
 
 static gchar *
 run_cmd (const gchar *cmd)
@@ -323,6 +337,9 @@ update_image (DapeosStatus *st)
         g_object_unref (pix);
     } else {
     }
+    status_debug ("render=%d handle=%p pix=%p svg_len=%lu out=%dx%d image_visible=%d",
+                  rendered, handle, pix, (unsigned long) (svg ? svg->len : 0),
+                  out_w, out_h, gtk_widget_get_visible (st->area));
 
     gchar *tip = g_strdup_printf ("%s%s | sound: %d%% | battery: %s",
         st->net_type == 1 ? "Ethernet: " : (st->net_type == 2 ? "Wi-Fi: " : ""),
@@ -523,6 +540,27 @@ install_volume_monitor (XfcePanelPlugin *plugin, DapeosStatus *st)
     g_free (dir);
 }
 
+static gboolean
+debug_alloc (gpointer data)
+{
+    DapeosStatus *st = data;
+    GtkWidget *box = gtk_widget_get_parent (st->area);
+    GtkWidget *eventbox = box ? gtk_widget_get_parent (box) : NULL;
+    GtkWidget *plugin = eventbox ? gtk_widget_get_parent (eventbox) : NULL;
+    status_debug ("alloc plugin=%dx%d eventbox=%dx%d box=%dx%d area=%dx%d visible=%d mapped=%d",
+                  plugin ? gtk_widget_get_allocated_width (plugin) : -1,
+                  plugin ? gtk_widget_get_allocated_height (plugin) : -1,
+                  eventbox ? gtk_widget_get_allocated_width (eventbox) : -1,
+                  eventbox ? gtk_widget_get_allocated_height (eventbox) : -1,
+                  box ? gtk_widget_get_allocated_width (box) : -1,
+                  box ? gtk_widget_get_allocated_height (box) : -1,
+                  gtk_widget_get_allocated_width (st->area),
+                  gtk_widget_get_allocated_height (st->area),
+                  gtk_widget_get_visible (st->area),
+                  gtk_widget_get_mapped (st->area));
+    return FALSE;
+}
+
 static void
 dapeos_status_construct (XfcePanelPlugin *plugin)
 {
@@ -576,6 +614,8 @@ dapeos_status_construct (XfcePanelPlugin *plugin)
 
     xfce_panel_plugin_set_small (plugin, TRUE);
     gtk_widget_show_all (GTK_WIDGET (plugin));
+    status_debug ("construct done");
+    g_timeout_add (1000, debug_alloc, st);
 }
 
 XFCE_PANEL_PLUGIN_REGISTER (dapeos_status_construct)
