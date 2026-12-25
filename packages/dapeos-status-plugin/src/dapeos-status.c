@@ -566,7 +566,11 @@ debug_alloc (gpointer data)
     if (plugin) {
         gint rw = -1, rh = -1;
         gtk_widget_get_size_request (plugin, &rw, &rh);
-        status_debug ("plugin request=%dx%d", rw, rh);
+        gint pmin = 0, pnat = 0, pminh = 0, pnath = 0;
+        gtk_widget_get_preferred_width (plugin, &pmin, &pnat);
+        gtk_widget_get_preferred_width_for_height (plugin, 36, &pminh, &pnath);
+        status_debug ("plugin request=%dx%d preferred=%d/%d for_h=%d/%d",
+                      rw, rh, pmin, pnat, pminh, pnath);
     }
     for (GtkWidget *w = gtk_widget_get_parent (plugin); w; w = gtk_widget_get_parent (w)) {
         GtkWidget *p = gtk_widget_get_parent (w);
