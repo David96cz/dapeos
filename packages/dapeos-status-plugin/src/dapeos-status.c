@@ -451,7 +451,7 @@ on_size_changed (XfcePanelPlugin *plugin, gint size, gpointer data)
     gtk_widget_set_size_request (st->area, layout_width (st), st->icon_size);
     gtk_widget_set_size_request (GTK_WIDGET (plugin), layout_width (st), st->icon_size);
     update_image (st);
-    return TRUE;
+    return FALSE;
 }
 
 static void
@@ -584,9 +584,6 @@ force_size (gpointer data)
         }
         gtk_widget_queue_resize (itembar);
         gtk_widget_queue_allocate (itembar);
-        GtkAllocation a;
-        gtk_widget_get_allocation (itembar, &a);
-        gtk_widget_size_allocate (itembar, &a);
     }
     GtkWidget *top = gtk_widget_get_toplevel (plugin);
     if (top) {
