@@ -1,0 +1,3 @@
+
+msgid "This folder is protected and cannot be removed or moved."
+msgstr "Tato složka je chráněná a nelze ji přesunout ani smazat."

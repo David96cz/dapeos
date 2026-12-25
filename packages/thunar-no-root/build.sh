@@ -41,16 +41,20 @@ SRCDIR="$(find "$WORK" -maxdepth 1 -type d -name 'thunar-*' | head -n1)"
 [ -n "$SRCDIR" ] || { echo "Source directory not found" >&2; exit 1; }
 cd "$SRCDIR"
 
+if [ -f "$HERE/protect-cs.po" ]; then
+    cat "$HERE/protect-cs.po" >> po/cs.po
+fi
+
 for p in "$HERE/no-root.patch" "$HERE/protect-xdg.patch"; do
     patch -p1 --forward < "$p"
 done
 
 BASEVER="$(dpkg-parsechangelog -SVersion)"
-NEWVER="${BASEVER}+dapeos4"
+NEWVER="${BASEVER}+dapeos5"
 export DEBEMAIL="dapeos@localhost"
 export DEBFULLNAME="DapeOS"
 dch --newversion "$NEWVER" --distribution trixie \
-    "Protect all direct children of home in Thunar GUI; hide File System."
+    "Protect XDG user dirs in Thunar GUI; hide File System."
 
 dpkg-buildpackage -b -uc -us -j"$(nproc)"
 

@@ -9,16 +9,16 @@
  
  #define ACCEL_MAP_PATH "Thunar/accels.scm"
  
-@@ -2347,6 +2349,9 @@
+@@ -2346,6 +2348,9 @@
+   _thunar_return_if_fail (parent == NULL || GDK_IS_SCREEN (parent) || GTK_IS_WIDGET (parent));
    _thunar_return_if_fail (THUNAR_IS_APPLICATION (application));
    _thunar_return_if_fail (target_file != NULL);
- 
++
 +  if (dapeos_block_protected (parent, source_file_list))
 +    return;
-+
+ 
    /* Source folder cannot be moved into its subdirectory */
    for (GList *lp = source_file_list; lp != NULL; lp = lp->next)
-     {
 @@ -2412,6 +2417,9 @@
    _thunar_return_if_fail (parent == NULL || GDK_IS_SCREEN (parent) || GTK_IS_WIDGET (parent));
    _thunar_return_if_fail (THUNAR_IS_APPLICATION (application));
@@ -57,51 +57,47 @@
      {
        /* parse the parent pointer */
        screen = thunar_util_parse_parent (parent, &window);
-@@ -2554,6 +2565,12 @@
-         }
+@@ -2555,6 +2566,12 @@
        else
          operation_canceled = TRUE;
-+    }
+     }
 +  else if (G_UNLIKELY (permanently))
 +    {
 +      thunar_application_launch (application, parent, "edit-delete",
 +                                 _("Deleting files..."), unlink_stub,
 +                                 path_list, path_list, TRUE, FALSE, log_mode, NULL);
-     }
++    }
    else if (G_LIKELY (!permanently) && warn)
      {
-@@ -2621,8 +2638,48 @@
- {
-   return thunar_io_jobs_trash_files (source_file_list);
- }
-+
-+
-+
+       /* parse the parent pointer */
+@@ -2624,6 +2641,45 @@
+ 
+ 
+ 
 +
 +/* DapeOS: protect every direct child of home from GUI removal/move */
 +
-+static gboolean
++gboolean
 +dapeos_is_protected_top_level (GFile *file)
 +{
-+  const gchar *home = g_get_home_dir ();
 +  gchar *path = g_file_get_path (file);
 +  gboolean protected = FALSE;
- 
-+  if (path != NULL && home != NULL
-+      && g_str_has_prefix (path, home)
-+      && (path[strlen (home)] == '\0'
-+          || path[strlen (home)] == G_DIR_SEPARATOR))
++
++  if (path != NULL)
 +    {
-+      const gchar *rel = path + strlen (home);
-+      if (*rel == G_DIR_SEPARATOR)
-+        rel++;
-+      if (*rel != '\0' && strchr (rel, G_DIR_SEPARATOR) == NULL)
-+        protected = TRUE;
++      for (guint i = 0; i < G_USER_DIRECTORY_N_DIRECTORIES; i++)
++        {
++          const gchar *dir = g_get_user_special_dir ((GUserDirectory) i);
++          if (dir != NULL && g_strcmp0 (path, dir) == 0)
++            {
++              protected = TRUE;
++              break;
++            }
++        }
 +    }
 +  g_free (path);
 +  return protected;
 +}
- 
 +static gboolean
 +dapeos_block_protected (gpointer parent, GList *files)
 +{
@@ -116,10 +112,11 @@
 +    }
 +  return FALSE;
 +}
- 
++
  /* thunar_application_trash:
   * @application       : a #ThunarApplication.
-@@ -2642,6 +2699,9 @@
+  * @parent            : a #GdkScreen, a #GtkWidget or %NULL.
+@@ -2642,6 +2698,9 @@
    _thunar_return_if_fail (THUNAR_IS_APPLICATION (application));
    _thunar_return_if_fail (file_list != NULL);
  
@@ -129,3 +126,43 @@
    thunar_application_launch (application, parent, "user-trash-full",
                               _("Moving files into the trash..."), trash_stub,
                               file_list, NULL, TRUE, FALSE, log_mode, NULL);
+--- a/thunar/thunar-application.h
++++ b/thunar/thunar-application.h
+@@ -167,6 +167,9 @@
+                                  gboolean                     warn,
+                                  const ThunarOperationLogMode log_mode);
+ 
++gboolean
++dapeos_is_protected_top_level (GFile *file);
++
+ void
+ thunar_application_trash (ThunarApplication     *application,
+                           gpointer               parent,
+--- a/thunar/thunar-action-manager.c
++++ b/thunar/thunar-action-manager.c
+@@ -1594,8 +1594,25 @@
+ 
+ 
+ static gboolean
++dapeos_action_selection_protected (ThunarActionManager *action_mgr)
++{
++  for (GList *lp = action_mgr->files_to_process; lp != NULL; lp = lp->next)
++    {
++      if (!THUNAR_IS_FILE (lp->data))
++        continue;
++      GFile *file = thunar_file_get_file (THUNAR_FILE (lp->data));
++      if (file != NULL && dapeos_is_protected_top_level (file))
++        return TRUE;
++    }
++  return FALSE;
++}
++
++static gboolean
+ thunar_action_manager_show_trash (ThunarActionManager *action_mgr)
+ {
++  if (dapeos_action_selection_protected (action_mgr))
++    return FALSE;
++
+   if (action_mgr->parent_folder == NULL)
+     return FALSE;
+ 
