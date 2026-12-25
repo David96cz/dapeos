@@ -1,229 +1,351 @@
 msgid ""
 msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-25 12:17+0100\n"
 "Language: cs\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 
-msgid "Usage: dapeos.sh [--no-reboot] [--lang=en|cs]"
-msgstr "Použití: dapeos.sh [--no-reboot] [--lang=en|cs]"
+#: lib/init.sh:16
+msgid "ERROR: Could not find a regular user (UID 1000+)."
+msgstr "CHYBA: Nepodařilo se najít žádného běžného uživatele (UID 1000+)."
 
-msgid "Unknown parameter"
-msgstr "Neznámý parametr"
-
-msgid "DONE"
-msgstr "HOTOVO"
-
-msgid "Restart skipped (--no-reboot), repository kept."
-msgstr "Restart přeskočen (--no-reboot), repo ponecháno."
-
-msgid "RESTARTING IN 5 SECONDS..."
-msgstr "RESTART ZA 5 SEKUND..."
-
-msgid "Restarting now!"
-msgstr "Restartuji nyní!"
-
-msgid "Must be run as root (sudo)"
-msgstr "Nutno spustit jako root (sudo)"
-
-msgid "Detected system installation language:"
-msgstr "Detekován systémový jazyk instalace:"
-
-msgid "Installation will be performed for user:"
-msgstr "Instalace bude provedena pro uživatele:"
-
-msgid "1. Choose desktop environment"
-msgstr "1. Vyber desktopové prostředí"
-
-msgid "Enter number: "
-msgstr "Zadej číslo: "
-
-msgid "Invalid choice! Enter 1, 2, 3 or R."
-msgstr "Neplatná volba! Zadej 1, 2, 3 nebo R."
-
-msgid "2. Choose browser"
-msgstr "2. Vyber prohlížeč"
-
-msgid "Enter number (1-5): "
-msgstr "Zadej číslo (1 až 5): "
-
-msgid "Invalid choice! Enter 1-5 or R."
-msgstr "Neplatná volba! Zadej číslo 1 až 5 nebo R."
-
-msgid "3. Choose office suite"
-msgstr "3. Vyber kancelářský balík"
-
-msgid "Enter number (1-3): "
-msgstr "Zadej číslo (1 až 3): "
-
-msgid "Invalid choice! Enter 1-3 or R."
-msgstr "Neplatná volba! Zadej číslo 1 až 3 nebo R."
-
-msgid "4. Enable automatic login?"
-msgstr "4. Chceš nastavit automatické přihlašování?"
-
-msgid "Enter number (1 or 2): "
-msgstr "Zadej číslo (1 nebo 2): "
-
-msgid "Invalid choice! Enter 1, 2 or R."
-msgstr "Neplatná volba! Zadej 1, 2 nebo R."
-
-msgid "5. Choose computer security profile (passwords and permissions)"
-msgstr "5. Zvolte bezpečnostní profil počítače (Správa hesel a oprávnění)"
-
-msgid "1) Family PC / Windows style (NO PASSWORD)"
-msgstr "1) Rodinný PC / Windows styl (BEZ HESLA)"
-
-msgid "   - The computer boots straight to the desktop."
-msgstr "   - Počítač startuje rovnou na plochu."
-
-msgid "   - Sudo and app installation run silently or with a click (no password)."
-msgstr "   - Sudo a instalace programů se provádí tiše nebo jen kliknutím (bez zadávání hesla)."
-
-msgid "2) Personal PC (STANDARD LINUX)"
-msgstr "2) Osobní PC (STANDARDNÍ LINUX)"
-
-msgid "   - Requires the user password for login and sudo/installations."
-msgstr "   - Vyžaduje heslo uživatele pro přihlášení i pro sudo/instalace."
-
-msgid "3) Strict Administrator (SEPARATE PRIVILEGES)"
-msgstr "3) Přísný Administrátor (ODDĚLENÁ PRÁVA)"
-
-msgid "   - The user has their own password (or none) for login."
-msgstr "   - Uživatel má své heslo (nebo žádné) pro přihlášení."
-
-msgid "   - Installing apps and system changes always require the ROOT password."
-msgstr "   - Pro instalaci programů a zásahy do systému je vždy nutné zadat heslo ROOTa."
-
-msgid "3) Strict Administrator - UNAVAILABLE (ROOT password was not set during Debian installation)"
-msgstr "3) Přísný Administrátor - NEDOSTUPNÉ (Při instalaci Debianu nebylo nastaveno heslo ROOTa)"
-
-msgid "Enter profile number (1, 2 or 3): "
-msgstr "Zadej číslo profilu (1, 2 nebo 3): "
-
-msgid "This option requires a ROOT password."
-msgstr "Tato volba vyžaduje nastavené heslo ROOTa."
-
-msgid "Invalid choice!"
-msgstr "Neplatná volba!"
-
-msgid "5b. Remove the user login password? (Windows style - login with a click. Safe, sudo is protected by the ROOT password.)"
-msgstr "5b. Odstranit uživateli heslo pro přihlášení? (Windows styl - přihlášení jen kliknutím. Bezpečné, protože sudo už je chráněno ROOT heslem.)"
-
-msgid "1) Yes (remove the regular user password)"
-msgstr "1) Ano (Vymazat heslo běžného uživatele)"
-
-msgid "2) No (keep the user password)"
-msgstr "2) Ne (Ponechat uživateli heslo)"
-
-msgid "6. Install Wine and Winetricks for Windows applications?"
-msgstr "6. Chceš nainstalovat Wine a Winetricks pro Windows aplikace?"
-
-msgid "7. Install RustDesk (Remote Desktop)?"
-msgstr "7. Instalace RustDesk (Vzdálená plocha)?"
-
-msgid "   Lets you control this computer from another device, or vice versa."
-msgstr "   Umožňuje ovládat tento počítač z jiného zařízení nebo naopak."
-
-msgid "   Ideal for quick technical support or remote management."
-msgstr "   Ideální pro rychlou technickou pomoc nebo správu na dálku."
-
-msgid "1) Yes (install RustDesk)"
-msgstr "1) Ano (Nainstalovat RustDesk)"
-
-msgid "2) No (skip)"
-msgstr "2) Ne (Přeskočit)"
-
-msgid "SETTINGS SUMMARY"
-msgstr "SOUHRN NASTAVENÍ"
-
-msgid "Is this configuration correct?"
-msgstr "Je toto nastavení správné?"
-
-msgid "1) Yes (start installation)"
-msgstr "1) Ano (Spustit instalaci)"
-
-msgid "2) No (start over)"
-msgstr "2) Ne (Začít znovu)"
-
-msgid "Enter number (1 or 2, or R to restart): "
-msgstr "Zadej číslo (1 nebo 2, případně R pro restart): "
-
+#: lib/init.sh:35
 msgid "(Type R at any time to reset and return to the beginning)"
 msgstr "(Kdykoliv zadej 'R' pro reset a návrat na začátek)"
 
+#: lib/init.sh:41
+msgid "Must be run as root (sudo)"
+msgstr "Nutno spustit jako root (sudo)"
+
+#: lib/init.sh:43
+msgid "Detected system installation language:"
+msgstr "Detekován systémový jazyk instalace:"
+
+#: lib/init.sh:44
+msgid "Installation will be performed for user:"
+msgstr "Instalace bude provedena pro uživatele:"
+
+#: lib/init.sh:60
+msgid "1. Choose desktop environment"
+msgstr "1. Vyber desktopové prostředí"
+
+#: lib/init.sh:65
+msgid "Enter number: "
+msgstr "Zadej číslo: "
+
+#: lib/init.sh:71
+msgid "Invalid choice! Enter 1, 2, 3 or R."
+msgstr "Neplatná volba! Zadej 1, 2, 3 nebo R."
+
+#: lib/init.sh:78
+msgid "2. Choose browser"
+msgstr "2. Vyber prohlížeč"
+
+#: lib/init.sh:84
 msgid "Enter number (1-4): "
 msgstr "Zadej číslo (1 až 4): "
 
-msgid "Invalid choice! Enter 1-4 or R."
-msgstr "Neplatná volba! Zadej číslo 1 až 4 nebo R."
-
-msgid "Target user:"
-msgstr "Cílový uživatel:"
-
-msgid "Desktop:"
-msgstr "Prostředí:"
-
-msgid "Browser:"
-msgstr "Prohlížeč:"
-
-msgid "Security:"
-msgstr "Bezpečnost:"
-
-msgid "Wine support:"
-msgstr "Wine podpora:"
-
-msgid "Family PC (no passwords)"
-msgstr "Rodinný PC (Bez hesel)"
-
-msgid "Standard Linux (user password)"
-msgstr "Standardní Linux (Uživatelské heslo)"
-
-msgid "Strict Administrator (ROOT password required)"
-msgstr "Přísný Administrátor (Vyžaduje ROOT heslo)"
-
-msgid "Yes (no password)"
-msgstr "Ano (Bez hesla)"
-
-msgid "No (with password)"
-msgstr "Ne (S heslem)"
-
-msgid "Yes"
-msgstr "Ano"
-
-msgid "No"
-msgstr "Ne"
-
+#: lib/init.sh:90
 msgid "None"
 msgstr "Žádný"
 
+#: lib/init.sh:92
+msgid "Invalid choice! Enter 1-5 or R."
+msgstr "Neplatná volba! Zadej číslo 1 až 5 nebo R."
+
+#: lib/init.sh:98
+msgid "3. Choose office suite"
+msgstr "3. Vyber kancelářský balík"
+
+#: lib/init.sh:102 lib/init.sh:107
 msgid "Nothing"
 msgstr "Nic"
 
+#: lib/init.sh:103
+msgid "Enter number (1-3): "
+msgstr "Zadej číslo (1 až 3): "
+
+#: lib/init.sh:109
+msgid "Invalid choice! Enter 1-3 or R."
+msgstr "Neplatná volba! Zadej číslo 1 až 3 nebo R."
+
+#: lib/init.sh:115
+msgid "4. Enable automatic login?"
+msgstr "4. Chceš nastavit automatické přihlašování?"
+
+#: lib/init.sh:117 lib/init.sh:197
+msgid "1) Yes"
+msgstr "1) Ano"
+
+#: lib/init.sh:118 lib/init.sh:198
+msgid "2) No"
+msgstr "2) Ne"
+
+#: lib/init.sh:119 lib/init.sh:183 lib/init.sh:199 lib/init.sh:216
+msgid "Enter number (1 or 2): "
+msgstr "Zadej číslo (1 nebo 2): "
+
+#: lib/init.sh:121 lib/init.sh:201 lib/init.sh:218
+msgid "Yes"
+msgstr "Ano"
+
+#: lib/init.sh:122 lib/init.sh:202 lib/init.sh:219
+msgid "No"
+msgstr "Ne"
+
+#: lib/init.sh:124 lib/init.sh:188 lib/init.sh:204 lib/init.sh:221
+#: lib/init.sh:246
+msgid "Invalid choice! Enter 1, 2 or R."
+msgstr "Neplatná volba! Zadej 1, 2 nebo R."
+
+#: lib/init.sh:130
+msgid "5. Choose computer security profile (passwords and permissions)"
+msgstr "5. Zvolte bezpečnostní profil počítače (Správa hesel a oprávnění)"
+
+#: lib/init.sh:134
+msgid "1) Family PC / Windows style (NO PASSWORD)"
+msgstr "1) Rodinný PC / Windows styl (BEZ HESLA)"
+
+#: lib/init.sh:135
+msgid "   - The computer boots straight to the desktop."
+msgstr "   - Počítač startuje rovnou na plochu."
+
+#: lib/init.sh:136
+msgid ""
+"   - Sudo and app installation run silently or with a click (no password)."
+msgstr ""
+"   - Sudo a instalace programů se provádí tiše nebo jen kliknutím (bez "
+"zadávání hesla)."
+
+#: lib/init.sh:137
+msgid "2) Personal PC (STANDARD LINUX)"
+msgstr "2) Osobní PC (STANDARDNÍ LINUX)"
+
+#: lib/init.sh:138
+msgid "   - Requires the user password for login and sudo/installations."
+msgstr "   - Vyžaduje heslo uživatele pro přihlášení i pro sudo/instalace."
+
+#: lib/init.sh:142
+msgid "3) Strict Administrator (SEPARATE PRIVILEGES)"
+msgstr "3) Přísný Administrátor (ODDĚLENÁ PRÁVA)"
+
+#: lib/init.sh:143
+msgid "   - The user has their own password (or none) for login."
+msgstr "   - Uživatel má své heslo (nebo žádné) pro přihlášení."
+
+#: lib/init.sh:144
+msgid ""
+"   - Installing apps and system changes always require the ROOT password."
+msgstr ""
+"   - Pro instalaci programů a zásahy do systému je vždy nutné zadat heslo "
+"ROOTa."
+
+#: lib/init.sh:146
+msgid ""
+"3) Strict Administrator - UNAVAILABLE (ROOT password was not set during "
+"Debian installation)"
+msgstr ""
+"3) Přísný Administrátor - NEDOSTUPNÉ (Při instalaci Debianu nebylo nastaveno "
+"heslo ROOTa)"
+
+#: lib/init.sh:150
+msgid "Enter profile number (1, 2 or 3): "
+msgstr "Zadej číslo profilu (1, 2 nebo 3): "
+
+#: lib/init.sh:154
+msgid "Family PC (no passwords)"
+msgstr "Rodinný PC (Bez hesel)"
+
+#: lib/init.sh:159
+msgid "Standard Linux (user password)"
+msgstr "Standardní Linux (Uživatelské heslo)"
+
+#: lib/init.sh:165
+msgid "Strict Administrator (ROOT password required)"
+msgstr "Přísný Administrátor (Vyžaduje ROOT heslo)"
+
+#: lib/init.sh:168
+msgid "This option requires a ROOT password."
+msgstr "Tato volba vyžaduje nastavené heslo ROOTa."
+
+#: lib/init.sh:172
+msgid "Invalid choice!"
+msgstr "Neplatná volba!"
+
+#: lib/init.sh:179
+msgid ""
+"5b. Remove the user login password? (Windows style - login with a click. "
+"Safe, sudo is protected by the ROOT password.)"
+msgstr ""
+"5b. Odstranit uživateli heslo pro přihlášení? (Windows styl - přihlášení jen "
+"kliknutím. Bezpečné, protože sudo už je chráněno ROOT heslem.)"
+
+#: lib/init.sh:181
+msgid "1) Yes (remove the regular user password)"
+msgstr "1) Ano (Vymazat heslo běžného uživatele)"
+
+#: lib/init.sh:182
+msgid "2) No (keep the user password)"
+msgstr "2) Ne (Ponechat uživateli heslo)"
+
+#: lib/init.sh:185
+msgid "Yes (no password)"
+msgstr "Ano (Bez hesla)"
+
+#: lib/init.sh:186
+msgid "No (with password)"
+msgstr "Ne (S heslem)"
+
+#: lib/init.sh:195
+msgid "6. Install Wine and Winetricks for Windows applications?"
+msgstr "6. Chceš nainstalovat Wine a Winetricks pro Windows aplikace?"
+
+#: lib/init.sh:210
+msgid "7. Install RustDesk (Remote Desktop)?"
+msgstr "7. Instalace RustDesk (Vzdálená plocha)?"
+
+#: lib/init.sh:211
+msgid "   Lets you control this computer from another device, or vice versa."
+msgstr "   Umožňuje ovládat tento počítač z jiného zařízení nebo naopak."
+
+#: lib/init.sh:212
+msgid "   Ideal for quick technical support or remote management."
+msgstr "   Ideální pro rychlou technickou pomoc nebo správu na dálku."
+
+#: lib/init.sh:214
+msgid "1) Yes (install RustDesk)"
+msgstr "1) Ano (Nainstalovat RustDesk)"
+
+#: lib/init.sh:215
+msgid "2) No (skip)"
+msgstr "2) Ne (Přeskočit)"
+
+#: lib/init.sh:228
+msgid "SETTINGS SUMMARY"
+msgstr "SOUHRN NASTAVENÍ"
+
+#: lib/init.sh:230
+msgid "Target user:"
+msgstr "Cílový uživatel:"
+
+#: lib/init.sh:231
+msgid "Desktop:"
+msgstr "Prostředí:"
+
+#: lib/init.sh:232
+msgid "Browser:"
+msgstr "Prohlížeč:"
+
+#: lib/init.sh:233
+msgid "Office:"
+msgstr "Kancelářský balík:"
+
+#: lib/init.sh:234
+msgid "Security:"
+msgstr "Bezpečnost:"
+
+#: lib/init.sh:235
+msgid "Wine support:"
+msgstr "Wine podpora:"
+
+#: lib/init.sh:236
+msgid "RustDesk:"
+msgstr "RustDesk:"
+
+#: lib/init.sh:238
+msgid "Is this configuration correct?"
+msgstr "Je toto nastavení správné?"
+
+#: lib/init.sh:240
+msgid "1) Yes (start installation)"
+msgstr "1) Ano (Spustit instalaci)"
+
+#: lib/init.sh:241
+msgid "2) No (start over)"
+msgstr "2) Ne (Začít znovu)"
+
+#: lib/init.sh:242
+msgid "Enter number (1 or 2, or R to restart): "
+msgstr "Zadej číslo (1 nebo 2, případně R pro restart): "
+
+#: dapeos.sh:67
+msgid "Usage: dapeos.sh [--no-reboot] [--lang=en|cs]"
+msgstr "Použití: dapeos.sh [--no-reboot] [--lang=en|cs]"
+
+#: dapeos.sh:70
+msgid "Unknown parameter"
+msgstr "Neznámý parametr"
+
+#: dapeos.sh:103
 msgid "Preparing the system"
 msgstr "Příprava systému"
 
+#: dapeos.sh:104
 msgid "Installing packages"
 msgstr "Instalace balíčků"
 
+#: dapeos.sh:105
 msgid "Configuring updates"
 msgstr "Nastavení aktualizací"
 
+#: dapeos.sh:108
 msgid "Configuring KDE Plasma"
 msgstr "Konfigurace KDE Plasma"
 
+#: dapeos.sh:110
 msgid "Configuring LXQt"
 msgstr "Konfigurace LXQt"
 
+#: dapeos.sh:112
 msgid "Configuring XFCE"
 msgstr "Konfigurace XFCE"
 
+#: dapeos.sh:115
 msgid "Configuring display manager"
 msgstr "Konfigurace přihlašovací obrazovky"
 
+#: dapeos.sh:116
 msgid "Configuring boot"
 msgstr "Konfigurace zavádění"
 
+#: dapeos.sh:117
 msgid "Applying security settings"
 msgstr "Nastavení zabezpečení"
 
+#: dapeos.sh:118
 msgid "Installation complete"
 msgstr "Instalace dokončena"
+
+#: dapeos.sh:121
+msgid "DONE"
+msgstr "HOTOVO"
+
+#: dapeos.sh:124
+msgid "Restart skipped (--no-reboot), repository kept."
+msgstr "Restart přeskočen (--no-reboot), repo ponecháno."
+
+#: dapeos.sh:132
+msgid "RESTARTING IN 5 SECONDS..."
+msgstr "RESTART ZA 5 SEKUND..."
+
+#: dapeos.sh:139
+msgid "Restarting now!"
+msgstr "Restartuji nyní!"
+
+#~ msgid "Enter number (1-5): "
+#~ msgstr "Zadej číslo (1 až 5): "
+
+#~ msgid "Invalid choice! Enter 1-4 or R."
+#~ msgstr "Neplatná volba! Zadej číslo 1 až 4 nebo R."
+
+msgid "Failed on line"
+msgstr "Selhalo na řádku"
+
+msgid "ERROR:"
+msgstr "CHYBA:"
+
+msgid "FAILED:"
+msgstr "SELHALO:"
+
+msgid "See /var/log/dapeos-install.log"
+msgstr "Podívej se do /var/log/dapeos-install.log"

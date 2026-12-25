@@ -58,8 +58,8 @@ progress_done() {
 
 progress_fail() {
     progress_spinner_stop
-    printf '\n\033[1;31mFAILED: %s\033[0m\n' "$1" >&3
-    printf 'See /var/log/dapeos-install.log\n' >&3
+    printf '\n\033[1;31m%s %s\033[0m\n' "$(_ 'FAILED:')" "$1" >&3
+    printf '%s\n' "$(_ 'See /var/log/dapeos-install.log')" >&3
     printf '\033[?25h' >&3
 }
 

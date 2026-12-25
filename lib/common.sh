@@ -11,7 +11,7 @@ warn() {
 }
 
 die() {
-    printf '\n\033[1;31mCHYBA: %s\033[0m\n' "$1" >&2
+    printf '\n\033[1;31m%s %s\033[0m\n' "$(_ 'ERROR:')" "$1" >&2
     exit 1
 }
 

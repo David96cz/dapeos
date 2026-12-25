@@ -13,7 +13,7 @@ init_script() {
     # Bezpečnější detekce původního uživatele (hledá UID 1000+)
     REAL_USER=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 {print $1}' | head -n 1)
     if [ -z "$REAL_USER" ]; then
-        echo -e "\033[1;31mCHYBA: Nepodařilo se najít žádného běžného uživatele (UID 1000+).\033[0m" >&2
+        echo -e "\033[1;31m$(_ 'ERROR: Could not find a regular user (UID 1000+).')\033[0m" >&2
         exit 1
     fi
     # Přesná detekce home složky podle databáze uživatelů
@@ -57,7 +57,7 @@ init_setup() {
         clear_screen
         setup_banner
 
-        echo "1. Choose desktop environment"
+        echo "$(_ '1. Choose desktop environment')"
         while true; do
             echo "1) KDE Plasma"
             echo "2) LXQT"
@@ -75,7 +75,7 @@ init_setup() {
 
         clear_screen
         setup_banner
-        echo "2. Choose browser"
+        echo "$(_ '2. Choose browser')"
         while true; do
             echo "1) Chrome"
             echo "2) Chromium"
@@ -95,7 +95,7 @@ init_setup() {
 
         clear_screen
         setup_banner
-        echo "3. Choose office suite"
+        echo "$(_ '3. Choose office suite')"
         while true; do
             echo "1) LibreOffice"
             echo "2) OnlyOffice"
@@ -112,7 +112,7 @@ init_setup() {
 
         clear_screen
         setup_banner
-        echo "4. Enable automatic login?"
+        echo "$(_ '4. Enable automatic login?')"
         while true; do
             echo "$(_ '1) Yes')"
             echo "$(_ '2) No')"
@@ -127,21 +127,21 @@ init_setup() {
 
         clear_screen
         setup_banner
-        echo "5. Choose computer security profile (passwords and permissions)"
+        echo "$(_ '5. Choose computer security profile (passwords and permissions)')"
         echo ""
         
         # Možnost 1 a 2 jsou dostupné vždy
-        echo "1) Family PC / Windows style (NO PASSWORD)"
-        echo "   - The computer boots straight to the desktop."
-        echo "   - Sudo and app installation run silently or with a click (no password)."
-        echo "2) Personal PC (STANDARD LINUX)"
-        echo "   - Requires the user password for login and sudo/installations."
+        echo "$(_ '1) Family PC / Windows style (NO PASSWORD)')"
+        echo "$(_ '   - The computer boots straight to the desktop.')"
+        echo "$(_ '   - Sudo and app installation run silently or with a click (no password).')"
+        echo "$(_ '2) Personal PC (STANDARD LINUX)')"
+        echo "$(_ '   - Requires the user password for login and sudo/installations.')"
         
         # Možnost 3 je dostupná JEN pokud si uživatel nastavil heslo roota při instalaci
         if [ "$ROOT_LOCKED" == "FALSE" ]; then
-            echo "3) Strict Administrator (SEPARATE PRIVILEGES)"
-            echo "   - The user has their own password (or none) for login."
-            echo "   - Installing apps and system changes always require the ROOT password."
+            echo "$(_ '3) Strict Administrator (SEPARATE PRIVILEGES)')"
+            echo "$(_ '   - The user has their own password (or none) for login.')"
+            echo "$(_ '   - Installing apps and system changes always require the ROOT password.')"
         else
             echo -e "\033[1;30m$(_ '3) Strict Administrator - UNAVAILABLE (ROOT password was not set during Debian installation)')\033[0m"
         fi
@@ -165,7 +165,7 @@ init_setup() {
                         SEC_STR="$(_ 'Strict Administrator (ROOT password required)')"
                         break
                     else
-                        echo -e "\033[1;31mTato volba vyžaduje nastavené heslo ROOTa.\033[0m"
+                        echo -e "\033[1;31m$(_ 'This option requires a ROOT password.')\033[0m"
                     fi
                     ;;
                 r|R) continue 2 ;;
@@ -176,10 +176,10 @@ init_setup() {
         # Zeptáme se na smazání hesla JEN pokud je sudo kryté rootem
         if [ "$ROOT_ADMIN_ONLY" == "TRUE" ]; then
             echo "--------------------------------------------------"
-            echo "5b. Remove the user login password? (Windows style - login with a click. Safe, sudo is protected by the ROOT password.)"
+            echo "$(_ '5b. Remove the user login password? (Windows style - login with a click. Safe, sudo is protected by the ROOT password.)')"
             while true; do
-                echo "1) Yes (remove the regular user password)"
-                echo "2) No (keep the user password)"
+                echo "$(_ '1) Yes (remove the regular user password)')"
+                echo "$(_ '2) No (keep the user password)')"
                 read -p "$(_ 'Enter number (1 or 2): ')" PASS_ANS
                 case "$PASS_ANS" in
                     1) REMOVE_PASS="TRUE"; REMOVE_PASS_STR="$(_ 'Yes (no password)')"; break ;;
@@ -192,7 +192,7 @@ init_setup() {
 
         clear_screen
         setup_banner
-        echo "6. Install Wine and Winetricks for Windows applications?"
+        echo "$(_ '6. Install Wine and Winetricks for Windows applications?')"
         while true; do
             echo "$(_ '1) Yes')"
             echo "$(_ '2) No')"
@@ -207,12 +207,12 @@ init_setup() {
 
         clear_screen
         setup_banner
-        echo "7. Install RustDesk (Remote Desktop)?"
-        echo "   Lets you control this computer from another device, or vice versa."
-        echo "   Ideal for quick technical support or remote management."
+        echo "$(_ '7. Install RustDesk (Remote Desktop)?')"
+        echo "$(_ '   Lets you control this computer from another device, or vice versa.')"
+        echo "$(_ '   Ideal for quick technical support or remote management.')"
         while true; do
-            echo "1) Yes (install RustDesk)"
-            echo "2) No (skip)"
+            echo "$(_ '1) Yes (install RustDesk)')"
+            echo "$(_ '2) No (skip)')"
             read -p "$(_ 'Enter number (1 or 2): ')" RUSTDESK_ANS
             case "$RUSTDESK_ANS" in
                 1) RUSTDESK_REQ="TRUE"; RUSTDESK_STR="$(_ 'Yes')"; break ;;
@@ -235,10 +235,10 @@ init_setup() {
         printf "%-18s %s\n" "$(_ 'Wine support:')" "$WINE_STR"
         printf "%-18s %s\n" "$(_ 'RustDesk:')" "$RUSTDESK_STR"
         echo -e "\033[1;36m==================================================\033[0m"
-        echo "Is this configuration correct?"
+        echo "$(_ 'Is this configuration correct?')"
         while true; do
-            echo "1) Yes (start installation)"
-            echo "2) No (start over)"
+            echo "$(_ '1) Yes (start installation)')"
+            echo "$(_ '2) No (start over)')"
             read -p "$(_ 'Enter number (1 or 2, or R to restart): ')" CONFIRM_ANS
             case "$CONFIRM_ANS" in
                 1) break 2 ;; 

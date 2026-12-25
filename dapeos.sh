@@ -146,6 +146,6 @@ if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
         exec > >(tee -a /var/log/dapeos-install.log) 2>&1
     fi
     set -E
-    trap 'die "Selhalo na řádku $LINENO (${BASH_SOURCE[0]})"' ERR
+    trap 'die "$(_ 'Failed on line'): $LINENO (${BASH_SOURCE[0]})"' ERR
     main "$@"
 fi
