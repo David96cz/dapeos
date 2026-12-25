@@ -574,7 +574,7 @@ debug_alloc (gpointer data)
     GtkWidget *box = gtk_widget_get_parent (st->area);
     GtkWidget *eventbox = box ? gtk_widget_get_parent (box) : NULL;
     GtkWidget *plugin = eventbox ? gtk_widget_get_parent (eventbox) : NULL;
-    status_debug ("alloc plugin=%dx%d eventbox=%dx%d box=%dx%d area=%dx%d visible=%d mapped=%d",
+    status_debug ("alloc plugin=%dx%d eventbox=%dx%d box=%dx%d area=%dx%d area_visible=%d area_mapped=%d plugin_visible=%d plugin_mapped=%d",
                   plugin ? gtk_widget_get_allocated_width (plugin) : -1,
                   plugin ? gtk_widget_get_allocated_height (plugin) : -1,
                   eventbox ? gtk_widget_get_allocated_width (eventbox) : -1,
@@ -584,7 +584,9 @@ debug_alloc (gpointer data)
                   gtk_widget_get_allocated_width (st->area),
                   gtk_widget_get_allocated_height (st->area),
                   gtk_widget_get_visible (st->area),
-                  gtk_widget_get_mapped (st->area));
+                  gtk_widget_get_mapped (st->area),
+                  plugin ? gtk_widget_get_visible (plugin) : -1,
+                  plugin ? gtk_widget_get_mapped (plugin) : -1);
     if (plugin) {
         gint rw = -1, rh = -1;
         gtk_widget_get_size_request (plugin, &rw, &rh);
@@ -601,7 +603,11 @@ debug_alloc (gpointer data)
             gtk_container_child_get (GTK_CONTAINER (itembar), plugin,
                                      "expand", &expand, "shrink", &shrink,
                                      "small", &small, NULL);
-            status_debug ("child expand=%d shrink=%d small=%d", expand, shrink, small);
+            GList *kids = gtk_container_get_children (GTK_CONTAINER (itembar));
+            GList *found = g_list_find (kids, plugin);
+            status_debug ("child expand=%d shrink=%d small=%d found=%d children=%u",
+                          expand, shrink, small, found != NULL, g_list_length (kids));
+            g_list_free (kids);
         }
     }
     for (GtkWidget *w = gtk_widget_get_parent (plugin); w; w = gtk_widget_get_parent (w)) {
