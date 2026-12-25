@@ -25,18 +25,24 @@ whisker_rename() {
 xfce_clock_locale() {
     local xml="$USER_HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
     [ -f "$xml" ] || return 0
-    if [ "$SYS_LANG_CODE" != "en_US" ] && [ "${DAPEOS_LANG:-}" != "en" ]; then
-        return 0
+
+    local time_format date_format
+    date_format="%x"
+    if LC_TIME="$SYS_LOCALE" date +%p 2>/dev/null | grep -q '[^[:space:]]'; then
+        time_format="%-I:%M %p"
+    else
+        time_format="%H:%M"
     fi
-    python3 - "$xml" <<'INNER'
+
+    python3 - "$xml" "$time_format" "$date_format" <<'INNER'
 import re
 import sys
-path = sys.argv[1]
+path, time_format, date_format = sys.argv[1:4]
 data = open(path, encoding="utf-8").read()
 data = re.sub(r'(<property name="digital-time-format" type="string" value=")[^"]*(")',
-              r'\1%-I:%M %p\2', data)
+              lambda m: m.group(1) + time_format + m.group(2), data)
 data = re.sub(r'(<property name="digital-date-format" type="string" value=")[^"]*(")',
-              r'\1 %a, %m/%d/%Y \2', data)
+              lambda m: m.group(1) + date_format + m.group(2), data)
 open(path, "w", encoding="utf-8").write(data)
 INNER
 }
