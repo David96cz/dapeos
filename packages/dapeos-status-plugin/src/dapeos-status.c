@@ -589,6 +589,12 @@ force_size (gpointer data)
     if (top) {
         gtk_widget_queue_resize (top);
         gtk_widget_queue_allocate (top);
+        if (GTK_IS_WINDOW (top)) {
+            gint w = 0, h = 0;
+            gtk_window_get_size (GTK_WINDOW (top), &w, &h);
+            gtk_window_resize (GTK_WINDOW (top), w, h > 40 ? h - 1 : h + 1);
+            gtk_window_resize (GTK_WINDOW (top), w, h);
+        }
     }
     status_debug ("force_size queued area=%d", gtk_widget_get_allocated_width (st->area));
     return gtk_widget_get_allocated_width (st->area) < layout_width (st);
