@@ -8,6 +8,7 @@ xfce_skel_snapshot() {
 
     # Flush xfconf to disk before copying
     pkill -x xfce4-panel 2>/dev/null || true
+    pkill -x xfce4-panel.dis 2>/dev/null || true
     pkill -x xfconfd 2>/dev/null || true
     sleep 1
 

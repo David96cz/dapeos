@@ -6,6 +6,7 @@ xfce_appearance() {
     log "Nasazuji vzhled XFCE (konfigurace + ikony panelu)..."
 
     pkill -x xfce4-panel 2>/dev/null || true
+    pkill -x xfce4-panel.dis 2>/dev/null || true
     pkill -x xfconfd    2>/dev/null || true
     sleep 1
 

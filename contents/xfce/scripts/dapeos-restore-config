@@ -64,7 +64,7 @@ class RestoreDialog(QWidget):
         loc = shlex.quote(home + '/.local')
         cmd = (
             "pkill -x xfdesktop 2>/dev/null || true; "
-            "pkill -x xfce4-panel 2>/dev/null || true; "
+            "pkill -x xfce4-panel 2>/dev/null || true; pkill -x xfce4-panel.dis 2>/dev/null || true; "
             "pkill -x xfsettingsd 2>/dev/null || true; "
             "pkill -x xfconfd 2>/dev/null || true; sleep 0.5; "
             f"rm -rf {cfg} {loc}; "

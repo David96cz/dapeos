@@ -1,6 +1,6 @@
 #!/bin/sh
 reopen=0
-pgrep -f 'xfce4-panel --settings' >/dev/null 2>&1 && reopen=1
+pgrep -f 'xfce4-panel.* --settings' >/dev/null 2>&1 && reopen=1
 
 for _p in $(pgrep -f 'xfce4-panel' 2>/dev/null); do
     _cmd=$(tr '\0' ' ' </proc/$_p/cmdline 2>/dev/null || true)
