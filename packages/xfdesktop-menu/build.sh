@@ -37,12 +37,17 @@ cd "$SRCDIR"
 
 patch -p1 --forward < "$HERE/menu.patch"
 
+if [ -f "$HERE/menu-cs.po" ]; then
+    cat "$HERE/menu-cs.po" >> po/cs.po
+    msgfmt -o po/cs.gmo po/cs.po
+fi
+
 BASEVER="$(dpkg-parsechangelog -SVersion)"
-NEWVER="${BASEVER}+dapeos1"
+NEWVER="${BASEVER}+dapeos2"
 export DEBEMAIL="dapeos@localhost"
 export DEBFULLNAME="DapeOS"
 dch --newversion "$NEWVER" --distribution trixie \
-    "Remove Create Launcher and add Appearance to the desktop menu."
+    "Remove Create Launcher, localize Appearance in desktop menu."
 
 dpkg-buildpackage -b -uc -us -j"$(nproc)"
 
