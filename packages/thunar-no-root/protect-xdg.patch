@@ -70,7 +70,7 @@
      }
    else if (G_LIKELY (!permanently) && warn)
      {
-@@ -2621,8 +2638,56 @@
+@@ -2621,8 +2638,48 @@
  {
    return thunar_io_jobs_trash_files (source_file_list);
  }
@@ -78,33 +78,25 @@
 +
 +
 +
-+/* DapeOS: protect top-level XDG folders from GUI removal/move */
++/* DapeOS: protect every direct child of home from GUI removal/move */
 +
 +static gboolean
 +dapeos_is_protected_top_level (GFile *file)
 +{
-+  static const gchar *names[] = {
-+    "Desktop", "Documents", "Downloads", "Music",
-+    "Pictures", "Public", "Templates", "Videos", NULL
-+  };
 +  const gchar *home = g_get_home_dir ();
 +  gchar *path = g_file_get_path (file);
 +  gboolean protected = FALSE;
  
-+  if (path != NULL && home != NULL && g_str_has_prefix (path, home))
++  if (path != NULL && home != NULL
++      && g_str_has_prefix (path, home)
++      && (path[strlen (home)] == '\0'
++          || path[strlen (home)] == G_DIR_SEPARATOR))
 +    {
 +      const gchar *rel = path + strlen (home);
 +      if (*rel == G_DIR_SEPARATOR)
 +        rel++;
 +      if (*rel != '\0' && strchr (rel, G_DIR_SEPARATOR) == NULL)
-+        {
-+          for (guint i = 0; names[i] != NULL; i++)
-+            if (g_strcmp0 (rel, names[i]) == 0)
-+              {
-+                protected = TRUE;
-+                break;
-+              }
-+        }
++        protected = TRUE;
 +    }
 +  g_free (path);
 +  return protected;
@@ -127,7 +119,7 @@
  
  /* thunar_application_trash:
   * @application       : a #ThunarApplication.
-@@ -2642,6 +2707,9 @@
+@@ -2642,6 +2699,9 @@
    _thunar_return_if_fail (THUNAR_IS_APPLICATION (application));
    _thunar_return_if_fail (file_list != NULL);
  
