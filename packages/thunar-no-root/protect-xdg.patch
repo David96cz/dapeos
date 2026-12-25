@@ -9,16 +9,16 @@
  
  #define ACCEL_MAP_PATH "Thunar/accels.scm"
  
-@@ -2346,6 +2348,9 @@
-   _thunar_return_if_fail (parent == NULL || GDK_IS_SCREEN (parent) || GTK_IS_WIDGET (parent));
+@@ -2347,6 +2349,9 @@
    _thunar_return_if_fail (THUNAR_IS_APPLICATION (application));
    _thunar_return_if_fail (target_file != NULL);
-+
+ 
 +  if (dapeos_block_protected (parent, source_file_list))
 +    return;
- 
++
    /* Source folder cannot be moved into its subdirectory */
    for (GList *lp = source_file_list; lp != NULL; lp = lp->next)
+     {
 @@ -2412,6 +2417,9 @@
    _thunar_return_if_fail (parent == NULL || GDK_IS_SCREEN (parent) || GTK_IS_WIDGET (parent));
    _thunar_return_if_fail (THUNAR_IS_APPLICATION (application));
@@ -57,20 +57,20 @@
      {
        /* parse the parent pointer */
        screen = thunar_util_parse_parent (parent, &window);
-@@ -2555,6 +2566,12 @@
+@@ -2554,6 +2565,12 @@
+         }
        else
          operation_canceled = TRUE;
-     }
++    }
 +  else if (G_UNLIKELY (permanently))
 +    {
 +      thunar_application_launch (application, parent, "edit-delete",
 +                                 _("Deleting files..."), unlink_stub,
 +                                 path_list, path_list, TRUE, FALSE, log_mode, NULL);
-+    }
+     }
    else if (G_LIKELY (!permanently) && warn)
      {
-       /* parse the parent pointer */
-@@ -2624,6 +2641,45 @@
+@@ -2624,6 +2641,55 @@
  
  
  
@@ -85,9 +85,19 @@
 +
 +  if (path != NULL)
 +    {
-+      for (guint i = 0; i < G_USER_DIRECTORY_N_DIRECTORIES; i++)
++      static const GUserDirectory special_dirs[] = {
++        G_USER_DIRECTORY_DESKTOP,
++        G_USER_DIRECTORY_DOCUMENTS,
++        G_USER_DIRECTORY_DOWNLOAD,
++        G_USER_DIRECTORY_MUSIC,
++        G_USER_DIRECTORY_PICTURES,
++        G_USER_DIRECTORY_VIDEOS,
++        G_USER_DIRECTORY_TEMPLATES,
++        G_USER_DIRECTORY_PUBLIC_SHARE
++      };
++      for (guint i = 0; i < G_N_ELEMENTS (special_dirs); i++)
 +        {
-+          const gchar *dir = g_get_user_special_dir ((GUserDirectory) i);
++          const gchar *dir = g_get_user_special_dir (special_dirs[i]);
 +          if (dir != NULL && g_strcmp0 (path, dir) == 0)
 +            {
 +              protected = TRUE;
@@ -116,7 +126,7 @@
  /* thunar_application_trash:
   * @application       : a #ThunarApplication.
   * @parent            : a #GdkScreen, a #GtkWidget or %NULL.
-@@ -2642,6 +2698,9 @@
+@@ -2642,6 +2708,9 @@
    _thunar_return_if_fail (THUNAR_IS_APPLICATION (application));
    _thunar_return_if_fail (file_list != NULL);
  
