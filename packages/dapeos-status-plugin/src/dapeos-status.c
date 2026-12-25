@@ -594,6 +594,16 @@ debug_alloc (gpointer data)
         status_debug ("plugin request=%dx%d preferred=%d/%d for_h=%d/%d",
                       rw, rh, pmin, pnat, pminh, pnath);
     }
+    if (plugin) {
+        GtkWidget *itembar = gtk_widget_get_parent (plugin);
+        if (itembar && GTK_IS_CONTAINER (itembar)) {
+            gboolean expand = FALSE, shrink = FALSE, small = FALSE;
+            gtk_container_child_get (GTK_CONTAINER (itembar), plugin,
+                                     "expand", &expand, "shrink", &shrink,
+                                     "small", &small, NULL);
+            status_debug ("child expand=%d shrink=%d small=%d", expand, shrink, small);
+        }
+    }
     for (GtkWidget *w = gtk_widget_get_parent (plugin); w; w = gtk_widget_get_parent (w)) {
         GtkWidget *p = gtk_widget_get_parent (w);
         status_debug ("ancestor %s %dx%d parent=%s",
