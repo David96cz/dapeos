@@ -150,10 +150,14 @@
                            gpointer               parent,
 --- a/thunar/thunar-action-manager.c
 +++ b/thunar/thunar-action-manager.c
-@@ -1594,8 +1594,25 @@
+@@ -1590,8 +1590,22 @@
+                                                G_N_ELEMENTS (thunar_action_manager_action_entries),
+                                                action_mgr);
+ }
++
  
  
- static gboolean
++static gboolean
 +dapeos_action_selection_protected (ThunarActionManager *action_mgr)
 +{
 +  for (GList *lp = action_mgr->files_to_process; lp != NULL; lp = lp->next)
@@ -166,13 +170,24 @@
 +    }
 +  return FALSE;
 +}
-+
-+static gboolean
- thunar_action_manager_show_trash (ThunarActionManager *action_mgr)
- {
-+  if (dapeos_action_selection_protected (action_mgr))
-+    return FALSE;
-+
-   if (action_mgr->parent_folder == NULL)
-     return FALSE;
  
+ static gboolean
+ thunar_action_manager_show_trash (ThunarActionManager *action_mgr)
+@@ -1771,6 +1785,8 @@
+       return NULL;
+ 
+     case THUNAR_ACTION_MANAGER_ACTION_MOVE_TO_TRASH:
++      if (dapeos_action_selection_protected (action_mgr))
++        return NULL;
+       if (!thunar_action_manager_show_trash (action_mgr))
+         return NULL;
+ 
+@@ -1787,6 +1803,8 @@
+ 
+ 
+     case THUNAR_ACTION_MANAGER_ACTION_DELETE:
++      if (dapeos_action_selection_protected (action_mgr))
++        return NULL;
+       g_object_get (G_OBJECT (action_mgr->preferences), "misc-show-delete-action", &show_delete_item, NULL);
+       if (thunar_action_manager_show_trash (action_mgr) && !show_delete_item)
+         return NULL;
