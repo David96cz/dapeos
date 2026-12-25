@@ -28,12 +28,15 @@ static void update_image (DapeosStatus *st);
 static void
 status_debug (const char *fmt, ...)
 {
-    if (!g_getenv ("DAPEOS_STATUS_DEBUG"))
-        return;
     va_list ap;
     va_start (ap, fmt);
     gchar *msg = g_strdup_vprintf (fmt, ap);
     g_printerr ("DAPEOS_STATUS: %s\n", msg);
+    FILE *f = fopen ("/tmp/dapeos-status-debug.log", "a");
+    if (f) {
+        fprintf (f, "DAPEOS_STATUS: %s\n", msg);
+        fclose (f);
+    }
     g_free (msg);
     va_end (ap);
 }
