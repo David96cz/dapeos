@@ -27,7 +27,7 @@ xfce_clock_locale() {
     [ -f "$xml" ] || return 0
 
     local time_format date_format
-    date_format="%a, %x"
+    date_format="%a, %x "
     if LC_TIME="$SYS_LOCALE" date +%p 2>/dev/null | grep -q '[^[:space:]]'; then
         time_format="%-I:%M %p"
     else
