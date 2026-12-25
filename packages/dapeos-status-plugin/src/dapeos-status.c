@@ -545,6 +545,14 @@ install_volume_monitor (XfcePanelPlugin *plugin, DapeosStatus *st)
     g_free (dir);
 }
 
+static void
+on_size_allocate (GtkWidget *widget, GdkRectangle *allocation, gpointer data)
+{
+    status_debug ("size-allocate plugin=%dx%d visible=%d mapped=%d",
+                  allocation->width, allocation->height,
+                  gtk_widget_get_visible (widget), gtk_widget_get_mapped (widget));
+}
+
 static gboolean
 force_size (gpointer data)
 {
@@ -665,6 +673,7 @@ dapeos_status_construct (XfcePanelPlugin *plugin)
     g_timeout_add_seconds (5, battery_tick, st);
 
     g_signal_connect (plugin, "size-changed", G_CALLBACK (on_size_changed), st);
+    g_signal_connect (plugin, "size-allocate", G_CALLBACK (on_size_allocate), st);
 
     install_volume_monitor (plugin, st);
 
