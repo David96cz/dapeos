@@ -90,6 +90,7 @@ chrome_no_keyring() {
     for name in google-chrome google-chrome-stable; do
         cat > "/usr/local/bin/$name" <<EOF
 #!/bin/sh
+unset GTK_THEME
 exec $bin --password-store=basic --no-default-browser-check "\$@"
 EOF
         chmod 755 "/usr/local/bin/$name"

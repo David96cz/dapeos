@@ -754,7 +754,7 @@ static gchar *run_cmd (const gchar *cmd)
 static void run_async (const gchar *cmd)
 {
     gchar *quoted = g_shell_quote (cmd);
-    gchar *shell = g_strdup_printf ("sh -c %s", quoted);
+    gchar *shell = g_strdup_printf ("env -u GTK_THEME sh -c %s", quoted);
     g_spawn_command_line_async (shell, NULL);
     g_free (shell);
     g_free (quoted);
