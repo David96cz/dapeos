@@ -463,7 +463,10 @@ dapeos_status_plugin_setup() {
     log "Instaluji DapeOS status plugin: $(basename "$deb")"
     apt-get install -y "$deb" || return 0
 
-    # Keep GenMon fallback active until the C panel plugin is fixed.
+    local xml="$USER_HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+    if [ -f "$xml" ]; then
+        sed -i 's|name="plugin-12" type="string" value="genmon"|name="plugin-12" type="string" value="dapeos-status"|' "$xml"
+    fi
 }
 
 genmon_event_setup() {
