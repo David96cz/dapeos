@@ -559,6 +559,10 @@ force_size (gpointer data)
     if (box) gtk_widget_set_size_request (box, layout_width (st), st->icon_size);
     gtk_widget_set_size_request (plugin, layout_width (st), st->icon_size);
     gtk_widget_queue_resize (plugin);
+    GtkWidget *itembar = gtk_widget_get_parent (plugin);
+    if (itembar) gtk_widget_queue_resize (itembar);
+    GtkWidget *top = gtk_widget_get_toplevel (plugin);
+    if (top) gtk_widget_queue_resize (top);
     status_debug ("force_size queued");
     return FALSE;
 }
@@ -654,7 +658,7 @@ dapeos_status_construct (XfcePanelPlugin *plugin)
 
     gtk_widget_show_all (GTK_WIDGET (plugin));
     status_debug ("construct done");
-    g_timeout_add (100, force_size, st);
+    g_timeout_add (500, force_size, st);
     g_timeout_add (1000, debug_alloc, st);
 }
 
