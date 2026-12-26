@@ -47,7 +47,7 @@ msgid "Username"
 msgstr "Uživatelské jméno"
 
 msgid "Suspend"
-msgstr "Pozastavit"
+msgstr "Uspat"
 
 msgid "Restart"
 msgstr "Restartovat"
