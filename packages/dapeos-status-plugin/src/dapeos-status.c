@@ -3,6 +3,10 @@
 #include <libxfce4panel/libxfce4panel.h>
 #include <libxfce4util/libxfce4util.h>
 #include <librsvg/rsvg.h>
+#include <libintl.h>
+
+#define GETTEXT_PACKAGE "dapeos-status"
+#define _(String) dgettext (GETTEXT_PACKAGE, String)
 
 typedef struct {
     gint net_type;          /* 0 none, 1 ethernet, 2 wifi */
@@ -23,6 +27,18 @@ typedef struct {
 } DapeosStatus;
 
 static void update_image (DapeosStatus *st);
+static const gchar *
+battery_status_text (const gchar *status)
+{
+    if (!status || !*status) return "";
+    if (g_strcmp0 (status, "Discharging") == 0) return _("Discharging");
+    if (g_strcmp0 (status, "Charging") == 0) return _("Charging");
+    if (g_strcmp0 (status, "Full") == 0) return _("Full");
+    if (g_strcmp0 (status, "Not charging") == 0) return _("Not charging");
+    if (g_strcmp0 (status, "Unknown") == 0) return _("Unknown");
+    return status;
+}
+
 
 static gchar *
 run_cmd (const gchar *cmd)
@@ -328,10 +344,10 @@ update_image (DapeosStatus *st)
     } else {
     }
 
-    gchar *tip = g_strdup_printf ("%s%s | sound: %d%% | battery: %s",
-        st->net_type == 1 ? "Ethernet: " : (st->net_type == 2 ? "Wi-Fi: " : ""),
+    gchar *tip = g_strdup_printf (_("%s%s | sound: %d%% | battery: %s"),
+        st->net_type == 1 ? _("Ethernet: ") : (st->net_type == 2 ? _("Wi-Fi: ") : ""),
         st->net_name, st->vol,
-        st->cap < 0 ? "none" : st->bat_status);
+        st->cap < 0 ? _("none") : battery_status_text (st->bat_status));
     gtk_widget_set_tooltip_text (st->area, tip);
     g_free (tip);
 }
@@ -529,6 +545,9 @@ install_volume_monitor (XfcePanelPlugin *plugin, DapeosStatus *st)
 static void
 dapeos_status_construct (XfcePanelPlugin *plugin)
 {
+    bindtextdomain (GETTEXT_PACKAGE, "/usr/share/locale");
+    bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
+
     DapeosStatus *st = g_new0 (DapeosStatus, 1);
     load_tray_config (st);
     read_state (st);

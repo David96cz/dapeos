@@ -15,6 +15,8 @@ apt-get install -y build-essential pkg-config \
     libgtk-3-dev libxfce4panel-2.0-dev libxfce4ui-2-dev \
     libxfce4util-dev librsvg2-dev libxfconf-0-dev
 
+command -v msgfmt >/dev/null 2>&1 || { echo "msgfmt (gettext) is required" >&2; exit 1; }
+
 gcc -O2 -fPIC -shared \
     $(pkg-config --cflags gtk+-3.0 libxfce4panel-2.0 libxfce4util-1.0 librsvg-2.0) \
     -o "$BUILD/libdapeos-status.so" "$HERE/src/dapeos-status.c" \
@@ -27,6 +29,13 @@ mkdir -p "$PKG/DEBIAN" \
 
 cp "$BUILD/libdapeos-status.so" "$PKG/usr/lib/$MULTIARCH/xfce4/panel/plugins/"
 install -m 644 "$HERE/dapeos-status.desktop" "$PKG/usr/share/xfce4/panel/plugins/"
+
+for po in "$HERE"/po/*.po; do
+  [ -f "$po" ] || continue
+  lang="$(basename "$po" .po)"
+  install -d -m 755 "$PKG/usr/share/locale/$lang/LC_MESSAGES"
+  msgfmt -o "$PKG/usr/share/locale/$lang/LC_MESSAGES/dapeos-status.mo" "$po"
+done
 
 cat > "$PKG/DEBIAN/control" <<CTRL
 Package: dapeos-status-plugin

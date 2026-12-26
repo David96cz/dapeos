@@ -1,0 +1,41 @@
+# Czech translation for DapeOS Status panel tooltip.
+# This file is distributed under the same license as the package.
+msgid ""
+msgstr ""
+"Project-Id-Version: dapeos-status-plugin 1.0\n"
+"Report-Msgid-Bugs-To: dapeos@localhost\n"
+"PO-Revision-Date: 2026-12-26 09:30+0100\n"
+"Last-Translator: DapeOS\n"
+"Language-Team: Czech\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+msgid "Ethernet: "
+msgstr "Ethernet: "
+
+msgid "Wi-Fi: "
+msgstr "Wi-Fi: "
+
+msgid "%s%s | sound: %d%% | battery: %s"
+msgstr "%s%s | zvuk: %d %% | baterie: %s"
+
+msgid "none"
+msgstr "žádná"
+
+msgid "Discharging"
+msgstr "Vybíjí se"
+
+msgid "Charging"
+msgstr "Nabíjí se"
+
+msgid "Full"
+msgstr "Plná"
+
+msgid "Not charging"
+msgstr "Nenabíjí se"
+
+msgid "Unknown"
+msgstr "Neznámý"
