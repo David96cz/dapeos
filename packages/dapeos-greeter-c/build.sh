@@ -1,9 +1,11 @@
 #!/bin/bash
 set -euo pipefail
+umask 022
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ARCH="$(dpkg --print-architecture)"
 DEBARCH="$(dpkg --print-architecture)"
 BUILD="$(mktemp -d)"
+chmod 755 "$BUILD"
 trap 'rm -rf "$BUILD"' EXIT
 apt-get update -qq || true
 apt-get install -y build-essential pkg-config libgtk-3-dev liblightdm-gobject-dev || {
