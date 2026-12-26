@@ -28,10 +28,10 @@ msgid "Connecting%s"
 msgstr "Připojování%s"
 
 msgid "On"
-msgstr "Zapnuto"
+msgstr "Zap."
 
 msgid "Off"
-msgstr "Vypnuto"
+msgstr "Vyp."
 
 msgid "Discharging"
 msgstr "Vybíjí se"
