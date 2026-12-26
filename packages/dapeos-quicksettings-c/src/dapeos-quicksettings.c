@@ -960,6 +960,23 @@ static void update_volume_ui (void)
 }
 
 static gboolean
+has_battery (void)
+{
+    GDir *dir = g_dir_open ("/sys/class/power_supply", 0, NULL);
+    if (!dir) return FALSE;
+    gboolean found = FALSE;
+    const gchar *name;
+    while ((name = g_dir_read_name (dir)) != NULL) {
+        if (g_str_has_prefix (name, "BAT")) {
+            found = TRUE;
+            break;
+        }
+    }
+    g_dir_close (dir);
+    return found;
+}
+
+static gboolean
 backlight_info (gint *current, gint *maximum)
 {
     gchar *cur_s = run_cmd ("brightnessctl get 2>/dev/null");
@@ -1000,7 +1017,7 @@ update_brightness_ui (void)
 {
     gint cur = 0, max = 0;
     if (!bri_row) return;
-    if (!backlight_info (&cur, &max)) {
+    if (!has_battery () || !backlight_info (&cur, &max)) {
         gtk_widget_hide (bri_row);
         return;
     }

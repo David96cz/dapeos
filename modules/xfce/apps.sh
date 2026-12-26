@@ -1,4 +1,10 @@
 #!/bin/bash
+# Pick the highest-versioned prebuilt package (e.g. dapeos10 over dapeos3).
+latest_prebuilt() {
+    local dir="$1" pattern="$2"
+    find "$dir" -maxdepth 1 -name "$pattern" -print 2>/dev/null | sort -V | tail -n1
+}
+
 # shellcheck shell=bash
 # Aplikace: nasazení skriptů, .desktop soubory, akce, autostart.
 
@@ -351,13 +357,10 @@ whiskermenu_no_run_setup() {
 thunar_no_root_setup() {
     local arch tdeb ddeb
     arch="$(dpkg --print-architecture)"
-    tdeb="$(find "$BASE_DIR/packages/thunar-no-root" -maxdepth 1 \
-        -name "thunar_*_${arch}.deb" 2>/dev/null | head -n1)"
-    ddeb="$(find "$BASE_DIR/packages/thunar-no-root" -maxdepth 1 \
-        -name "thunar-data_*_all.deb" 2>/dev/null | head -n1)"
+    tdeb="$(latest_prebuilt "$BASE_DIR/packages/thunar-no-root" "thunar_*_${arch}.deb")"
+    ddeb="$(latest_prebuilt "$BASE_DIR/packages/thunar-no-root" "thunar-data_*_all.deb")"
     if [ -z "$ddeb" ]; then
-        ddeb="$(find "$BASE_DIR/packages/thunar-no-root" -maxdepth 1 \
-            -name "thunar-data_*_${arch}.deb" 2>/dev/null | head -n1)"
+        ddeb="$(latest_prebuilt "$BASE_DIR/packages/thunar-no-root" "thunar-data_*_${arch}.deb")"
     fi
     if [ -z "$tdeb" ] || [ -z "$ddeb" ]; then
         log "Patched Thunar for %s is not available; keeping stock." "$arch"
