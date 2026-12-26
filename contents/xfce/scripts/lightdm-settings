@@ -129,14 +129,24 @@ class LightDMWallpaperSetter(QWidget):
         self.selected_color = "#2a7fca"
         self.draw_user_state = False
         self.show_clock_state = True
-        self.clock_size_state = 72
-        self.clock_weight_state = 300
+        self.clock_size_state = 112
+        self.clock_weight_state = 500
         self.clock_format_state = "auto"
         self.saved_path = DEFAULT_WALLPAPER
+        self._centered = False
 
         self.load_app_state() # Načtení předchozího stavu ze souboru
         self.initUI()
         self.apply_initial_state()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self._centered:
+            self._centered = True
+            screen = QApplication.primaryScreen()
+            if screen:
+                geo = screen.availableGeometry()
+                self.move(geo.center() - self.rect().center())
 
     def initUI(self):
         self.setWindowTitle(_("Lockscreen settings"))
@@ -322,7 +332,7 @@ class LightDMWallpaperSetter(QWidget):
 
         # 3. Otevřeme dialog se správnou počáteční cestou (start_dir)
         file_path, _ = QFileDialog.getOpenFileName(
-            self, "Vybrat tapetu pro LightDM", start_dir, _("Images (*.png *.jpg *.jpeg *.svg)")
+            self, _("Choose wallpaper for LightDM"), start_dir, _("Images (*.png *.jpg *.jpeg *.svg)")
         )
         
         if file_path:
@@ -339,11 +349,11 @@ class LightDMWallpaperSetter(QWidget):
         path = self.txt_path.text().strip()
         
         if not path:
-            QMessageBox.warning(self, "Chyba", _("Please enter a wallpaper path."))
+            QMessageBox.warning(self, _("Error"), _("Please enter a wallpaper path."))
             return
             
         if not os.path.exists(path):
-            QMessageBox.warning(self, "Chyba", _("The selected wallpaper file does not exist."))
+            QMessageBox.warning(self, _("Error"), _("The selected wallpaper file does not exist."))
             return
             
         self.btn_save.setDisabled(True)

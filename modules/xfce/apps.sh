@@ -40,8 +40,8 @@ SAFEDESK
 [Greeter]
 background=/usr/share/backgrounds/wallpaper.png
 show-clock=true
-clock-size=72
-clock-weight=300
+clock-size=112
+clock-weight=500
 clock-format=auto
 cursor-theme=Breeze_Light
 cursor-size=24

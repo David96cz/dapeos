@@ -113,10 +113,16 @@ clock_tick (gpointer data)
         fmt = (ampm && *ampm) ? "%I:%M %p" : "%H:%M";
     }
     gchar *t = g_date_time_format (now, fmt);
-    gchar *d = g_date_time_format (now, "%A, %B %d, %Y");
+    gchar *weekday = g_date_time_format (now, "%A");
+    gchar *month = g_date_time_format (now, "%B");
+    gchar *d = g_strdup_printf ("%s, %d. %s %d",
+                                weekday ? weekday : "",
+                                g_date_time_get_day_of_month (now),
+                                month ? month : "",
+                                g_date_time_get_year (now));
     gtk_label_set_text (GTK_LABEL (app->clock), t);
     gtk_label_set_text (GTK_LABEL (app->date), d);
-    g_free (t); g_free (d); g_date_time_unref (now);
+    g_free (t); g_free (weekday); g_free (month); g_free (d); g_date_time_unref (now);
     gtk_widget_show (app->clock);
     gtk_widget_show (app->date);
     return G_SOURCE_CONTINUE;
@@ -588,8 +594,8 @@ main (int argc, char **argv)
     gtk_init (&argc, &argv);
     App *app = g_new0 (App, 1);
     app->show_clock = TRUE;
-    app->clock_size = 72;
-    app->clock_weight = 300;
+    app->clock_size = 112;
+    app->clock_weight = 500;
     app->clock_format = 0;
     app->cursor_theme = g_strdup ("Adwaita");
     app->cursor_size = 24;

@@ -782,3 +782,27 @@ msgstr "Výchozí nastavení bylo obnoveno. Odhlaste se a přihlaste pro projeve
 
 msgid "Restore failed."
 msgstr "Obnovení se nezdařilo."
+
+msgid "Show clock and date"
+msgstr "Zobrazit hodiny a datum"
+
+msgid "Clock size:"
+msgstr "Velikost hodin:"
+
+msgid "Clock weight:"
+msgstr "Tloušťka hodin:"
+
+msgid "Clock format:"
+msgstr "Formát hodin:"
+
+msgid "Automatic"
+msgstr "Automaticky"
+
+msgid "24-hour"
+msgstr "24hodinový"
+
+msgid "12-hour (AM/PM)"
+msgstr "12hodinový (dop./odp.)"
+
+msgid "Choose wallpaper for LightDM"
+msgstr "Vybrat tapetu pro LightDM"
