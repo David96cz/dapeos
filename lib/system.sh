@@ -321,6 +321,34 @@ install_packages() {
         fi
     fi
 
+    setup_printing
+}
+
+
+setup_printing() {
+    log "Configuring automatic network printer discovery..."
+
+    local conf=/etc/cups/cups-browsed.conf
+    if ! dpkg -s cups-browsed >/dev/null 2>&1; then
+        log "cups-browsed is not installed; skipping automatic printer discovery."
+        return 0
+    fi
+
+    if [ -f "$conf" ]; then
+        if grep -qE '^[[:space:]]*CreateIPPPrinterQueues' "$conf"; then
+            sed -i -E 's/^[[:space:]]*CreateIPPPrinterQueues.*/CreateIPPPrinterQueues All/' "$conf"
+        else
+            printf '\nCreateIPPPrinterQueues All\n' >> "$conf"
+        fi
+        if grep -qE '^[[:space:]]*BrowseRemoteProtocols' "$conf"; then
+            sed -i -E 's/^[[:space:]]*BrowseRemoteProtocols.*/BrowseRemoteProtocols dnssd/' "$conf"
+        else
+            printf 'BrowseRemoteProtocols dnssd\n' >> "$conf"
+        fi
+    fi
+
+    systemctl enable --now cups-browsed >/dev/null 2>&1 || true
+    systemctl restart cups-browsed >/dev/null 2>&1 || true
 }
 
 

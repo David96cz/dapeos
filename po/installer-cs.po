@@ -904,3 +904,9 @@ msgstr "Vypínám Splash Screen (VAROVÁNÍ: Plocha bude doskakovat na černé o
 
 msgid "Creating and deploying a CUSTOM splash theme with a fixed wallpaper."
 msgstr "Vytvářím a nasazuji VLASTNÍ Splash motiv s fixní tapetou..."
+
+msgid "Configuring automatic network printer discovery..."
+msgstr "Nastavuji automatické vyhledávání síťových tiskáren..."
+
+msgid "cups-browsed is not installed; skipping automatic printer discovery."
+msgstr "cups-browsed není nainstalovaný; automatické vyhledávání tiskáren přeskakuji."
