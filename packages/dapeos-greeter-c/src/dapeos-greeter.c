@@ -356,11 +356,34 @@ build_ui (App *app)
 {
     app->window = gtk_window_new (GTK_WINDOW_TOPLEVEL);
     gtk_window_set_decorated (GTK_WINDOW (app->window), FALSE);
-    GdkScreen *screen = gdk_screen_get_default ();
-    gint sw = gdk_screen_get_width (screen), sh = gdk_screen_get_height (screen);
-    gtk_window_set_default_size (GTK_WINDOW (app->window), sw, sh);
-    gtk_window_move (GTK_WINDOW (app->window), 0, 0);
-    gtk_window_fullscreen (GTK_WINDOW (app->window));
+
+    /*
+     * Use the primary monitor only.  The greeter must not span the whole
+     * X screen, otherwise two physically separate monitors are treated as
+     * one huge display.
+     */
+    GdkDisplay *display = gdk_display_get_default ();
+    GdkMonitor *primary = display ? gdk_display_get_primary_monitor (display) : NULL;
+    if (!primary && display) primary = gdk_display_get_monitor (display, 0);
+    GdkRectangle geom = { 0, 0, 0, 0 };
+    if (primary) gdk_monitor_get_geometry (primary, &geom);
+    if (geom.width <= 0 || geom.height <= 0) {
+        GdkScreen *screen = gdk_screen_get_default ();
+        geom.width = gdk_screen_get_width (screen);
+        geom.height = gdk_screen_get_height (screen);
+    }
+    GdkGeometry hints = {
+        .min_width = geom.width,
+        .min_height = geom.height,
+        .max_width = geom.width,
+        .max_height = geom.height,
+    };
+    gtk_window_set_geometry_hints (GTK_WINDOW (app->window), NULL, &hints,
+                                   GDK_HINT_MIN_SIZE | GDK_HINT_MAX_SIZE);
+    gtk_window_set_resizable (GTK_WINDOW (app->window), FALSE);
+    gtk_window_set_default_size (GTK_WINDOW (app->window), geom.width, geom.height);
+    gtk_window_set_gravity (GTK_WINDOW (app->window), GDK_GRAVITY_STATIC);
+    gtk_window_move (GTK_WINDOW (app->window), geom.x, geom.y);
     g_signal_connect (app->window, "destroy", G_CALLBACK (gtk_main_quit), NULL);
 
     GtkWidget *overlay = gtk_overlay_new ();
