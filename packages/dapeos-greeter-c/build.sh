@@ -13,6 +13,8 @@ apt-get install -y build-essential pkg-config libgtk-3-dev liblightdm-gobject-de
 pkg-config --exists gtk+-3.0 || { echo "Chybí pkg-config gtk+-3.0" >&2; exit 1; }
 pkg-config --exists liblightdm-gobject-1 || { echo "Chybí pkg-config liblightdm-gobject-1" >&2; exit 1; }
 
+command -v msgfmt >/dev/null 2>&1 || { echo "msgfmt (gettext) is required" >&2; exit 1; }
+
 gcc -O2 -Wall -o "$BUILD/dapeos-greeter" "$HERE/src/dapeos-greeter.c" \
   $(pkg-config --cflags gtk+-3.0 liblightdm-gobject-1) \
   $(pkg-config --libs gtk+-3.0 liblightdm-gobject-1)
@@ -21,6 +23,13 @@ PKG="$BUILD/pkg"
 mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/usr/share/xgreeters" "$PKG/etc/lightdm"
 cp "$BUILD/dapeos-greeter" "$PKG/usr/bin/"
 cp "$HERE/dapeos-greeter.desktop" "$PKG/usr/share/xgreeters/"
+
+for po in "$HERE"/po/*.po; do
+  [ -f "$po" ] || continue
+  lang="$(basename "$po" .po)"
+  install -d -m 755 "$PKG/usr/share/locale/$lang/LC_MESSAGES"
+  msgfmt -o "$PKG/usr/share/locale/$lang/LC_MESSAGES/dapeos-greeter.mo" "$po"
+done
 cat > "$PKG/DEBIAN/control" <<CTRL
 Package: dapeos-greeter-c
 Version: 1.0

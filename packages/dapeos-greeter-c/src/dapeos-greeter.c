@@ -1,4 +1,8 @@
+#define GETTEXT_PACKAGE "dapeos-greeter"
+#define LOCALEDIR "/usr/share/locale"
+
 #include <gtk/gtk.h>
+#include <glib/gi18n.h>
 #include <lightdm.h>
 #include <string.h>
 #include <grp.h>
@@ -61,7 +65,7 @@ update_auth_fields (App *app)
     gchar *user = selected_user (app);
     gboolean nopass = user_is_nopasswd (user);
     gtk_widget_set_visible (app->password, !nopass);
-    gtk_button_set_label (GTK_BUTTON (app->login_button), app->lock_mode ? "Unlock" : "Log In");
+    gtk_button_set_label (GTK_BUTTON (app->login_button), app->lock_mode ? _("Unlock") : _("Log In"));
     g_free (user);
 }
 
@@ -146,16 +150,16 @@ on_login (GtkButton *button, gpointer data)
     App *app = data;
     if (app->auth_in_progress) { on_response (NULL, app); return; }
     gchar *user = selected_user (app);
-    if (!user || !*user) { show_error (app, "Enter a username."); g_free (user); return; }
+    if (!user || !*user) { show_error (app, _("Enter a username.")); g_free (user); return; }
     if (!user_is_nopasswd (user) && gtk_entry_get_text_length (GTK_ENTRY (app->password)) == 0) {
-        show_error (app, "Enter password.");
+        show_error (app, _("Enter password."));
         g_free (user);
         return;
     }
     show_error (app, "");
     GError *error = NULL;
     if (!lightdm_greeter_authenticate (app->greeter, user, &error)) {
-        show_error (app, error ? error->message : "Authentication failed.");
+        show_error (app, error ? error->message : _("Authentication failed."));
         if (error) g_error_free (error);
     } else {
         app->auth_in_progress = TRUE;
@@ -176,7 +180,7 @@ on_prompt (LightDMGreeter *greeter, const gchar *text, LightDMPromptType type, g
     (void) greeter;
     App *app = data;
     app->auth_in_progress = TRUE;
-    gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), "Password");
+    gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), _("Password"));
     gtk_entry_set_visibility (GTK_ENTRY (app->password), type != LIGHTDM_PROMPT_TYPE_SECRET);
     gchar *user = selected_user (app);
     gboolean nopass = user_is_nopasswd (user);
@@ -200,7 +204,7 @@ on_auth_complete (LightDMGreeter *greeter, gpointer data)
 {
     App *app = data;
     app->auth_in_progress = FALSE;
-    gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), "Password");
+    gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), _("Password"));
     if (lightdm_greeter_get_is_authenticated (greeter)) {
         gchar *logged = selected_user (app);
         if (logged && *logged) {
@@ -214,13 +218,13 @@ on_auth_complete (LightDMGreeter *greeter, gpointer data)
         g_free (logged);
         GError *error = NULL;
         if (!lightdm_greeter_start_session_sync (greeter, NULL, &error)) {
-            show_error (app, error ? error->message : "Could not start session.");
+            show_error (app, error ? error->message : _("Could not start session."));
             if (error) g_error_free (error);
         } else {
             gtk_main_quit ();
         }
     } else {
-        show_error (app, "Authentication failed. Try again.");
+        show_error (app, _("Authentication failed. Try again."));
         gtk_entry_set_text (GTK_ENTRY (app->password), "");
     }
 }
@@ -240,7 +244,7 @@ on_response (GtkButton *button, gpointer data)
     const gchar *text = gtk_entry_get_text (GTK_ENTRY (app->password));
     GError *error = NULL;
     if (!lightdm_greeter_respond (app->greeter, text, &error)) {
-        show_error (app, error ? error->message : "Response failed.");
+        show_error (app, error ? error->message : _("Response failed."));
         if (error) g_error_free (error);
     }
     gtk_entry_set_text (GTK_ENTRY (app->password), "");
@@ -257,7 +261,7 @@ on_user_row_activated (GtkListBox *list, GtkListBoxRow *row, gpointer data)
         app->selected_user = NULL;
         gtk_widget_set_visible (app->username, TRUE);
         gtk_widget_grab_focus (app->username);
-        gtk_button_set_label (GTK_BUTTON (app->user_button), "Other…");
+        gtk_button_set_label (GTK_BUTTON (app->user_button), _("Other…"));
     } else if (id) {
         g_free (app->selected_user);
         app->selected_user = g_strdup (id);
@@ -430,7 +434,7 @@ build_ui (App *app)
     }
     if (!app->lock_mode) {
         GtkWidget *row = gtk_list_box_row_new ();
-        GtkWidget *lbl = gtk_label_new ("Other…");
+        GtkWidget *lbl = gtk_label_new (_("Other…"));
         gtk_widget_set_halign (lbl, GTK_ALIGN_START);
         gtk_widget_set_margin_start (lbl, 10);
         gtk_widget_set_margin_end (lbl, 10);
@@ -462,18 +466,18 @@ build_ui (App *app)
     gtk_box_pack_start (GTK_BOX (app->card), app->user_button, FALSE, FALSE, 0);
 
     app->username = gtk_entry_new ();
-    gtk_entry_set_placeholder_text (GTK_ENTRY (app->username), "Username");
+    gtk_entry_set_placeholder_text (GTK_ENTRY (app->username), _("Username"));
     gtk_widget_set_visible (app->username, FALSE);
     gtk_box_pack_start (GTK_BOX (app->card), app->username, FALSE, FALSE, 0);
 
     app->password = gtk_entry_new ();
-    gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), "Password");
+    gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), _("Password"));
     gtk_entry_set_visibility (GTK_ENTRY (app->password), FALSE);
     gtk_entry_set_input_purpose (GTK_ENTRY (app->password), GTK_INPUT_PURPOSE_PASSWORD);
     g_signal_connect (app->password, "activate", G_CALLBACK (on_response), app);
     gtk_box_pack_start (GTK_BOX (app->card), app->password, FALSE, FALSE, 0);
 
-    app->login_button = gtk_button_new_with_label ("Log In");
+    app->login_button = gtk_button_new_with_label (_("Log In"));
     gtk_widget_set_size_request (app->login_button, -1, 44);
     g_signal_connect (app->login_button, "clicked", G_CALLBACK (on_login), app);
     gtk_box_pack_start (GTK_BOX (app->card), app->login_button, FALSE, FALSE, 0);
@@ -494,7 +498,7 @@ build_ui (App *app)
     gtk_box_set_homogeneous (GTK_BOX (power), TRUE);
     gtk_widget_set_name (power, "dapeos-power");
     gtk_widget_set_halign (power, GTK_ALIGN_CENTER);
-    const gchar *labels[] = {"Suspend", "Restart", "Shut Down"};
+    const gchar *labels[] = {_("Suspend"), _("Restart"), _("Shut Down")};
     const gchar *actions[] = {"suspend", "restart", "shutdown"};
     const gchar *icons[] = {"system-suspend", "system-reboot", "system-shutdown"};
     for (int i = 0; i < 3; i++) {
@@ -578,6 +582,9 @@ int
 main (int argc, char **argv)
 {
     setlocale (LC_ALL, "");
+    bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
+    bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
+    textdomain (GETTEXT_PACKAGE);
     gtk_init (&argc, &argv);
     App *app = g_new0 (App, 1);
     app->show_clock = TRUE;
@@ -592,7 +599,7 @@ main (int argc, char **argv)
     app->greeter = lightdm_greeter_new ();
     GError *error = NULL;
     if (!lightdm_greeter_connect_to_daemon_sync (app->greeter, &error)) {
-        g_printerr ("LightDM: %s\n", error ? error->message : "connection failed");
+        g_printerr ("LightDM: %s\n", error ? error->message : _("connection failed"));
         if (error) g_error_free (error);
         return 1;
     }
