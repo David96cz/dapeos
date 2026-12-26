@@ -7,6 +7,8 @@ BUILD="$(mktemp -d)"
 chmod 755 "$BUILD"
 trap 'rm -rf "$BUILD"' EXIT
 
+command -v msgfmt >/dev/null 2>&1 || { echo "msgfmt (gettext) is required" >&2; exit 1; }
+
 gcc -O2 -Wall -o "$BUILD/dapeos-quicksettings-c" "$HERE/src/dapeos-quicksettings.c" \
   $(pkg-config --cflags gtk+-3.0 gio-2.0) \
   $(pkg-config --libs gtk+-3.0 gio-2.0) -lm
@@ -14,6 +16,13 @@ gcc -O2 -Wall -o "$BUILD/dapeos-quicksettings-c" "$HERE/src/dapeos-quicksettings
 PKG="$BUILD/pkg"
 mkdir -p "$PKG/DEBIAN" "$PKG/usr/local/bin"
 cp "$BUILD/dapeos-quicksettings-c" "$PKG/usr/local/bin/"
+
+for po in "$HERE"/po/*.po; do
+  [ -f "$po" ] || continue
+  lang="$(basename "$po" .po)"
+  install -d -m 755 "$PKG/usr/share/locale/$lang/LC_MESSAGES"
+  msgfmt -o "$PKG/usr/share/locale/$lang/LC_MESSAGES/dapeos-quicksettings.mo" "$po"
+done
 cat > "$PKG/DEBIAN/control" <<CTRL
 Package: dapeos-quicksettings-c
 Version: 1.0

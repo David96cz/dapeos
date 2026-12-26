@@ -1,0 +1,193 @@
+# Czech translation for DapeOS Quick Settings.
+# This file is distributed under the same license as the package.
+msgid ""
+msgstr ""
+"Project-Id-Version: dapeos-quicksettings 1.0\n"
+"Report-Msgid-Bugs-To: dapeos@localhost\n"
+"POT-Creation-Date: 2026-12-26 08:48+0100\n"
+"PO-Revision-Date: 2026-12-26 08:50+0100\n"
+"Last-Translator: DapeOS\n"
+"Language-Team: Czech\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+
+msgid "Ethernet: %s"
+msgstr "Ethernet: %s"
+
+msgid "Disconnected"
+msgstr "Odpojeno"
+
+msgid "No known Wi-Fi"
+msgstr "Žádná známá Wi-Fi"
+
+msgid "Connecting%s"
+msgstr "Připojování%s"
+
+msgid "On"
+msgstr "Zapnuto"
+
+msgid "Off"
+msgstr "Vypnuto"
+
+msgid "Discharging"
+msgstr "Vybíjí se"
+
+msgid "Charging"
+msgstr "Nabíjí se"
+
+msgid "Full"
+msgstr "Plná"
+
+msgid "Not charging"
+msgstr "Nenabíjí se"
+
+msgid "Unknown"
+msgstr "Neznámý"
+
+msgid "Battery %s%% (%s)"
+msgstr "Baterie %s %% (%s)"
+
+msgid "Battery: no battery"
+msgstr "Baterie: žádná baterie"
+
+msgid "Disconnect"
+msgstr "Odpojit"
+
+msgid "Connect"
+msgstr "Připojit"
+
+msgid "Connecting%.*s"
+msgstr "Připojování%.*s"
+
+msgid "Connecting..."
+msgstr "Připojování..."
+
+msgid "This connection is no longer available"
+msgstr "Toto připojení již není dostupné"
+
+msgid "Wrong password or connection failed."
+msgstr "Nesprávné heslo nebo připojení selhalo."
+
+msgid "Network not found."
+msgstr "Síť nebyla nalezena."
+
+msgid "Could not connect to this Wi-Fi network."
+msgstr "K této Wi-Fi síti se nepodařilo připojit."
+
+msgid "Could not read Wi-Fi networks"
+msgstr "Nepodařilo se načíst Wi-Fi sítě"
+
+msgid "✓ Connected"
+msgstr "✓ Připojeno"
+
+msgid "Known connection"
+msgstr "Známé připojení"
+
+msgid "No Wi-Fi networks found"
+msgstr "Nenalezeny žádné Wi-Fi sítě"
+
+msgid "NetworkManager is not available"
+msgstr "NetworkManager není k dispozici"
+
+msgid "Searching for networks%.*s"
+msgstr "Hledání sítí%.*s"
+
+msgid "Searching for networks"
+msgstr "Hledání sítí"
+
+msgid "‹ Back"
+msgstr "‹ Zpět"
+
+msgid "Night Light"
+msgstr "Noční osvětlení"
+
+msgid "Color temperature:"
+msgstr "Teplota barev:"
+
+msgid "From"
+msgstr "Od"
+
+msgid "To"
+msgstr "Do"
+
+msgid "AM"
+msgstr "dop."
+
+msgid "PM"
+msgstr "odp."
+
+msgid "Schedule"
+msgstr "Plán"
+
+msgid "Forget Wi-Fi network?"
+msgstr "Zapomenout Wi-Fi síť?"
+
+msgid "Forget"
+msgstr "Zapomenout"
+
+msgid "Cancel"
+msgstr "Zrušit"
+
+msgid "Wi-Fi password"
+msgstr "Heslo k Wi-Fi"
+
+msgid "Password"
+msgstr "Heslo"
+
+msgid "Show password"
+msgstr "Zobrazit heslo"
+
+msgid "Paired"
+msgstr "Spárováno"
+
+msgid "No Bluetooth devices found"
+msgstr "Nenalezena žádná Bluetooth zařízení"
+
+msgid "Searching devices"
+msgstr "Hledání zařízení"
+
+msgid "Searching devices%.*s"
+msgstr "Hledání zařízení%.*s"
+
+msgid "Bluetooth is off"
+msgstr "Bluetooth je vypnuté"
+
+msgid "Bluetooth devices"
+msgstr "Bluetooth zařízení"
+
+msgid "Refresh"
+msgstr "Obnovit"
+
+msgid "Auto-connect"
+msgstr "Automatické připojení"
+
+msgid "Wi-Fi networks"
+msgstr "Wi-Fi sítě"
+
+msgid "Advanced…"
+msgstr "Pokročilé…"
+
+msgid "Scan Wi-Fi networks again"
+msgstr "Znovu vyhledat Wi-Fi sítě"
+
+msgid "Quick settings"
+msgstr "Rychlé nastavení"
+
+msgid "Network"
+msgstr "Síť"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "Battery"
+msgstr "Baterie"
+
+msgid "Sound"
+msgstr "Zvuk"
+
+msgid "Settings"
+msgstr "Nastavení"

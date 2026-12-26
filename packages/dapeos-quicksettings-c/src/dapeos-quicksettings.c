@@ -1,5 +1,10 @@
+#define GETTEXT_PACKAGE "dapeos-quicksettings"
+#define LOCALEDIR "/usr/share/locale"
+
 #include <gtk/gtk.h>
+#include <glib/gi18n.h>
 #include <glib-unix.h>
+#include <locale.h>
 #include <signal.h>
 #include <gio/gio.h>
 #include <glib/gstdio.h>
@@ -325,7 +330,7 @@ static gboolean update_network_label (void)
         g_strfreev (cl);
         g_free (cached);
         gchar *label = wifi ? g_strdup (wifi)
-                            : (eth ? g_strdup_printf ("Ethernet: %s", eth) : g_strdup ("Disconnected"));
+                            : (eth ? g_strdup_printf (_("Ethernet: %s"), eth) : g_strdup (_("Disconnected")));
         if (net_connecting && !wifi && !eth) { g_free (label); g_free (wifi); g_free (eth); return FALSE; }
         gtk_label_set_text (GTK_LABEL (net_label), label);
         gboolean connected = (wifi != NULL);
@@ -352,9 +357,9 @@ static gboolean update_network_label (void)
         g_free (ssid);
     }
     else if (eth)
-        label = g_strdup_printf ("Ethernet: %s", eth);
+        label = g_strdup_printf (_("Ethernet: %s"), eth);
     else
-        label = g_strdup ("Disconnected");
+        label = g_strdup (_("Disconnected"));
     if (net_connecting && !wifi && !eth) {
         g_free (label); g_free (wifi); g_free (eth);
         g_strfreev (lines);
@@ -379,7 +384,7 @@ net_anim_tick (gpointer data)
         net_connecting = FALSE;
         net_anim_id = 0;
         gtk_label_set_text (GTK_LABEL (net_label),
-                            has_known_wifi () ? "Disconnected" : "No known Wi-Fi");
+                            has_known_wifi () ? _("Disconnected") : _("No known Wi-Fi"));
         return FALSE;
     }
     if (update_network_label ()) {
@@ -388,7 +393,7 @@ net_anim_tick (gpointer data)
         return FALSE;
     }
     static const gchar *dots[] = { ".", "..", "...", "....", "...", ".." };
-    gchar *text = g_strdup_printf ("Connecting%s", dots[net_anim_phase % 6]);
+    gchar *text = g_strdup_printf (_("Connecting%s"), dots[net_anim_phase % 6]);
     gtk_label_set_text (GTK_LABEL (net_label), text);
     g_free (text);
     net_anim_phase++;
@@ -432,7 +437,7 @@ static void update_tiles (void)
 
     if (page_main || page_bt) {
         gboolean bt = bt_is_on ();
-        gtk_label_set_text (GTK_LABEL (bt_status_label), bt ? "On" : "Off");
+        gtk_label_set_text (GTK_LABEL (bt_status_label), bt ? _("On") : _("Off"));
         if (bt_power_switch) {
             bt_power_updating = TRUE;
             dapeos_switch_set_active (bt_power_switch, bt);
@@ -448,7 +453,7 @@ static void update_tiles (void)
     gchar *nightfile = night_state_path ("nightlight_on");
     night_on = g_file_test (nightfile, G_FILE_TEST_EXISTS);
     g_free (nightfile);
-    gtk_label_set_text (GTK_LABEL (night_status_label), night_on ? "On" : "Off");
+    gtk_label_set_text (GTK_LABEL (night_status_label), night_on ? _("On") : _("Off"));
     if (night_page_toggle) {
         night_page_updating = TRUE;
         dapeos_switch_set_active (night_page_toggle, night_on);
@@ -469,7 +474,7 @@ static void update_tiles (void)
 
     if (page_main || page_wifi) {
         gboolean on = wifi_radio_on ();
-        gtk_label_set_text (GTK_LABEL (net_status_label), on ? "On" : "Off");
+        gtk_label_set_text (GTK_LABEL (net_status_label), on ? _("On") : _("Off"));
         if (wifi_page_toggle) {
             wifi_page_updating = TRUE;
             dapeos_switch_set_active (wifi_page_toggle, on);
@@ -721,7 +726,7 @@ night_set_on (gboolean on)
         apply_gamma (0);
     }
     night_on = on;
-    gtk_label_set_text (GTK_LABEL (night_status_label), night_on ? "On" : "Off");
+    gtk_label_set_text (GTK_LABEL (night_status_label), night_on ? _("On") : _("Off"));
     gtk_label_set_text (GTK_LABEL (night_label), night_on ? "4000 K" : "");
     g_free (onfile); g_free (dir);
 }
@@ -784,6 +789,18 @@ static gboolean get_mute (void)
     return mute;
 }
 
+static const gchar *
+battery_status_text (const gchar *status)
+{
+    if (!status || !*status) return "";
+    if (g_strcmp0 (status, "Discharging") == 0) return _("Discharging");
+    if (g_strcmp0 (status, "Charging") == 0) return _("Charging");
+    if (g_strcmp0 (status, "Full") == 0) return _("Full");
+    if (g_strcmp0 (status, "Not charging") == 0) return _("Not charging");
+    if (g_strcmp0 (status, "Unknown") == 0) return _("Unknown");
+    return status;
+}
+
 static gchar *get_battery (void)
 {
     const gchar *names[] = { "BAT0", "BAT1", "BAT2" };
@@ -794,14 +811,14 @@ static gchar *get_battery (void)
         gchar *cap = NULL, *status = NULL;
         if (g_file_get_contents (capf, &cap, NULL, NULL)) {
             g_file_get_contents (stf, &status, NULL, NULL);
-            gchar *res = g_strdup_printf ("Battery %s%% (%s)", g_strstrip (cap),
-                                          status ? g_strstrip (status) : "");
+            gchar *res = g_strdup_printf (_("Battery %s%% (%s)"), g_strstrip (cap),
+                                          battery_status_text (status ? g_strstrip (status) : ""));
             g_free (cap); g_free (status); g_free (capf); g_free (stf); g_free (base);
             return res;
         }
         g_free (cap); g_free (status); g_free (capf); g_free (stf); g_free (base);
     }
-    return g_strdup ("Battery: no battery");
+    return g_strdup (_("Battery: no battery"));
 }
 
 static gboolean is_dark (void)
@@ -1106,7 +1123,7 @@ make_tile (const gchar *title, const gchar *sub, GtkWidget **sub_label,
     GtkWidget *t = gtk_label_new (title);
     gtk_widget_set_halign (t, GTK_ALIGN_START);
     gtk_widget_set_hexpand (t, TRUE);
-    GtkWidget *st = gtk_label_new ("Off");
+    GtkWidget *st = gtk_label_new (_("Off"));
     gtk_widget_set_halign (st, GTK_ALIGN_END);
     gtk_style_context_add_class (gtk_widget_get_style_context (st), "dim-label");
     gtk_box_pack_start (GTK_BOX (top), t, TRUE, TRUE, 0);
@@ -1183,12 +1200,12 @@ wifi_row_selected (GtkListBox *list, GtkListBoxRow *row, gpointer data)
     g_object_set_data (G_OBJECT (dialog), "wifi-selected", item);
     GtkWidget *forget = g_object_get_data (G_OBJECT (dialog), "wifi-forget");
     if (item) {
-        gtk_button_set_label (GTK_BUTTON (action), item->connected ? "Disconnect" : "Connect");
+        gtk_button_set_label (GTK_BUTTON (action), item->connected ? _("Disconnect") : _("Connect"));
         gtk_widget_show (action);
         gtk_widget_set_sensitive (action, TRUE);
         gtk_widget_set_sensitive (forget, item->known || item->connected);
     } else {
-        gtk_button_set_label (GTK_BUTTON (action), "Connect");
+        gtk_button_set_label (GTK_BUTTON (action), _("Connect"));
         gtk_widget_set_sensitive (action, FALSE);
         gtk_widget_set_sensitive (forget, FALSE);
     }
@@ -1260,7 +1277,7 @@ connect_anim_cb (gpointer data)
     (void) data;
     if (!connect_label) return G_SOURCE_REMOVE;
     connect_phase = (connect_phase + 1) % 4;
-    gchar *text = g_strdup_printf ("Connecting%.*s", connect_phase, "...");
+    gchar *text = g_strdup_printf (_("Connecting%.*s"), connect_phase, "...");
     gtk_label_set_text (GTK_LABEL (connect_label), text);
     g_free (text);
     return G_SOURCE_CONTINUE;
@@ -1274,7 +1291,7 @@ start_connect_anim (WifiItem *item)
     connect_phase = 0;
     if (connect_label) {
         g_object_ref (connect_label);
-        gtk_label_set_text (GTK_LABEL (connect_label), "Connecting...");
+        gtk_label_set_text (GTK_LABEL (connect_label), _("Connecting..."));
         connect_anim_id = g_timeout_add (350, connect_anim_cb, NULL);
     }
 }
@@ -1315,7 +1332,7 @@ known_connect_done (GObject *source, GAsyncResult *res, gpointer data)
     stop_connect_anim ();
     if (out && wifi_gone_error (out)) {
         if (wifi_error_label) {
-            gtk_label_set_text (GTK_LABEL (wifi_error_label), "This connection is no longer available");
+            gtk_label_set_text (GTK_LABEL (wifi_error_label), _("This connection is no longer available"));
             gtk_widget_show (wifi_error_label);
             if (wifi_error_timeout) g_source_remove (wifi_error_timeout);
             wifi_error_timeout = g_timeout_add (1500, hide_wifi_error, NULL);
@@ -1342,7 +1359,7 @@ wifi_action (GtkWidget *dialog)
     if (!item) return;
     if (!item->connected && !item->known && !wifi_is_fresh (item->ssid)) {
         if (wifi_error_label) {
-            gtk_label_set_text (GTK_LABEL (wifi_error_label), "This connection is no longer available");
+            gtk_label_set_text (GTK_LABEL (wifi_error_label), _("This connection is no longer available"));
             gtk_widget_show (wifi_error_label);
             if (wifi_error_timeout) g_source_remove (wifi_error_timeout);
             wifi_error_timeout = g_timeout_add (1500, hide_wifi_error, NULL);
@@ -1447,10 +1464,10 @@ wifi_error_text (const gchar *out)
 {
     if (strstr (out, "Secrets were required") || strstr (out, "key-mgmt") ||
         strstr (out, "password") || strstr (out, "802-11-wireless-security"))
-        return "Wrong password or connection failed.";
+        return _("Wrong password or connection failed.");
     if (strstr (out, "No network with SSID"))
-        return "Network not found.";
-    return "Could not connect to this Wi-Fi network.";
+        return _("Network not found.");
+    return _("Could not connect to this Wi-Fi network.");
 }
 
 static gboolean
@@ -1511,7 +1528,7 @@ wifi_scan_done (GObject *source, GAsyncResult *res, gpointer data)
     g_list_free_full (children, (GDestroyNotify) gtk_widget_destroy);
 
     if (!ok || out == NULL) {
-        GtkWidget *label = gtk_label_new ("Could not read Wi-Fi networks");
+        GtkWidget *label = gtk_label_new (_("Could not read Wi-Fi networks"));
         gtk_list_box_insert (GTK_LIST_BOX (list), label, -1);
         if (error) g_error_free (error);
         g_free (out);
@@ -1595,7 +1612,7 @@ wifi_scan_done (GObject *source, GAsyncResult *res, gpointer data)
             gtk_widget_set_hexpand (name, TRUE);
             gtk_box_pack_start (GTK_BOX (hbox), name, TRUE, TRUE, 0);
             if (connected || item->known) {
-                GtkWidget *state = gtk_label_new (connected ? "✓ Connected" : "Known connection");
+                GtkWidget *state = gtk_label_new (connected ? _("✓ Connected") : _("Known connection"));
                 gtk_widget_set_halign (state, GTK_ALIGN_END);
                 gtk_style_context_add_class (gtk_widget_get_style_context (state), "dim-label");
                 gtk_box_pack_end (GTK_BOX (hbox), state, FALSE, FALSE, 0);
@@ -1627,7 +1644,7 @@ wifi_scan_done (GObject *source, GAsyncResult *res, gpointer data)
     }
     g_strfreev (lines);
     if (g_hash_table_size (seen) == 0) {
-        GtkWidget *empty = gtk_label_new ("No Wi-Fi networks found");
+        GtkWidget *empty = gtk_label_new (_("No Wi-Fi networks found"));
         gtk_list_box_insert (GTK_LIST_BOX (list), empty, -1);
     }
     g_hash_table_destroy (seen);
@@ -1694,7 +1711,7 @@ connect_known_wifi (void)
         g_timeout_add (1500, update_tiles_cb, NULL);
     } else {
         stop_net_animation ();
-        gtk_label_set_text (GTK_LABEL (net_label), "No known Wi-Fi");
+        gtk_label_set_text (GTK_LABEL (net_label), _("No known Wi-Fi"));
     }
 }
 
@@ -1715,19 +1732,19 @@ wifi_set_power (gboolean on)
         wifi_page_updating = FALSE;
     }
     if (on) {
-        gtk_label_set_text (GTK_LABEL (net_status_label), "On");
+        gtk_label_set_text (GTK_LABEL (net_status_label), _("On"));
         run_async ("nmcli radio wifi on");
         if (has_known_wifi ()) {
             start_net_animation ();
             g_timeout_add (1500, connect_known_cb, NULL);
         } else {
             stop_net_animation ();
-            gtk_label_set_text (GTK_LABEL (net_label), "No known Wi-Fi");
+            gtk_label_set_text (GTK_LABEL (net_label), _("No known Wi-Fi"));
         }
     } else {
         stop_net_animation ();
         run_async ("nmcli radio wifi off");
-        gtk_label_set_text (GTK_LABEL (net_status_label), "Off");
+        gtk_label_set_text (GTK_LABEL (net_status_label), _("Off"));
         gtk_label_set_text (GTK_LABEL (net_label), "");
     }
     g_timeout_add (1000, update_tiles_cb, NULL);
@@ -1783,7 +1800,7 @@ wifi_add_connected_stub (GtkWidget *list)
     gtk_widget_set_halign (name, GTK_ALIGN_START);
     gtk_widget_set_hexpand (name, TRUE);
     gtk_box_pack_start (GTK_BOX (hbox), name, TRUE, TRUE, 0);
-    GtkWidget *state = gtk_label_new ("✓ Connected");
+    GtkWidget *state = gtk_label_new (_("✓ Connected"));
     gtk_widget_set_halign (state, GTK_ALIGN_END);
     gtk_style_context_add_class (gtk_widget_get_style_context (state), "dim-label");
     gtk_box_pack_end (GTK_BOX (hbox), state, FALSE, FALSE, 0);
@@ -1807,7 +1824,7 @@ start_wifi_list (GtkWidget *dialog)
         g_object_unref (proc);
     } else {
         if (error) g_error_free (error);
-        GtkWidget *label = gtk_label_new ("NetworkManager is not available");
+        GtkWidget *label = gtk_label_new (_("NetworkManager is not available"));
         gtk_list_box_insert (GTK_LIST_BOX (list), label, -1);
     }
 }
@@ -1827,7 +1844,7 @@ wifi_scan_anim_tick (gpointer data)
     (void) data;
     if (!wifi_scan_label) { wifi_scan_timer = 0; return G_SOURCE_REMOVE; }
     wifi_scan_phase = (wifi_scan_phase + 1) % 4;
-    gchar *text = g_strdup_printf ("Searching for networks%.*s", wifi_scan_phase, "...");
+    gchar *text = g_strdup_printf (_("Searching for networks%.*s"), wifi_scan_phase, "...");
     gtk_label_set_text (GTK_LABEL (wifi_scan_label), text);
     g_free (text);
     return G_SOURCE_CONTINUE;
@@ -1851,7 +1868,7 @@ wifi_start_scan (GtkWidget *dialog)
     g_list_free_full (children, (GDestroyNotify) gtk_widget_destroy);
     wifi_add_connected_stub (list);
     wifi_stop_scan_anim ();
-    wifi_scan_label = gtk_label_new ("Searching for networks");
+    wifi_scan_label = gtk_label_new (_("Searching for networks"));
     gtk_widget_set_halign (wifi_scan_label, GTK_ALIGN_CENTER);
     gtk_widget_set_hexpand (wifi_scan_label, TRUE);
     gtk_list_box_insert (GTK_LIST_BOX (list), wifi_scan_label, -1);
@@ -1932,7 +1949,7 @@ night_scale_changed (GtkRange *range, gpointer data)
     g_free (val); g_free (state); g_free (onfile); g_free (dir);
     apply_gamma (temp);
     night_on = TRUE;
-    if (night_status_label) gtk_label_set_text (GTK_LABEL (night_status_label), "On");
+    if (night_status_label) gtk_label_set_text (GTK_LABEL (night_status_label), _("On"));
     if (night_label) {
         gchar *t = g_strdup_printf ("%d K", temp);
         gtk_label_set_text (GTK_LABEL (night_label), t);
@@ -2131,9 +2148,9 @@ build_night_page (void)
     GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
     gtk_container_set_border_width (GTK_CONTAINER (page), 16);
     GtkWidget *header = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget *back = gtk_button_new_with_label ("‹ Back");
+    GtkWidget *back = gtk_button_new_with_label (_("‹ Back"));
     gtk_style_context_add_class (gtk_widget_get_style_context (back), "flat");
-    GtkWidget *title = gtk_label_new ("Night Light");
+    GtkWidget *title = gtk_label_new (_("Night Light"));
     gtk_widget_set_hexpand (title, TRUE);
     gtk_widget_set_halign (title, GTK_ALIGN_START);
     night_page_toggle = dapeos_switch_new ();
@@ -2145,7 +2162,7 @@ build_night_page (void)
     gtk_box_pack_end (GTK_BOX (header), night_page_toggle, FALSE, FALSE, 0);
     gtk_box_pack_start (GTK_BOX (page), header, FALSE, FALSE, 0);
 
-    GtkWidget *label = gtk_label_new ("Color temperature:");
+    GtkWidget *label = gtk_label_new (_("Color temperature:"));
     gtk_widget_set_halign (label, GTK_ALIGN_START);
     night_page_value_label = gtk_label_new ("4000 K");
     gtk_widget_set_halign (night_page_value_label, GTK_ALIGN_START);
@@ -2168,8 +2185,8 @@ build_night_page (void)
     gtk_grid_set_row_spacing (GTK_GRID (sched), 6);
     gtk_grid_set_column_spacing (GTK_GRID (sched), 4);
 
-    GtkWidget *fl = gtk_label_new ("From");
-    GtkWidget *tl = gtk_label_new ("To");
+    GtkWidget *fl = gtk_label_new (_("From"));
+    GtkWidget *tl = gtk_label_new (_("To"));
     night_from_hour = gtk_spin_button_new_with_range (night_12h ? 1 : 0, night_12h ? 12 : 23, 1);
     night_to_hour = gtk_spin_button_new_with_range (night_12h ? 1 : 0, night_12h ? 12 : 23, 1);
     night_from_min = gtk_spin_button_new_with_range (0, 59, 1);
@@ -2198,8 +2215,8 @@ build_night_page (void)
     gtk_grid_attach (GTK_GRID (sched), fc, 2, 0, 1, 1);
     gtk_grid_attach (GTK_GRID (sched), night_from_min, 3, 0, 1, 1);
     night_from_ampm = gtk_combo_box_text_new ();
-    gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (night_from_ampm), "AM");
-    gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (night_from_ampm), "PM");
+    gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (night_from_ampm), _("AM"));
+    gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (night_from_ampm), _("PM"));
     gtk_combo_box_set_active (GTK_COMBO_BOX (night_from_ampm), 0);
     gtk_widget_set_visible (night_from_ampm, night_12h);
     gtk_grid_attach (GTK_GRID (sched), night_from_ampm, 4, 0, 1, 1);
@@ -2208,15 +2225,15 @@ build_night_page (void)
     gtk_grid_attach (GTK_GRID (sched), tc, 2, 1, 1, 1);
     gtk_grid_attach (GTK_GRID (sched), night_to_min, 3, 1, 1, 1);
     night_to_ampm = gtk_combo_box_text_new ();
-    gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (night_to_ampm), "AM");
-    gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (night_to_ampm), "PM");
+    gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (night_to_ampm), _("AM"));
+    gtk_combo_box_text_append_text (GTK_COMBO_BOX_TEXT (night_to_ampm), _("PM"));
     gtk_combo_box_set_active (GTK_COMBO_BOX (night_to_ampm), 0);
     gtk_widget_set_visible (night_to_ampm, night_12h);
     gtk_grid_attach (GTK_GRID (sched), night_to_ampm, 4, 1, 1, 1);
     gtk_box_pack_start (GTK_BOX (page), sched, FALSE, FALSE, 0);
 
     GtkWidget *schedrow = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget *schedlabel = gtk_label_new ("Schedule");
+    GtkWidget *schedlabel = gtk_label_new (_("Schedule"));
     gtk_widget_set_halign (schedlabel, GTK_ALIGN_START);
     night_sched_switch = dapeos_switch_new ();
     gtk_widget_set_valign (schedlabel, GTK_ALIGN_CENTER);
@@ -2380,7 +2397,7 @@ build_wifi_confirm_page (void)
 {
     GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 10);
     gtk_container_set_border_width (GTK_CONTAINER (page), 16);
-    GtkWidget *title = gtk_label_new ("Forget Wi-Fi network?");
+    GtkWidget *title = gtk_label_new (_("Forget Wi-Fi network?"));
     PangoAttrList *attrs = pango_attr_list_new ();
     pango_attr_list_insert (attrs, pango_attr_weight_new (PANGO_WEIGHT_BOLD));
     gtk_label_set_attributes (GTK_LABEL (title), attrs);
@@ -2392,8 +2409,8 @@ build_wifi_confirm_page (void)
     gtk_box_pack_start (GTK_BOX (page), wifi_confirm_label, FALSE, FALSE, 0);
 
     GtkWidget *actions = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget *forget = gtk_button_new_with_label ("Forget");
-    GtkWidget *cancel = gtk_button_new_with_label ("Cancel");
+    GtkWidget *forget = gtk_button_new_with_label (_("Forget"));
+    GtkWidget *cancel = gtk_button_new_with_label (_("Cancel"));
     g_signal_connect (forget, "clicked", G_CALLBACK (wifi_confirm_do), NULL);
     g_signal_connect (cancel, "clicked", G_CALLBACK (wifi_confirm_cancel), NULL);
     gtk_box_pack_start (GTK_BOX (actions), forget, FALSE, FALSE, 0);
@@ -2409,7 +2426,7 @@ build_wifi_password_page (void)
     GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 10);
     gtk_container_set_border_width (GTK_CONTAINER (page), 16);
 
-    GtkWidget *title = gtk_label_new ("Wi-Fi password");
+    GtkWidget *title = gtk_label_new (_("Wi-Fi password"));
     PangoAttrList *attrs = pango_attr_list_new ();
     pango_attr_list_insert (attrs, pango_attr_weight_new (PANGO_WEIGHT_BOLD));
     gtk_label_set_attributes (GTK_LABEL (title), attrs);
@@ -2424,10 +2441,10 @@ build_wifi_password_page (void)
     wifi_password_entry = gtk_entry_new ();
     gtk_entry_set_visibility (GTK_ENTRY (wifi_password_entry), FALSE);
     gtk_entry_set_input_purpose (GTK_ENTRY (wifi_password_entry), GTK_INPUT_PURPOSE_PASSWORD);
-    gtk_entry_set_placeholder_text (GTK_ENTRY (wifi_password_entry), "Password");
+    gtk_entry_set_placeholder_text (GTK_ENTRY (wifi_password_entry), _("Password"));
     gtk_box_pack_start (GTK_BOX (page), wifi_password_entry, FALSE, FALSE, 0);
 
-    GtkWidget *show = gtk_check_button_new_with_label ("Show password");
+    GtkWidget *show = gtk_check_button_new_with_label (_("Show password"));
     g_signal_connect (show, "toggled", G_CALLBACK (password_visibility_toggled), wifi_password_entry);
     gtk_box_pack_start (GTK_BOX (page), show, FALSE, FALSE, 0);
     wifi_error_label = gtk_label_new ("");
@@ -2442,8 +2459,8 @@ build_wifi_password_page (void)
     g_signal_connect (wifi_password_entry, "activate", G_CALLBACK (wifi_password_entry_activate), NULL);
 
     GtkWidget *actions = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget *connect = gtk_button_new_with_label ("Connect");
-    GtkWidget *cancel = gtk_button_new_with_label ("Cancel");
+    GtkWidget *connect = gtk_button_new_with_label (_("Connect"));
+    GtkWidget *cancel = gtk_button_new_with_label (_("Cancel"));
     g_signal_connect (connect, "clicked", G_CALLBACK (wifi_password_connect), NULL);
     g_signal_connect (cancel, "clicked", G_CALLBACK (wifi_password_cancel), NULL);
     gtk_box_pack_start (GTK_BOX (actions), connect, FALSE, FALSE, 0);
@@ -2517,7 +2534,7 @@ bt_row_selected (GtkListBox *list, GtkListBoxRow *row, gpointer data)
     GtkWidget *act = g_object_get_data (G_OBJECT (bt_page), "bt-action");
     GtkWidget *forget = g_object_get_data (G_OBJECT (bt_page), "bt-forget");
     if (it) {
-        gtk_button_set_label (GTK_BUTTON (act), it->connected ? "Disconnect" : "Connect");
+        gtk_button_set_label (GTK_BUTTON (act), it->connected ? _("Disconnect") : _("Connect"));
         gtk_widget_set_sensitive (act, TRUE);
         gtk_widget_set_sensitive (forget, it->paired);
         if (bt_auto_switch) {
@@ -2728,7 +2745,7 @@ bt_add_cache_rows (GtkWidget *list)
                 GtkWidget *label = gtk_label_new (kv[1]);
                 gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
                 gtk_widget_set_hexpand (label, TRUE);
-                GtkWidget *state = gtk_label_new ("Paired");
+                GtkWidget *state = gtk_label_new (_("Paired"));
                 gtk_style_context_add_class (gtk_widget_get_style_context (state), "dim-label");
                 gtk_box_pack_start (GTK_BOX (hbox), label, TRUE, TRUE, 0);
                 gtk_box_pack_end (GTK_BOX (hbox), state, FALSE, FALSE, 0);
@@ -2784,7 +2801,7 @@ bt_list_cb (gpointer data)
         gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
         gtk_widget_set_hexpand (label, TRUE);
         gtk_widget_set_halign (label, GTK_ALIGN_START);
-        GtkWidget *state = gtk_label_new (conn ? "✓ Connected" : (paired ? "Paired" : ""));
+        GtkWidget *state = gtk_label_new (conn ? _("✓ Connected") : (paired ? _("Paired") : ""));
         gtk_widget_set_halign (state, GTK_ALIGN_END);
         gtk_style_context_add_class (gtk_widget_get_style_context (state), "dim-label");
         gtk_box_pack_start (GTK_BOX (hbox), label, TRUE, TRUE, 0);
@@ -2806,7 +2823,7 @@ bt_list_cb (gpointer data)
     if (gtk_list_box_get_row_at_index (GTK_LIST_BOX (bt_list), 0) == NULL) {
         bt_add_known_stub (bt_list);
         if (gtk_list_box_get_row_at_index (GTK_LIST_BOX (bt_list), 0) == NULL) {
-            GtkWidget *empty = gtk_label_new ("No Bluetooth devices found");
+            GtkWidget *empty = gtk_label_new (_("No Bluetooth devices found"));
             gtk_list_box_insert (GTK_LIST_BOX (bt_list), empty, -1);
         }
     }
@@ -2851,7 +2868,7 @@ bt_add_known_stub (GtkWidget *list)
         gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
         gtk_widget_set_hexpand (label, TRUE);
         gtk_widget_set_halign (label, GTK_ALIGN_START);
-        GtkWidget *state = gtk_label_new (conn ? "✓ Connected" : "Paired");
+        GtkWidget *state = gtk_label_new (conn ? _("✓ Connected") : _("Paired"));
         gtk_widget_set_halign (state, GTK_ALIGN_END);
         gtk_style_context_add_class (gtk_widget_get_style_context (state), "dim-label");
         gtk_box_pack_start (GTK_BOX (hbox), label, TRUE, TRUE, 0);
@@ -2885,7 +2902,7 @@ bt_add_known_stub (GtkWidget *list)
             GtkWidget *label = gtk_label_new (kv[1]);
             gtk_label_set_ellipsize (GTK_LABEL (label), PANGO_ELLIPSIZE_END);
             gtk_widget_set_hexpand (label, TRUE);
-            GtkWidget *state = gtk_label_new ("Paired");
+            GtkWidget *state = gtk_label_new (_("Paired"));
             gtk_style_context_add_class (gtk_widget_get_style_context (state), "dim-label");
             gtk_box_pack_start (GTK_BOX (hbox), label, TRUE, TRUE, 0);
             gtk_box_pack_end (GTK_BOX (hbox), state, FALSE, FALSE, 0);
@@ -2952,7 +2969,7 @@ bt_upsert (const gchar *mac, const gchar *name, gboolean connected, gboolean pai
     it->paired = paired;
     gtk_label_set_text (GTK_LABEL (it->label), name);
     gtk_label_set_text (GTK_LABEL (it->state),
-                        connected ? "✓ Connected" : (paired ? "Paired" : ""));
+                        connected ? _("✓ Connected") : (paired ? _("Paired") : ""));
     gtk_widget_show_all (it->row);
 }
 
@@ -3052,9 +3069,9 @@ bt_update_list (void)
 
     if (gtk_list_box_get_row_at_index (GTK_LIST_BOX (bt_list), 0) == NULL) {
         if (bt_scanning)
-            bt_show_status ("Searching devices", TRUE);
+            bt_show_status (_("Searching devices"), TRUE);
         else
-            bt_show_status ("No Bluetooth devices found", FALSE);
+            bt_show_status (_("No Bluetooth devices found"), FALSE);
     } else {
         bt_clear_status ();
     }
@@ -3067,7 +3084,7 @@ bt_status_tick (gpointer data)
     (void) data;
     if (!bt_page_status_label) { bt_status_timer = 0; return G_SOURCE_REMOVE; }
     bt_status_phase = (bt_status_phase + 1) % 4;
-    gchar *txt = g_strdup_printf ("Searching devices%.*s", bt_status_phase, "...");
+    gchar *txt = g_strdup_printf (_("Searching devices%.*s"), bt_status_phase, "...");
     gtk_label_set_text (GTK_LABEL (bt_page_status_label), txt);
     g_free (txt);
     return G_SOURCE_CONTINUE;
@@ -3113,7 +3130,7 @@ bt_poll_cb (gpointer data)
         if (!bt_is_on ()) {
             if (!bt_off_shown) {
                 bt_clear_list ();
-                bt_show_status ("Bluetooth is off", FALSE);
+                bt_show_status (_("Bluetooth is off"), FALSE);
                 bt_off_shown = TRUE;
             }
             return G_SOURCE_CONTINUE;
@@ -3161,13 +3178,13 @@ bt_refresh (GtkWidget *page)
     if (!power_on) {
         if (!bt_list) return;
         bt_clear_list ();
-        bt_show_status ("Bluetooth is off", FALSE);
+        bt_show_status (_("Bluetooth is off"), FALSE);
         return;
     }
     if (!bt_list) return;
     bt_clear_list ();
     if (!bt_is_on ()) {
-        bt_show_status ("Bluetooth is off", FALSE);
+        bt_show_status (_("Bluetooth is off"), FALSE);
         bt_off_shown = TRUE;
         return;
     }
@@ -3175,7 +3192,7 @@ bt_refresh (GtkWidget *page)
     if (bt_auto_switch) gtk_widget_set_visible (bt_auto_switch, FALSE);
     if (bt_auto_label) gtk_widget_set_visible (bt_auto_label, FALSE);
     gtk_list_box_unselect_all (GTK_LIST_BOX (bt_list));
-    bt_show_status ("Searching devices", TRUE);
+    bt_show_status (_("Searching devices"), TRUE);
     bt_start_scan ();
     bt_update_list ();
     gtk_list_box_unselect_all (GTK_LIST_BOX (bt_list));
@@ -3265,9 +3282,9 @@ build_bt_page (void)
     GtkWidget *page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
     gtk_container_set_border_width (GTK_CONTAINER (page), 16);
     GtkWidget *header = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget *back = gtk_button_new_with_label ("‹ Back");
+    GtkWidget *back = gtk_button_new_with_label (_("‹ Back"));
     gtk_style_context_add_class (gtk_widget_get_style_context (back), "flat");
-    GtkWidget *title = gtk_label_new ("Bluetooth devices");
+    GtkWidget *title = gtk_label_new (_("Bluetooth devices"));
     gtk_widget_set_hexpand (title, TRUE);
     gtk_widget_set_halign (title, GTK_ALIGN_START);
     GtkWidget *power = dapeos_switch_new ();
@@ -3289,10 +3306,10 @@ build_bt_page (void)
     gtk_box_pack_start (GTK_BOX (page), scroll, TRUE, TRUE, 0);
 
     GtkWidget *actions = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget *action = gtk_button_new_with_label ("Connect");
-    GtkWidget *forget = gtk_button_new_with_label ("Forget");
-    GtkWidget *refresh = gtk_button_new_with_label ("Refresh");
-    GtkWidget *auto_label = gtk_label_new ("Auto-connect");
+    GtkWidget *action = gtk_button_new_with_label (_("Connect"));
+    GtkWidget *forget = gtk_button_new_with_label (_("Forget"));
+    GtkWidget *refresh = gtk_button_new_with_label (_("Refresh"));
+    GtkWidget *auto_label = gtk_label_new (_("Auto-connect"));
     bt_auto_label = auto_label;
     bt_auto_switch = dapeos_switch_new ();
     gtk_widget_set_sensitive (bt_auto_switch, FALSE);
@@ -3329,9 +3346,9 @@ build_wifi_page (void)
     gtk_container_set_border_width (GTK_CONTAINER (page), 16);
 
     GtkWidget *header = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget *back = gtk_button_new_with_label ("‹ Back");
+    GtkWidget *back = gtk_button_new_with_label (_("‹ Back"));
     gtk_style_context_add_class (gtk_widget_get_style_context (back), "flat");
-    GtkWidget *title = gtk_label_new ("Wi-Fi networks");
+    GtkWidget *title = gtk_label_new (_("Wi-Fi networks"));
     PangoAttrList *attrs = pango_attr_list_new ();
     pango_attr_list_insert (attrs, pango_attr_weight_new (PANGO_WEIGHT_BOLD));
     gtk_label_set_attributes (GTK_LABEL (title), attrs);
@@ -3361,11 +3378,11 @@ build_wifi_page (void)
     gtk_box_pack_start (GTK_BOX (page), scroll, TRUE, TRUE, 0);
 
     GtkWidget *actions = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
-    GtkWidget *action = gtk_button_new_with_label ("Connect");
-    GtkWidget *forget = gtk_button_new_with_label ("Forget");
-    GtkWidget *advanced = gtk_button_new_with_label ("Advanced…");
-    GtkWidget *refresh = gtk_button_new_with_label ("Refresh");
-    gtk_widget_set_tooltip_text (refresh, "Scan Wi-Fi networks again");
+    GtkWidget *action = gtk_button_new_with_label (_("Connect"));
+    GtkWidget *forget = gtk_button_new_with_label (_("Forget"));
+    GtkWidget *advanced = gtk_button_new_with_label (_("Advanced…"));
+    GtkWidget *refresh = gtk_button_new_with_label (_("Refresh"));
+    gtk_widget_set_tooltip_text (refresh, _("Scan Wi-Fi networks again"));
     g_signal_connect (action, "clicked", G_CALLBACK (on_wifi_action), page);
     g_signal_connect (forget, "clicked", G_CALLBACK (on_wifi_forget), page);
     g_signal_connect (advanced, "clicked", G_CALLBACK (on_wifi_advanced), page);
@@ -3465,7 +3482,7 @@ static void build_ui (void)
     gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
 
     GtkWidget *header = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
-    GtkWidget *title = gtk_label_new ("Quick settings");
+    GtkWidget *title = gtk_label_new (_("Quick settings"));
     PangoAttrList *attrs = pango_attr_list_new ();
     pango_attr_list_insert (attrs, pango_attr_weight_new (PANGO_WEIGHT_BOLD));
     pango_attr_list_insert (attrs, pango_attr_scale_new (1.25));
@@ -3485,15 +3502,15 @@ static void build_ui (void)
     gtk_grid_set_column_spacing (GTK_GRID (grid), 8);
     gtk_grid_set_row_spacing (GTK_GRID (grid), 8);
     GtkWidget *net_t, *net_o, *bt_t, *bt_o, *night_t, *night_o;
-    GtkWidget *net = make_tile ("Network", "", &net_label, &net_status_label, &net_t, &net_o);
+    GtkWidget *net = make_tile (_("Network"), "", &net_label, &net_status_label, &net_t, &net_o);
     gtk_label_set_ellipsize (GTK_LABEL (net_label), PANGO_ELLIPSIZE_END);
     gtk_label_set_max_width_chars (GTK_LABEL (net_label), 12);
     gtk_widget_set_size_request (net_label, 110, -1);
-    GtkWidget *bt = make_tile ("Bluetooth", "", &bt_label, &bt_status_label, &bt_t, &bt_o);
+    GtkWidget *bt = make_tile (_("Bluetooth"), "", &bt_label, &bt_status_label, &bt_t, &bt_o);
     gtk_label_set_ellipsize (GTK_LABEL (bt_label), PANGO_ELLIPSIZE_END);
     gtk_label_set_max_width_chars (GTK_LABEL (bt_label), 12);
     gtk_widget_set_size_request (bt_label, 110, -1);
-    GtkWidget *night = make_tile ("Night Light", "", &night_label, &night_status_label, &night_t, &night_o);
+    GtkWidget *night = make_tile (_("Night Light"), "", &night_label, &night_status_label, &night_t, &night_o);
     g_signal_connect (net_t, "clicked", G_CALLBACK (on_net_toggle), NULL);
     g_signal_connect (net_o, "clicked", G_CALLBACK (on_net_open), NULL);
     g_signal_connect (bt_t, "clicked", G_CALLBACK (on_bt_clicked), NULL);
@@ -3551,13 +3568,13 @@ static void build_ui (void)
     g_object_unref (value_group);
 
     GtkWidget *footer = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 8);
-    battery_label = gtk_label_new ("Battery");
+    battery_label = gtk_label_new (_("Battery"));
     gtk_widget_set_hexpand (battery_label, TRUE);
     gtk_widget_set_halign (battery_label, GTK_ALIGN_START);
     GtkWidget *soundbtn = gtk_button_new ();
     GtkWidget *mbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_box_pack_start (GTK_BOX (mbox), volume_icon ("audio-volume-high"), FALSE, FALSE, 0);
-    gtk_box_pack_start (GTK_BOX (mbox), gtk_label_new ("Sound"), FALSE, FALSE, 0);
+    gtk_box_pack_start (GTK_BOX (mbox), gtk_label_new (_("Sound")), FALSE, FALSE, 0);
     gtk_container_add (GTK_CONTAINER (soundbtn), mbox);
     gtk_style_context_add_class (gtk_widget_get_style_context (soundbtn), "flat");
     g_signal_connect (soundbtn, "clicked", G_CALLBACK (on_sound_open), NULL);
@@ -3566,7 +3583,7 @@ static void build_ui (void)
     GtkWidget *sbox = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 6);
     gtk_box_pack_start (GTK_BOX (sbox),
         gtk_image_new_from_icon_name ("preferences-system", GTK_ICON_SIZE_BUTTON), FALSE, FALSE, 0);
-    gtk_box_pack_start (GTK_BOX (sbox), gtk_label_new ("Settings"), FALSE, FALSE, 0);
+    gtk_box_pack_start (GTK_BOX (sbox), gtk_label_new (_("Settings")), FALSE, FALSE, 0);
     gtk_container_add (GTK_CONTAINER (settings), sbox);
     gtk_style_context_add_class (gtk_widget_get_style_context (settings), "flat");
     g_signal_connect (settings, "clicked", G_CALLBACK (on_settings_clicked), NULL);
@@ -3676,6 +3693,10 @@ activate (GtkApplication *app, gpointer data)
 
 int main (int argc, char **argv)
 {
+    setlocale (LC_ALL, "");
+    bindtextdomain (GETTEXT_PACKAGE, LOCALEDIR);
+    bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
+    textdomain (GETTEXT_PACKAGE);
     qs_trace_init ();
     qs_trace_mark ("main-start");
     application = gtk_application_new ("cz.dapeos.quicksettings", G_APPLICATION_DEFAULT_FLAGS);
