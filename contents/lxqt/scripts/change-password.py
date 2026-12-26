@@ -70,7 +70,7 @@ class PasswordChanger(QWidget):
         conf_dir = "/etc/lightdm/lightdm.conf.d"
         
         if state == Qt.Checked:
-            cmd = f"mkdir -p {conf_dir} && echo -e '[Seat:*]\nautologin-user={self.user_name}\nautologin-user-timeout=0' > {self.autologin_conf}"
+            cmd = f"mkdir -p {conf_dir} && echo -e '[Seat:*]\nautologin-user={self.user_name}\nautologin-user-timeout=0\nautologin-session=lxqt' > {self.autologin_conf}"
             try:
                 subprocess.run(['lxqt-sudo', 'bash', '-c', cmd], check=True)
                 QMessageBox.information(self, "Nastavení přihlášení", "Automatické přihlášení bylo ZAPNUTO.\nPočítač půjde po startu rovnou na plochu.")

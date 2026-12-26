@@ -466,8 +466,10 @@ SLICKCONF
             log "Detected Plasma session: %s" "$PLASMA_SESSION"
             
             echo "autologin-session=$PLASMA_SESSION" >> /etc/lightdm/lightdm.conf.d/autologin.conf
-        else
+        elif [ "$DESKTOP_ENV" == "LXQT" ]; then
             echo "autologin-session=lxqt" >> /etc/lightdm/lightdm.conf.d/autologin.conf
+        else
+            echo "autologin-session=xfce" >> /etc/lightdm/lightdm.conf.d/autologin.conf
         fi
     else
         log "Disabling automatic login (password required)..."
