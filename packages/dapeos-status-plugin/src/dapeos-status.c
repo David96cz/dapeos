@@ -6,6 +6,7 @@
 #include <libintl.h>
 
 #define GETTEXT_PACKAGE "dapeos-status"
+#undef _
 #define _(String) dgettext (GETTEXT_PACKAGE, String)
 
 typedef struct {
