@@ -24,7 +24,7 @@ plymouth_ready() {
 
 
 setup_boot() {
-    log "Nastavuji GRUB a Boot Logo..."
+    log "Setting up GRUB and boot logo..."
 
     # --- 1) základní GRUB ---
     sed -i '/^GRUB_BACKGROUND/d' /etc/default/grub
@@ -66,15 +66,15 @@ setup_boot() {
         local theme="bgrt"
 
         if plymouth_ready "$theme"; then
-            log "Plymouth je už nastavený ($theme) – initramfs nepřegenerovávám."
+            log "Plymouth is already configured (%s) - not regenerating initramfs." "$theme"
         elif command -v plymouth-set-default-theme >/dev/null 2>&1; then
-            log "Nastavuji Plymouth ($theme) a přegenerovávám initramfs…"
+            log "Configuring Plymouth (%s) and regenerating initramfs…" "$theme"
             plymouth-set-default-theme -R "$theme" 2>/dev/null \
                 || plymouth-set-default-theme -R spinner 2>/dev/null || true
             install -d -m 755 "$(dirname "$PLYMOUTH_MARKER")"
             printf '%s\n' "$theme" > "$PLYMOUTH_MARKER"
         else
-            log "UPOZORNĚNÍ: Plymouth není nainstalovaný, přeskakuji."
+            log "WARNING: Plymouth is not installed, skipping."
         fi
     fi
 

@@ -3,7 +3,7 @@
 # Orchestrace konfigurace XFCE.
 
 configure_xfce() {
-    log "=== ZAHAJUJI KONFIGURACI ČISTÉHO XFCE ==="
+    log "=== STARTING CLEAN XFCE CONFIGURATION ==="
     mkdir -p "$USER_HOME/.config" "$USER_HOME/.cache" "$USER_HOME/.local"
 
     albert_setup
@@ -34,6 +34,6 @@ configure_xfce() {
     xfce_skel_snapshot
     xfce_fix_ownership
 
-    log "=== KONFIGURACE XFCE BYLA ÚSPĚŠNĚ DOKONČENA ==="
+    log "=== XFCE CONFIGURATION COMPLETED SUCCESSFULLY ==="
 }
 

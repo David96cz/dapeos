@@ -70,7 +70,7 @@ autostart_sync() {
             printf 'Hidden=false\n'
         } > "$file"
 
-        log "Autostart: $raw (Exec: $cmd)"
+        log "Autostart: %s (Exec: %s)" "$raw" "$cmd"
     done < <(config_lines "$config" AUTORUN)
 
     chown -R "$REAL_USER:$REAL_USER" "$dir" 2>/dev/null || true

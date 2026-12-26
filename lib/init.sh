@@ -40,8 +40,8 @@ setup_banner() {
 init_setup() {
     [ "$EUID" -ne 0 ] && error "$(_ 'Must be run as root (sudo)')"
     
-    log "$(_ 'Detected system installation language:')"
-    log "$(_ 'Installation will be performed for user:')"
+    log "Detected system installation language:"
+    log "Installation will be performed for user:"
     sleep 1
 
     # Detekce stavu hesla ROOT

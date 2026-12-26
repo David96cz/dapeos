@@ -10,13 +10,13 @@ dapeos_greeter_c_setup() {
     deb="$srcdir/dapeos-greeter-c_1.0_${arch}.deb"
     if [ ! -f "$deb" ]; then
         if [ "$arch" = "amd64" ]; then
-            log "VAROVÁNÍ: chybí hotový amd64 greeter, nekompiluji."
+            log "WARNING: No prebuilt amd64 greeter available; not compiling."
             return 0
         fi
-        log "Kompiluji DapeOS greeter..."
+        log "Compiling the DapeOS greeter..."
         ( cd "$srcdir" && ./build.sh ) || { log "VAROVÁNÍ: greeter build selhal."; return 0; }
     else
-        log "Používám hotový DapeOS greeter pro $arch."
+        log "Using the prebuilt DapeOS greeter for %s." "$arch"
     fi
     [ -f "$deb" ] && apt-get install -y "$deb" || log "VAROVÁNÍ: greeter deb se nenainstaloval."
     cat > /usr/local/bin/dapeos-greeter-safe <<'SAFE'
@@ -57,14 +57,14 @@ dapeos_quicksettings_c_setup() {
     deb="$pkg/dapeos-quicksettings-c_1.0_${arch}.deb"
     if [ ! -f "$deb" ]; then
         if [ "$arch" = "amd64" ]; then
-            log "VAROVÁNÍ: chybí hotový amd64 quicksettings, nekompiluji."
+            log "WARNING: No prebuilt amd64 quicksettings available; not compiling."
             return 0
         fi
         command -v gcc >/dev/null 2>&1 || { log "VAROVÁNÍ: gcc není k dispozici, C quicksettings se nepřeloží."; return 0; }
         pkg-config --exists gtk+-3.0 || { log "VAROVÁNÍ: chybí GTK3 development balíčky."; return 0; }
         ( cd "$pkg" && ./build-deb.sh ) || { log "VAROVÁNÍ: C quicksettings build selhal."; return 0; }
     else
-        log "Používám hotový DapeOS quicksettings pro $arch."
+        log "Using the prebuilt DapeOS quicksettings for %s." "$arch"
     fi
     [ -f "$deb" ] && apt-get install -y "$deb" || log "VAROVÁNÍ: C quicksettings deb se nenainstaloval."
 }
@@ -147,7 +147,7 @@ xfce_default_apps() {
 }
 
 xfce_setup_apps_and_defaults() {
-    log "Nastavuji chování aplikací, skrytí bloatware a ikony pro XFCE..."
+    log "Setting up application behavior, hiding bloatware and setting XFCE icons..."
     chrome_no_keyring
 
     # VLC: bez prvotního dotazu a bez síťového metadata
@@ -199,9 +199,9 @@ EOF
 
         if [ -f "$target_desktop" ]; then
             desktop_hide "$target_desktop"
-            log "Skryta aplikace: $app"
+            log "Hidden application: %s" "$app"
         else
-            log "UPOZORNĚNÍ: Aplikace $app k zacištění nebyla nalezena."
+            log "WARNING: Application %s not found for cleanup." "$app"
         fi
     done
 
@@ -215,7 +215,7 @@ EOF
         grep -q '^\[Desktop Entry\]' "$f" || continue
         desktop_ensure_key "$f" StartupNotify true
     done
-    log "Doplněno StartupNotify=true tam, kde chybělo."
+    log "Added StartupNotify=true where it was missing."
     
     # 4. Aktualizace desktopové databáze, aby menu (Whisker) okamžitě reflektovalo změny
     chown -R "$REAL_USER:$REAL_USER" "$LOCAL_APPS" 2>/dev/null || true
@@ -246,7 +246,7 @@ EOF
     if [ -f "$DESKTOP_FILE" ]; then
         desktop_add_category "$DESKTOP_FILE" XFCE X-XFCE-SettingsDialog X-XFCE-HardwareSettings
     else
-        log "UPOZORNĚNÍ: $DESKTOP_FILE nenalezen."
+        log "WARNING: %s not found." "$DESKTOP_FILE"
     fi
 }
 
@@ -338,10 +338,10 @@ whiskermenu_no_run_setup() {
     deb="$(find "$BASE_DIR/packages/whiskermenu-no-run" -maxdepth 1 \
         -name "xfce4-whiskermenu-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
     if [ -z "$deb" ]; then
-        log "Patchnutý WhiskerMenu pro $arch není k dispozici, ponechávám stock."
+        log "Patched WhiskerMenu for %s is not available; keeping stock." "$arch"
         return 0
     fi
-    log "Instaluji WhiskerMenu bez Run akce: $(basename "$deb")"
+    log "Installing WhiskerMenu without the Run action: %s" "$(basename "$deb")"
     apt-mark unhold xfce4-whiskermenu-plugin >/dev/null 2>&1 || true
     apt-get install -y "$deb" || return 0
     apt-mark hold xfce4-whiskermenu-plugin >/dev/null 2>&1 || true
@@ -360,10 +360,10 @@ thunar_no_root_setup() {
             -name "thunar-data_*_${arch}.deb" 2>/dev/null | head -n1)"
     fi
     if [ -z "$tdeb" ] || [ -z "$ddeb" ]; then
-        log "Patchnutý Thunar pro $arch není k dispozici, ponechávám stock."
+        log "Patched Thunar for %s is not available; keeping stock." "$arch"
         return 0
     fi
-    log "Instaluji Thunar bez File System: $(basename "$tdeb")"
+    log "Installing Thunar without the File System entry: %s" "$(basename "$tdeb")"
     apt-mark unhold thunar thunar-data >/dev/null 2>&1 || true
     apt-get install -y "$tdeb" "$ddeb" || return 0
     apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
@@ -378,10 +378,10 @@ xfdesktop_menu_setup() {
     ddeb="$(find "$BASE_DIR/packages/xfdesktop-menu" -maxdepth 1 \
         -name "xfdesktop4-data_*_all.deb" 2>/dev/null | head -n1)"
     if [ -z "$xdeb" ] || [ -z "$ddeb" ]; then
-        log "Patchnutý xfdesktop pro $arch není k dispozici, ponechávám stock."
+        log "Patched xfdesktop for %s is not available; keeping stock." "$arch"
         return 0
     fi
-    log "Instaluji xfdesktop s upraveným menu: $(basename "$xdeb")"
+    log "Installing xfdesktop with the modified menu: %s" "$(basename "$xdeb")"
     apt-mark unhold xfdesktop4 xfdesktop4-data >/dev/null 2>&1 || true
     apt-get install -y "$xdeb" "$ddeb" || return 0
     apt-mark hold xfdesktop4 xfdesktop4-data >/dev/null 2>&1 || true
@@ -411,10 +411,10 @@ clipman16_setup() {
     deb="$(find "$BASE_DIR/packages/clipman-16" -maxdepth 1 \
         -name "xfce4-clipman-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
     if [ -z "$deb" ]; then
-        log "Patchnutý clipman pro $arch není k dispozici, ponechávám stock."
+        log "Patched clipman for %s is not available; keeping stock." "$arch"
         return 0
     fi
-    log "Instaluji clipman s 16px ikonou: $(basename "$deb")"
+    log "Installing clipman with a 16px icon: %s" "$(basename "$deb")"
     apt-mark unhold xfce4-clipman-plugin >/dev/null 2>&1 || true
     apt-get install -y "$deb" || return 0
     apt-mark hold xfce4-clipman-plugin >/dev/null 2>&1 || true
@@ -447,10 +447,10 @@ panel_noenv_setup() {
     lib="$(find "$BASE_DIR/packages/panel-no-gtk-env" -maxdepth 1 \
         -name "libxfce4panel-2.0-4_*_${arch}.deb" 2>/dev/null | head -n1)"
     if [ -z "$deb" ] || [ -z "$lib" ]; then
-        log "Patchnutý xfce4-panel pro $arch není k dispozici, ponechávám stock."
+        log "Patched xfce4-panel for %s is not available; keeping stock." "$arch"
         return 0
     fi
-    log "Instaluji xfce4-panel bez dědění GTK_THEME."
+    log "Installing xfce4-panel without inheriting GTK_THEME."
     apt-mark unhold xfce4-panel libxfce4panel-2.0-4 >/dev/null 2>&1 || true
     apt-get install -y "$lib" "$deb" || return 0
     apt-mark hold xfce4-panel libxfce4panel-2.0-4 >/dev/null 2>&1 || true
@@ -464,9 +464,9 @@ dapeos_status_plugin_setup() {
     deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
     if [ -z "$deb" ] && [ -d "$srcdir" ]; then
         if [ "$arch" = "amd64" ]; then
-            log "VAROVÁNÍ: chybí hotový amd64 status plugin, nekompiluji."
+            log "WARNING: No prebuilt amd64 status plugin available; not compiling."
         else
-            log "Kompiluji DapeOS status plugin pro $arch..."
+            log "Compiling the DapeOS status plugin for %s..." "$arch"
             ( cd "$srcdir" && ./build.sh ) || true
             deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
         fi
@@ -474,10 +474,10 @@ dapeos_status_plugin_setup() {
         [ -n "$deb" ] && log "Používám hotový DapeOS status plugin pro $arch."
     fi
     if [ -z "$deb" ]; then
-        log "C status plugin pro $arch není k dispozici, ponechávám GenMon."
+        log "C status plugin for %s is not available; keeping GenMon." "$arch"
         return 0
     fi
-    log "Instaluji DapeOS status plugin: $(basename "$deb")"
+    log "Installing the DapeOS status plugin: %s" "$(basename "$deb")"
     apt-get install -y "$deb" || return 0
 
     local xml="$USER_HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
@@ -492,10 +492,10 @@ genmon_event_setup() {
     deb="$(find "$BASE_DIR/packages/genmon-event" -maxdepth 1 \
         -name "xfce4-genmon-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
     if [ -z "$deb" ]; then
-        log "Event GenMon pro $arch není k dispozici, ponechávám stock."
+        log "Event GenMon for %s is not available; keeping stock." "$arch"
         return 0
     fi
-    log "Instaluji event GenMon: $(basename "$deb")"
+    log "Installing event GenMon: %s" "$(basename "$deb")"
     apt-mark unhold xfce4-genmon-plugin >/dev/null 2>&1 || true
     apt-get install -y "$deb" || return 0
     apt-mark hold xfce4-genmon-plugin >/dev/null 2>&1 || true

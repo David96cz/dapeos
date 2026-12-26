@@ -3,7 +3,7 @@
 # Vzhled: téma, tapeta, názvy aplikací, klávesové zkratky.
 
 xfce_appearance() {
-    log "Nasazuji vzhled XFCE (konfigurace + ikony panelu)..."
+    log "Deploying XFCE appearance (configuration + panel icons)..."
 
     pkill -x xfce4-panel 2>/dev/null || true
     pkill -x xfce4-panel.dis 2>/dev/null || true
@@ -24,9 +24,9 @@ xfce_appearance() {
         [ -d "$XFCE_CONF_SRC/xfwm4" ] || mkdir -p "$XFCE_CONF_SRC/xfwm4"
         cp -f "$CONTENTS_DIR/xfce/config/window-titles.conf" "$XFCE_CONF_SRC/xfwm4/" 2>/dev/null || true
         cp -r "$XFCE_CONF_SRC" "$USER_HOME/.config/"
-        log "XFCE konfigurace nasazena do $TARGET_CONF_DIR"
+        log "XFCE configuration deployed to %s" "$TARGET_CONF_DIR"
     else
-        log "CHYBA: $XFCE_CONF_SRC nenalezeno!"
+        log "ERROR: %s not found!" "$XFCE_CONF_SRC"
     fi
 
     # 3. Ikony pro panel (systémově, ne do profilu)
@@ -55,7 +55,7 @@ xfce_app_names() {
     fi
     
     if [ -f "$APP_NAMES_CONF" ]; then
-        log "Aplikuji české a intuitivní názvy aplikací z app-names.conf..."
+        log "Applying Czech and intuitive application names from app-names.conf..."
         local CURRENT_DESKTOP=""
         
         while IFS= read -r line || [ -n "$line" ]; do
@@ -96,7 +96,7 @@ xfce_app_names() {
         chown -R "$REAL_USER:$REAL_USER" "$LOCAL_APPS" 2>/dev/null || true
         su - "$REAL_USER" -c "update-desktop-database ~/.local/share/applications" || true
     else
-        log "UPOZORNĚNÍ: Soubor $APP_NAMES_CONF nebyl nalezen."
+        log "WARNING: File %s was not found." "$APP_NAMES_CONF"
     fi
 }
 
@@ -106,7 +106,7 @@ xfce_keyboard_shortcuts() {
     local label shortcut command key xfce_shortcut i last_cmd=""
 
     if [ ! -f "$conf_file" ]; then
-        log "UPOZORNĚNÍ: Soubor se zkratkami nenalezen: $conf_file"
+        log "WARNING: Shortcuts file not found: %s" "$conf_file"
         return
     fi
 
@@ -146,7 +146,7 @@ xfce_keyboard_shortcuts() {
             fi
         done
 
-        log "Zkratka: $xfce_shortcut -> $command"
+        log "Shortcut: %s -> %s" "$xfce_shortcut" "$command"
         last_cmd="$command"
         printf 'xfconf-query -c xfce4-keyboard-shortcuts -p %q -n -t string -s %q\n' \
             "/commands/custom/$xfce_shortcut" "$command" >> "$tmp"
@@ -174,7 +174,7 @@ xfce_keyboard_shortcuts() {
         sleep 0.5
         waited=$((waited + 1))
         if [ "$waited" -ge 40 ]; then
-            log "VAROVÁNÍ: zkratky se do $xml nezapsaly do 20 s!"
+            log "WARNING: shortcuts were not written to %s within 20 s!" "$xml"
             break
         fi
     done

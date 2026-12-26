@@ -349,3 +349,558 @@ msgstr "SELHALO:"
 
 msgid "See /var/log/dapeos-install.log"
 msgstr "Podívej se do /var/log/dapeos-install.log"
+
+msgid "Autostart: %s (Exec: %s)"
+msgstr "Automatické spuštění: %s (Exec: %s)"
+
+msgid "Handing Wi-Fi management over to NetworkManager..."
+msgstr "Předávám správu Wi-Fi NetworkManageru..."
+
+msgid "Disabling the annoying system PC speaker (beeping)..."
+msgstr "Vypínám otravný systémový PC speaker (pípání)..."
+
+msgid "Preparing the base system..."
+msgstr "Základní příprava systému..."
+
+msgid "apt-get %s (attempt %s/%s)"
+msgstr "apt-get %s (pokus %s/%s)"
+
+msgid "Failure (probably inconsistent mirror); retrying in %s s with fresh indexes..."
+msgstr "Selhání (pravděpodobně nekonzistentní zrcadlo), za %s s zkusím znovu s čerstvými indexy..."
+
+msgid "Loading configurations and installing packages for architecture: %s..."
+msgstr "Načítám konfigurace a instaluji balíčky pro architekturu: %s..."
+
+msgid "Updating repository indexes..."
+msgstr "Aktualizuji indexy repositářů..."
+
+msgid "Repairing possibly broken packages..."
+msgstr "Opravuji případné porouchané balíčky..."
+
+msgid "Starting package installation..."
+msgstr "Spouštím instalaci balíčků..."
+
+msgid "ERROR: Failed to install packages even after repeated attempts."
+msgstr "CHYBA: Balíčky se nepodařilo nainstalovat ani po opakovaných pokusech."
+
+msgid "Package installation completed successfully."
+msgstr "Instalace balíčků byla úspěšně dokončena."
+
+msgid "Installing browser..."
+msgstr "Instaluji prohlížeč..."
+
+msgid "Google Chrome is already installed, skipping..."
+msgstr "Google Chrome je již nainstalován, přeskakuji..."
+
+msgid "Downloading Google Chrome (ARM64)..."
+msgstr "Stahuji Google Chrome (ARM64)..."
+
+msgid "Failed to install Chrome ARM64, installing Chromium."
+msgstr "Chrome ARM64 se nepodařilo nainstalovat, instaluji Chromium."
+
+msgid "Downloading Google Chrome..."
+msgstr "Stahuji Google Chrome..."
+
+msgid "Chromium is already installed, skipping..."
+msgstr "Chromium je již nainstalováno, přeskakuji..."
+
+msgid "Brave Browser is already installed, skipping..."
+msgstr "Brave Browser je již nainstalován, přeskakuji..."
+
+msgid "Firefox is already installed, skipping..."
+msgstr "Firefox je již nainstalován, přeskakuji..."
+
+msgid "Installing office suite..."
+msgstr "Instaluji kancelářský balík..."
+
+msgid "LibreOffice is already installed, skipping..."
+msgstr "LibreOffice je již nainstalován, přeskakuji..."
+
+msgid "OnlyOffice is already installed, skipping..."
+msgstr "OnlyOffice je již nainstalován, přeskakuji..."
+
+msgid "Downloading OnlyOffice (ARM64)..."
+msgstr "Stahuji OnlyOffice (ARM64)..."
+
+msgid "Downloading OnlyOffice (AMD64)..."
+msgstr "Stahuji OnlyOffice (AMD64)..."
+
+msgid "Processing Wine installation request..."
+msgstr "Zpracovávám požadavek na instalaci Wine..."
+
+msgid "WARNING: The ARM64 architecture does not support native x86 Windows applications without an emulator. Skipping Wine installation for compatibility."
+msgstr "UPOZORNĚNÍ: Architektura ARM64 nepodporuje nativní spouštění x86 Windows aplikací bez emulátoru. Instalaci Wine přeskakuji z důvodu kompatibility."
+
+msgid "Enabling 32-bit architecture (i386)..."
+msgstr "Povoluji 32bitovou architekturu (i386)..."
+
+msgid "Adding the official WineHQ repository..."
+msgstr "Přidávám oficiální WineHQ repozitář..."
+
+msgid "Installing the latest WineHQ Stable..."
+msgstr "Instaluji nejnovější verzi WineHQ Stable..."
+
+msgid "Downloading the absolute latest Winetricks..."
+msgstr "Stahuji absolutně nejnovější Winetricks..."
+
+msgid "Initializing Wine profile and installing Mono on a virtual display (please wait)..."
+msgstr "Inicializuji Wine profil a instaluji Mono na falešném monitoru (čekejte)..."
+
+msgid "Enabling kernel support for .exe and clearing cache..."
+msgstr "Aktivuji jádrovou podporu pro .exe a čistím cache..."
+
+msgid "Installing the bulletproof Wine guardian (resolution and icon protection)..."
+msgstr "Instaluji neprůstřelný Wine strážce (ochrana rozlišení a ikon)..."
+
+msgid "Installing RustDesk from the official .deb (latest version)..."
+msgstr "Instalace RustDesku z oficiálního .deb (nejnovější verze)..."
+
+msgid "RustDesk .deb is not available for architecture %s – skipping."
+msgstr "RustDesk .deb není pro architekturu %s – přeskakuji."
+
+msgid "Failed to find RustDesk .deb for %s."
+msgstr "Nepodařilo se najít RustDesk .deb pro %s."
+
+msgid "Downloading: %s"
+msgstr "Stahuji: %s"
+
+msgid "RustDesk installed from .deb (autostart disabled)."
+msgstr "RustDesk nainstalován z .deb (autostart vypnut)."
+
+msgid "Downloading RustDesk .deb failed."
+msgstr "Stažení RustDesk .deb selhalo."
+
+msgid "Configuring professional automatic updates..."
+msgstr "Konfiguruji profesionální automatické aktualizace..."
+
+msgid "Removing unnecessary notifiers..."
+msgstr "Odstraňuji zbytečné notifikátory..."
+
+msgid "Disabling default apt timers..."
+msgstr "Deaktivuji výchozí apt timery..."
+
+msgid "Installing the autoupdate script into cron.daily..."
+msgstr "Instaluji autoupdate skript do cron.daily..."
+
+msgid "ERROR: Source script not found in %s!"
+msgstr "CHYBA: Zdrojový skript nebyl nalezen v %s!"
+
+msgid "Setting up Display Manager (LightDM) and autologin..."
+msgstr "Nastavuji Display Manager (LightDM) a Autologin..."
+
+msgid "Applying Breeze theme for LightDM (KDE Plasma)..."
+msgstr "Aplikuji motiv Breeze pro LightDM (KDE Plasma)..."
+
+msgid "Setting a unified wallpaper for the KDE lock screen..."
+msgstr "Nastavuji jednotnou tapetu pro KDE Lockscreen..."
+
+msgid "Applying DapeOS GTK greeter..."
+msgstr "Aplikuji DapeOS GTK greeter..."
+
+msgid "Applying Slick greeter..."
+msgstr "Aplikuji Slick greeter..."
+
+msgid "Slick greeter is not available, using GTK greeter."
+msgstr "Slick greeter není dostupný, používám GTK greeter."
+
+msgid "Setting up automatic login for user %s..."
+msgstr "Nastavuji automatické přihlášení pro uživatele %s..."
+
+msgid "Detected Plasma session: %s"
+msgstr "Detekována Plasma session: %s"
+
+msgid "Disabling automatic login (password required)..."
+msgstr "Vypínám automatické přihlášení (vyžadováno heslo)..."
+
+msgid "Applying security profile: %s..."
+msgstr "Aplikuji bezpečnostní profil: %s..."
+
+msgid "Setting Family PC mode (passwordless - Windows UAC style)..."
+msgstr "Nastavuji režim Rodinný PC (Bez hesel - Windows UAC style)..."
+
+msgid "The system is now fully unlocked. Installation and sudo work without a password."
+msgstr "Systém je nyní plně odemčen. Instalace a sudo fungují bez dotazu na heslo."
+
+msgid "Keeping standard Linux security..."
+msgstr "Ponechávám standardní linuxové zabezpečení..."
+
+msgid "Both sudo and login require the standard user password."
+msgstr "Sudo i přihlášení vyžadují standardní heslo uživatele."
+
+msgid "Setting strict mode (sudo requires ROOT password)..."
+msgstr "Nastavuji přísný režim (Sudo vyžaduje ROOT heslo)..."
+
+msgid "ERROR: Root account is locked! Security fallback returns the system to STANDARD mode."
+msgstr "CHYBA: Účet root je zamčen! Bezpečnostní pojistka vrací systém do STANDARD režimu."
+
+msgid "Sudo now securely requires the ROOT password."
+msgstr "Sudo nyní bezpečně vyžaduje heslo ROOT."
+
+msgid "Removing password for user '%s' for easy login..."
+msgstr "Odstraňuji heslo uživatele '%s' pro snadné přihlášení..."
+
+msgid "User password removed. Administration is protected by ROOT."
+msgstr "Heslo uživatele odstraněno. Administraci kryje ROOT."
+
+msgid "Detecting hardware for specific kernel parameters..."
+msgstr "Provádím detekci hardwaru pro specifické parametry jádra..."
+
+msgid "Detected an Intel Bay Trail CPU. Adding the C-states fix..."
+msgstr "Detekován procesor rodiny Intel Bay Trail. Přidávám opravu C-states..."
+
+msgid "Detected AMD graphics. Enforcing the modern amdgpu driver for older cards..."
+msgstr "Detekována AMD grafika. Vynucuji moderní amdgpu ovladač pro starší karty..."
+
+msgid "New kernel parameters: %s"
+msgstr "Nové parametry jádra: %s"
+
+msgid "No specific hardware (Bay Trail/AMD) detected; kernel parameters remain unchanged."
+msgstr "Žádný specifický hardware (Bay Trail/AMD) nedetekován, parametry jádra zůstávají beze změny."
+
+msgid "Setting up GRUB and boot logo..."
+msgstr "Nastavuji GRUB a Boot Logo..."
+
+msgid "Plymouth is already configured (%s) - not regenerating initramfs."
+msgstr "Plymouth je už nastavený (%s) – initramfs nepřegenerovávám."
+
+msgid "Configuring Plymouth (%s) and regenerating initramfs…"
+msgstr "Nastavuji Plymouth (%s) a přegenerovávám initramfs…"
+
+msgid "WARNING: Plymouth is not installed, skipping."
+msgstr "UPOZORNĚNÍ: Plymouth není nainstalovaný, přeskakuji."
+
+msgid "6/8: Setting up application behavior, MIME types, browser and autostart..."
+msgstr "6/8: Nastavuji chování aplikací, MIME typy, Prohlížeč a Autostart..."
+
+msgid "Shown: %s"
+msgstr "Zobrazeno: %s"
+
+msgid "WARNING: %s not found in %s"
+msgstr "UPOZORNĚNÍ: %s nenalezen v %s"
+
+msgid "Updating the local MIME database for wrapper launchers..."
+msgstr "Aktualizuji lokální MIME databázi pro zástupce s wrappery..."
+
+msgid "Setting %s as the system default and suppressing messages..."
+msgstr "Nastavuji %s jako systémový default a potlačuji hlášky..."
+
+msgid "Enforcing the corporate policy to silence the Chrome message..."
+msgstr "Vynucuji firemní politiku pro umlčení Chrome hlášky..."
+
+msgid "Loading default applications from defaultapps.conf..."
+msgstr "Načítám výchozí aplikace z defaultapps.conf..."
+
+msgid "WARNING: File %s was not found; default applications will not be set."
+msgstr "UPOZORNĚNÍ: Soubor %s nebyl nalezen, výchozí aplikace nebudou nastaveny."
+
+msgid "1/8: Preparing basic LXQt configuration files..."
+msgstr "1/8: Připravuji základní konfigurační soubory LXQt..."
+
+msgid "2/8: Deploying system integrations (scripts, APT hook, locale, polkit, NM-Tray)..."
+msgstr "2/8: Nasazuji systémové integrace (Skripty, APT hook, Locale, Polkit, NM-Tray)..."
+
+msgid "Redirecting nm-tray to the GNOME editor and blocking the duplicate icon..."
+msgstr "Přesměrovávám nm-tray na Gnome editor a blokuji duplicitní ikonu..."
+
+msgid "Creating an automatic trust clicker for desktop launchers..."
+msgstr "Vytvářím automatický odklepávač důvěry pro zástupce na ploše..."
+
+msgid "Deploying a watcher script for automatic desktop launcher trust..."
+msgstr "Nasazuji hlídací skript pro automatické důvěřování zástupcům na ploše..."
+
+msgid "3/8: Configuring appearance (theme download, window manager, panel, icons)..."
+msgstr "3/8: Konfiguruji vzhled (stažení motivu, správce oken, panel, ikony)..."
+
+msgid "Downloading Lubuntu artwork and deploying icons..."
+msgstr "Stahuji Lubuntu artwork a nasazuji ikony..."
+
+msgid "Found package: %s, downloading from CZ mirror..."
+msgstr "Nalezen balíček: %s, stahuji z CZ mirroru..."
+
+msgid "Lubuntu Artwork deployed successfully."
+msgstr "Lubuntu Artwork úspěšně nasazen."
+
+msgid "ERROR: Package download failed (file is empty)."
+msgstr "CHYBA: Stažení balíčku selhalo (soubor je prázdný)."
+
+msgid "ERROR: CZ server did not respond within 5 seconds; could not determine the name."
+msgstr "CHYBA: CZ Server neodpověděl do 5 vteřin, nepodařilo se zjistit název."
+
+msgid "Deploying custom Papirus-Custom icons (includes fixes for Blueman and CopyQ)..."
+msgstr "Nasazuji vlastní ikony Papirus-Custom (obsahuje fixy pro Blueman a CopyQ)..."
+
+msgid "WARNING: Papirus-Custom.tar.gz package was not found!"
+msgstr "VAROVÁNÍ: Balíček Papirus-Custom.tar.gz nebyl nalezen!"
+
+msgid "Applying the QSS fix for white panel icons..."
+msgstr "Aplikuji QSS fix pro bile ikony na panelu..."
+
+msgid "Copying lxqt-config-appearance.conf (GTK lock)..."
+msgstr "Kopiruji lxqt-config-appearance.conf (GTK lock)..."
+
+msgid "4/8: Adding keyboard shortcuts and custom context menus..."
+msgstr "4/8: Přidávám klávesové zkratky a vlastní kontextová menu..."
+
+msgid "5/8 Installing packages and external applications (Albert & PeaZip for amd64 only)..."
+msgstr "5/8 Instaluji balíčky a externí aplikace (Albert & PeaZip čistě pro amd64)..."
+
+msgid "WARNING: Architecture %s. This script installs external applications only for amd64. Skipping."
+msgstr "UPOZORNĚNÍ: Architektura %s. Tento skript instaluje externí aplikace pouze pro amd64. Přeskakuji."
+
+msgid "Deploying the official Albert repository for Debian 13..."
+msgstr "Nasazuji oficiální repozitář Alberta pro Debian 13..."
+
+msgid "ERROR: apt installation failed. Switching to dynamic .deb download directly from the repository..."
+msgstr "CHYBA apt instalace. Přepínám na dynamické stažení .deb přímo z adresáře..."
+
+msgid "Found package: %s. Downloading..."
+msgstr "Našel jsem balíček: %s. Stahuji..."
+
+msgid "FATAL ERROR: No albert...amd64.deb could be found at that address!"
+msgstr "FATÁLNÍ CHYBA: Na té adrese se nepodařilo najít žádný albert...amd64.deb!"
+
+msgid "ERROR: Failed to download the GPG key for Albert (probably a network outage). Skipping!"
+msgstr "CHYBA: Nepodařilo se stáhnout GPG klíč pro Albert (asi výpadek sítě). Přeskakuji!"
+
+msgid "Downloading the latest PeaZip..."
+msgstr "Stahuji nejnovější PeaZip..."
+
+msgid "Found link: %s"
+msgstr "Našel jsem odkaz: %s"
+
+msgid "Removing the .exe association from PeaZip at the source..."
+msgstr "Odstraňuji asociaci .exe z PeaZipu u zdroje..."
+
+msgid "ERROR: Failed to get the PeaZip link from GitHub."
+msgstr "CHYBA: Nepodařilo se získat odkaz na PeaZip z GitHubu."
+
+msgid "BACKUP AND AUTOMATIC RESTORE (100% TAR Snapshot)"
+msgstr "ZÁLOHA A AUTOMATICKÁ OBNOVA (100% TAR Snapshot)"
+
+msgid "8/8 Creating a 1:1 TAR snapshot of .config in case the user deletes .config from their home directory..."
+msgstr "8/8 Vytvářím 1:1 TAR snapshot .config pro případ, že by si uživatel smazal .config z domovského adresáře..."
+
+msgid "7/8: Configuring automatic and persistent mounting of internal data disks (FSTAB)..."
+msgstr "7/8: Konfiguruji automatické a trvalé připojení interních datových disků (FSTAB)..."
+
+msgid "-> Detected an internal data disk: %s (UUID: %s)"
+msgstr "-> Detekován interní datový disk: %s (UUID: %s)"
+
+msgid "   [OK] Written to FSTAB. The disk will mount automatically."
+msgstr "   [OK] Zapsáno do FSTAB. Disk se připojí automaticky."
+
+msgid "   [-] This disk is already in FSTAB, skipping write."
+msgstr "   [-] Tento disk už ve FSTAB je, přeskakuji zápis."
+
+msgid "=== STARTING COMPLEX LXQT CONFIGURATION ==="
+msgstr "=== ZAHAJUJI KOMPLEXNÍ KONFIGURACI LXQT ==="
+
+msgid "=== LXQT CONFIGURATION COMPLETED SUCCESSFULLY ==="
+msgstr "=== KONFIGURACE LXQT BYLA ÚSPĚŠNĚ DOKONČENA ==="
+
+msgid "Deploying panel icons (DapeOS)..."
+msgstr "Nasazuji panelové ikony (DapeOS)..."
+
+msgid "Deploying XFCE appearance (configuration + panel icons)..."
+msgstr "Nasazuji vzhled XFCE (konfigurace + ikony panelu)..."
+
+msgid "XFCE configuration deployed to %s"
+msgstr "XFCE konfigurace nasazena do %s"
+
+msgid "ERROR: %s not found!"
+msgstr "CHYBA: %s nenalezeno!"
+
+msgid "Applying Czech and intuitive application names from app-names.conf..."
+msgstr "Aplikuji české a intuitivní názvy aplikací z app-names.conf..."
+
+msgid "WARNING: File %s was not found."
+msgstr "UPOZORNĚNÍ: Soubor %s nebyl nalezen."
+
+msgid "WARNING: Shortcuts file not found: %s"
+msgstr "UPOZORNĚNÍ: Soubor se zkratkami nenalezen: %s"
+
+msgid "Shortcut: %s -> %s"
+msgstr "Zkratka: %s -> %s"
+
+msgid "WARNING: shortcuts were not written to %s within 20 s!"
+msgstr "VAROVÁNÍ: zkratky se do %s nezapsaly do 20 s!"
+
+msgid "Downloading Albert (ARM64) from GitHub Releases…"
+msgstr "Stahuji Alberta (ARM64) z GitHub Releases…"
+
+msgid "Downloading Albert failed: %s"
+msgstr "Stažení Alberta selhalo: %s"
+
+msgid "Albert checksum does not match."
+msgstr "Kontrolní součet Alberta nesedí."
+
+msgid "Failed to download the GPG key for Albert."
+msgstr "Nepodařilo se stáhnout GPG klíč Alberta."
+
+msgid "Installing and configuring Albert..."
+msgstr "Instaluji a konfiguruji Albert..."
+
+msgid "Using the albert package from the repository."
+msgstr "Používám balíček albert z repozitáře."
+
+msgid "Adding the openSUSE Albert repository (amd64)..."
+msgstr "Přidávám openSUSE repo Alberta (amd64)..."
+
+msgid "Using the bundled ARM64 binary."
+msgstr "Používám přiloženou ARM64 binárku."
+
+msgid "WARNING: %s not found."
+msgstr "UPOZORNĚNÍ: %s nenalezeno."
+
+msgid "Deploying the update manager (dapeos-update)..."
+msgstr "Nasazuji správce aktualizací (dapeos-update)..."
+
+msgid "Update manager installed."
+msgstr "Správce aktualizací nainstalován."
+
+msgid "Deploying the welcome window (dapeos-welcome)..."
+msgstr "Nasazuji uvítací okno (dapeos-welcome)..."
+
+msgid "=== STARTING CLEAN XFCE CONFIGURATION ==="
+msgstr "=== ZAHAJUJI KONFIGURACI ČISTÉHO XFCE ==="
+
+msgid "=== XFCE CONFIGURATION COMPLETED SUCCESSFULLY ==="
+msgstr "=== KONFIGURACE XFCE BYLA ÚSPĚŠNĚ DOKONČENA ==="
+
+msgid "WARNING: No prebuilt amd64 greeter available; not compiling."
+msgstr "VAROVÁNÍ: chybí hotový amd64 greeter, nekompiluji."
+
+msgid "Compiling the DapeOS greeter..."
+msgstr "Kompiluji DapeOS greeter..."
+
+msgid "Using the prebuilt DapeOS greeter for %s."
+msgstr "Používám hotový DapeOS greeter pro %s."
+
+msgid "WARNING: No prebuilt amd64 quicksettings available; not compiling."
+msgstr "VAROVÁNÍ: chybí hotový amd64 quicksettings, nekompiluji."
+
+msgid "Using the prebuilt DapeOS quicksettings for %s."
+msgstr "Používám hotový DapeOS quicksettings pro %s."
+
+msgid "Setting up application behavior, hiding bloatware and setting XFCE icons..."
+msgstr "Nastavuji chování aplikací, skrytí bloatware a ikony pro XFCE..."
+
+msgid "Hidden application: %s"
+msgstr "Skryta aplikace: %s"
+
+msgid "WARNING: Application %s not found for cleanup."
+msgstr "UPOZORNĚNÍ: Aplikace %s k zacištění nebyla nalezena."
+
+msgid "Added StartupNotify=true where it was missing."
+msgstr "Doplněno StartupNotify=true tam, kde chybělo."
+
+msgid "Patched WhiskerMenu for %s is not available; keeping stock."
+msgstr "Patchnutý WhiskerMenu pro %s není k dispozici, ponechávám stock."
+
+msgid "Installing WhiskerMenu without the Run action: %s"
+msgstr "Instaluji WhiskerMenu bez Run akce: %s"
+
+msgid "Patched Thunar for %s is not available; keeping stock."
+msgstr "Patchnutý Thunar pro %s není k dispozici, ponechávám stock."
+
+msgid "Installing Thunar without the File System entry: %s"
+msgstr "Instaluji Thunar bez File System: %s"
+
+msgid "Patched xfdesktop for %s is not available; keeping stock."
+msgstr "Patchnutý xfdesktop pro %s není k dispozici, ponechávám stock."
+
+msgid "Installing xfdesktop with the modified menu: %s"
+msgstr "Instaluji xfdesktop s upraveným menu: %s"
+
+msgid "Patched clipman for %s is not available; keeping stock."
+msgstr "Patchnutý clipman pro %s není k dispozici, ponechávám stock."
+
+msgid "Installing clipman with a 16px icon: %s"
+msgstr "Instaluji clipman s 16px ikonou: %s"
+
+msgid "Patched xfce4-panel for %s is not available; keeping stock."
+msgstr "Patchnutý xfce4-panel pro %s není k dispozici, ponechávám stock."
+
+msgid "Installing xfce4-panel without inheriting GTK_THEME."
+msgstr "Instaluji xfce4-panel bez dědění GTK_THEME."
+
+msgid "WARNING: No prebuilt amd64 status plugin available; not compiling."
+msgstr "VAROVÁNÍ: chybí hotový amd64 status plugin, nekompiluji."
+
+msgid "Compiling the DapeOS status plugin for %s..."
+msgstr "Kompiluji DapeOS status plugin pro %s..."
+
+msgid "C status plugin for %s is not available; keeping GenMon."
+msgstr "C status plugin pro %s není k dispozici, ponechávám GenMon."
+
+msgid "Installing the DapeOS status plugin: %s"
+msgstr "Instaluji DapeOS status plugin: %s"
+
+msgid "Event GenMon for %s is not available; keeping stock."
+msgstr "Event GenMon pro %s není k dispozici, ponechávám stock."
+
+msgid "Installing event GenMon: %s"
+msgstr "Instaluji event GenMon: %s"
+
+msgid "Updating /etc/skel from the completed profile..."
+msgstr "Aktualizuji /etc/skel podle hotového profilu..."
+
+msgid "WARNING: %s does not exist, skipping."
+msgstr "VAROVÁNÍ: %s neexistuje, přeskakuji."
+
+msgid "ERROR: Snapshot does not contain xfce4-panel.xml!"
+msgstr "CHYBA: snapshot neobsahuje xfce4-panel.xml!"
+
+msgid "Skeleton updated (panel.xml verified)."
+msgstr "Skeleton aktualizován (panel.xml ověřen)."
+
+msgid "Adding session settings (brightness, tray applets, network-online)..."
+msgstr "Doplňuji session nastavení (jas, tray appleti, network-online)..."
+
+msgid "Applying Plasma-specific settings..."
+msgstr "Aplikuji specifické nastavení pro Plasmu..."
+
+msgid "Removing Plasma Discover Notifier so it does not nag in the tray..."
+msgstr "Odstraňuji Plasma Discover Notifier, aby neotravoval v liště..."
+
+msgid "Configuring the LightDM GTK Greeter for the Plasma Breeze look..."
+msgstr "Konfiguruji LightDM GTK Greeter pro vzhled Plasma Breeze..."
+
+msgid "Preparing a one-shot script for setting the default wallpaper..."
+msgstr "Připravuji jednorázový skript pro nastavení výchozí tapety..."
+
+msgid "Applying a clean LightDM and Wayland fix (preserving native sessions)..."
+msgstr "Aplikuji čistý fix pro LightDM a Wayland (zachování nativních relací)..."
+
+msgid "Reading additional configuration from %s..."
+msgstr "Čtu dodatečnou konfiguraci z %s..."
+
+msgid "Detecting touchpads and generating a configuration script..."
+msgstr "Detekuji touchpady a generuji konfigurační skript..."
+
+msgid "Touchpad/trackpoint settings successfully written."
+msgstr "Nastavení touchpadu/trackpointu úspěšně zapsáno."
+
+msgid "No touchpad was successfully processed."
+msgstr "Žádný touchpad nebyl úspěšně zpracován."
+
+msgid "Configuring and activating file indexing (Baloo)..."
+msgstr "Konfiguruji a aktivuji indexování souborů (Baloo)..."
+
+msgid "Writing the menu icon directly into Plasma's system XML templates..."
+msgstr "Zapisuji ikonu menu natvrdo do systémových XML šablon Plasmy..."
+
+msgid "Setting up system boot with an empty session..."
+msgstr "Nastavuji spouštění systému s prázdnou relací..."
+
+msgid "Creating system desktop icons..."
+msgstr "Vytvářím systémové ikony na ploše..."
+
+msgid "ERROR: Failed to detect the desktop folder; icons will not be created."
+msgstr "CHYBA: Nepodařilo se detekovat složku plochy, ikony nebudou vytvořeny."
+
+msgid "Disabling the Splash Screen (WARNING: the desktop will flicker on a black screen)..."
+msgstr "Vypínám Splash Screen (VAROVÁNÍ: Plocha bude doskakovat na černé obrazovce)..."
+
+msgid "Creating and deploying a CUSTOM splash theme with a fixed wallpaper."
+msgstr "Vytvářím a nasazuji VLASTNÍ Splash motiv s fixní tapetou..."

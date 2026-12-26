@@ -3,15 +3,33 @@
 # Společné utility: logování, chyby, práce s konfigurací.
 
 log() {
-    printf '\n\033[1;34m>> %s\033[0m\n' "$1"
+    local format="$1"
+    local message
+    shift
+    if [ "$#" -gt 0 ]; then
+        # shellcheck disable=SC2059
+        printf -v message "$(_ "$format")" "$@"
+    else
+        message="$(_ "$format")"
+    fi
+    printf '\n\033[1;34m>> %s\033[0m\n' "$message"
 }
 
 warn() {
-    printf '\n\033[1;33m>> %s\033[0m\n' "$1" >&2
+    local format="$1"
+    local message
+    shift
+    if [ "$#" -gt 0 ]; then
+        # shellcheck disable=SC2059
+        printf -v message "$(_ "$format")" "$@"
+    else
+        message="$(_ "$format")"
+    fi
+    printf '\n\033[1;33m>> %s\033[0m\n' "$message" >&2
 }
 
 die() {
-    printf '\n\033[1;31m%s %s\033[0m\n' "$(_ 'ERROR:')" "$1" >&2
+    printf '\n\033[1;31m%s %s\033[0m\n' "$(_ 'ERROR:')" "$(_ "$1")" >&2
     exit 1
 }
 

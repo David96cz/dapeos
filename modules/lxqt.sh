@@ -3,7 +3,7 @@
 # LXQt: původní větev (konzervováno, nepoužívá se).
 
 lxqt_setup_apps_and_defaults() {
-    log "6/8: Nastavuji chování aplikací, MIME typy, Prohlížeč a Autostart..."
+    log "6/8: Setting up application behavior, MIME types, browser and autostart..."
     
     local LOCAL_APPS="$USER_HOME/.local/share/applications"
     local WRAPPER_BIN="$USER_HOME/.local/bin/busy-launch.py"
@@ -30,9 +30,9 @@ lxqt_setup_apps_and_defaults() {
     for app in $APPS_TO_SHOW_STR; do
         if [ -f "$LOCAL_APPS/$app" ]; then
             sed -i '/^OnlyShowIn=/d; /^NotShowIn=/d; /^NoDisplay=/d; /^X-XfceSettingsManagerHidden=/d' "$LOCAL_APPS/$app"
-            log "Zobrazeno: $app"
+            log "Shown: %s" "$app"
         else
-            log "UPOZORNĚNÍ: $app nenalezen v $LOCAL_APPS"
+            log "WARNING: %s not found in %s" "$app" "$LOCAL_APPS"
         fi
     done
 
@@ -41,7 +41,7 @@ lxqt_setup_apps_and_defaults() {
     chown -R "$REAL_USER:$REAL_USER" "$USER_HOME/.config/dapeos"
 
     # Aktualizace MIME mezipaměti (až po všech úpravách .desktop souborů)
-    log "Aktualizuji lokální MIME databázi pro zástupce s wrappery..."
+    log "Updating the local MIME database for wrapper launchers..."
     su - "$REAL_USER" -c "update-desktop-database ~/.local/share/applications" || true
 
     # --- IDENTIFIKACE A UMLČENÍ ZVOLENÉHO PROHLÍŽEČE ---
@@ -63,13 +63,13 @@ lxqt_setup_apps_and_defaults() {
             sed -i 's/chromium %U/chromium --password-store=basic --no-default-browser-check %U/g' "$LOCAL_APPS/chromium.desktop" || true
         fi
 
-        log "Nastavuji $BROWSER_DESKTOP jako systémový default a potlačuji hlášky..."
+        log "Setting %s as the system default and suppressing messages..." "$BROWSER_DESKTOP"
         su - "$REAL_USER" -c "xdg-settings set default-web-browser $BROWSER_DESKTOP 2>/dev/null" || true
         su - "$REAL_USER" -c "xdg-mime default $BROWSER_DESKTOP x-scheme-handler/http 2>/dev/null" || true
         su - "$REAL_USER" -c "xdg-mime default $BROWSER_DESKTOP x-scheme-handler/https 2>/dev/null" || true
         
         if [ "$BROWSER_CHOICE" == "1" ]; then
-            log "Vynucuji firemní politiku pro umlčení Chrome hlášky..."
+            log "Enforcing the corporate policy to silence the Chrome message..."
             mkdir -p /etc/opt/chrome/policies/managed
             echo '{"DefaultBrowserSettingEnabled": false}' > /etc/opt/chrome/policies/managed/default_browser.json
         fi
@@ -95,7 +95,7 @@ lxqt_setup_apps_and_defaults() {
     local APPS_CONF="$CONTENTS_DIR/lxqt/config/defaultapps.conf"
     
     if [ -f "$APPS_CONF" ]; then
-        log "Načítám výchozí aplikace z defaultapps.conf..."
+        log "Loading default applications from defaultapps.conf..."
         local CURRENT_APP=""
         
         while IFS= read -r line || [ -n "$line" ]; do
@@ -122,7 +122,7 @@ lxqt_setup_apps_and_defaults() {
             fi
         done < "$APPS_CONF"
     else
-        log "UPOZORNĚNÍ: Soubor $APPS_CONF nebyl nalezen, výchozí aplikace nebudou nastaveny."
+        log "WARNING: File %s was not found; default applications will not be set." "$APPS_CONF"
     fi
 
     # Autostart
@@ -158,7 +158,7 @@ lxqt_setup_apps_and_defaults() {
 
 
 lxqt_prepare_base_configs() {
-    log "1/8: Připravuji základní konfigurační soubory LXQt..."
+    log "1/8: Preparing basic LXQt configuration files..."
     
     # Odstranění Windows konců řádků
     [ -f "$CONTENTS_DIR/lxqt/config/shortcuts.conf" ] && sed -i 's/\r$//' "$CONTENTS_DIR/lxqt/config/shortcuts.conf" || true
@@ -233,7 +233,7 @@ lxqt_prepare_base_configs() {
 
 
 lxqt_setup_system_integrations() {
-    log "2/8: Nasazuji systémové integrace (Skripty, APT hook, Locale, Polkit, NM-Tray)..."
+    log "2/8: Deploying system integrations (scripts, APT hook, locale, polkit, NM-Tray)..."
     
     local SCRIPTS_SRC="$CONTENTS_DIR/lxqt/scripts"
     mkdir -p "$USER_HOME/.local/bin"
@@ -263,7 +263,7 @@ lxqt_setup_system_integrations() {
     fi
 
     # --- OPRAVA NM-TRAY  ---
-    log "Přesměrovávám nm-tray na Gnome editor a blokuji duplicitní ikonu..."
+    log "Redirecting nm-tray to the GNOME editor and blocking the duplicate icon..."
     
     # 1. Přesměrování editoru
     local NM_TRAY_DIR="$USER_HOME/.config/nm-tray"
@@ -289,12 +289,12 @@ lxqt_setup_system_integrations() {
     echo "$USER ALL=(ALL) NOPASSWD: /usr/bin/passwd, /usr/sbin/chpasswd, /bin/rm, /bin/mkdir, /bin/bash" | sudo tee /etc/sudoers.d/99-gui-pass-manager
     sudo chmod 0440 /etc/sudoers.d/99-gui-pass-manager
 
-    log "Vytvářím automatický odklepávač důvěry pro zástupce na ploše..."
+    log "Creating an automatic trust clicker for desktop launchers..."
     mkdir -p "$USER_HOME/.local/bin"
     mkdir -p "$USER_HOME/.config/autostart"
     
     # --- AUTOMATICKÉ POVOLOVÁNÍ ZÁSTUPCŮ (Desktop Trust) ---
-    log "Nasazuji hlídací skript pro automatické důvěřování zástupcům na ploše..."
+    log "Deploying a watcher script for automatic desktop launcher trust..."
 
     # 1. Instalace závislosti (pokud by náhodou v systému chyběla)
     apt-get install -y inotify-tools || true
@@ -351,10 +351,10 @@ lxqt_setup_system_integrations() {
 
 
 lxqt_setup_appearance() {
-    log "3/8: Konfiguruji vzhled (stažení motivu, správce oken, panel, ikony)..."
+    log "3/8: Configuring appearance (theme download, window manager, panel, icons)..."
     
     # 1. Stažení a příprava grafických podkladů (Lubuntu Artwork)
-    log "Stahuji Lubuntu artwork a nasazuji ikony..."
+    log "Downloading Lubuntu artwork and deploying icons..."
     cd /tmp && rm -rf lubuntu-rip && mkdir -p lubuntu-rip && cd lubuntu-rip
     
     # 1. SKREPOVÁNÍ PŘES cURL A CZ MIRROR: 
@@ -362,7 +362,7 @@ lxqt_setup_appearance() {
     local FILE_NAME=$(curl -s --max-time 5 "http://cz.archive.ubuntu.com/ubuntu/pool/universe/l/lubuntu-artwork/" | grep -o 'lubuntu-artwork_[^"]*_all\.deb' | tail -n 1) || true
     
     if [ -n "$FILE_NAME" ]; then
-        log "Nalezen balíček: $FILE_NAME, stahuji z CZ mirroru..."
+        log "Found package: %s, downloading from CZ mirror..." "$FILE_NAME"
         
         # 2. RYCHLÉ STAŽENÍ BALÍČKU
         wget -q --timeout=15 --tries=2 "http://cz.archive.ubuntu.com/ubuntu/pool/universe/l/lubuntu-artwork/$FILE_NAME" -O lubuntu-artwork.deb || true
@@ -371,12 +371,12 @@ lxqt_setup_appearance() {
             dpkg-deb -x lubuntu-artwork.deb root_dir || true
             mkdir -p "$USER_HOME/.local/share/lxqt/themes"
             cp -r root_dir/usr/share/lxqt/themes/* "$USER_HOME/.local/share/lxqt/themes/" 2>/dev/null || true
-            log "Lubuntu Artwork úspěšně nasazen."
+            log "Lubuntu Artwork deployed successfully."
         else
-            log "CHYBA: Stažení balíčku selhalo (soubor je prázdný)."
+            log "ERROR: Package download failed (file is empty)."
         fi
     else
-        log "CHYBA: CZ Server neodpověděl do 5 vteřin, nepodařilo se zjistit název."
+        log "ERROR: CZ server did not respond within 5 seconds; could not determine the name."
     fi
     
     cd ~ && rm -rf /tmp/lubuntu-rip || true
@@ -391,19 +391,19 @@ lxqt_setup_appearance() {
     # A) Extrakce vlastního balíčku ikon (Papirus-Custom)
     local ICON_ARCHIVE="$CONTENTS_DIR/lxqt/icons/Papirus-Custom.tar.gz"
     if [ -f "$ICON_ARCHIVE" ]; then
-        log "Nasazuji vlastní ikony Papirus-Custom (obsahuje fixy pro Blueman a CopyQ)..."
+        log "Deploying custom Papirus-Custom icons (includes fixes for Blueman and CopyQ)..."
         mkdir -p /usr/share/icons
         tar -xzf "$ICON_ARCHIVE" -C /usr/share/icons/ || true
         gtk-update-icon-cache -f -q /usr/share/icons/Papirus-Custom || true
     else
-        log "VAROVANI: Balicek Papirus-Custom.tar.gz nebyl nalezen!"
+        log "WARNING: Papirus-Custom.tar.gz package was not found!"
     fi
 
     # B) Úprava motivu Lubuntu Arc (Nasazení tvého vlastního lxqt-panel.qss)
     local QSS_SRC="$CONTENTS_DIR/lxqt/config/lxqt-panel.qss"
     local THEME_DIR="$USER_HOME/.local/share/lxqt/themes/Lubuntu Arc"
     if [ -f "$QSS_SRC" ] && [ -d "$THEME_DIR" ]; then
-        log "Aplikuji QSS fix pro bile ikony na panelu..."
+        log "Applying the QSS fix for white panel icons..."
         cp "$QSS_SRC" "$THEME_DIR/" || true
         chown "$REAL_USER:$REAL_USER" "$THEME_DIR/lxqt-panel.qss" || true
     fi
@@ -417,7 +417,7 @@ lxqt_setup_appearance() {
     mkdir -p "$LXQT_CONF_DIR"
     
     if [ -f "$APP_CONF_SRC" ]; then
-        log "Kopiruji lxqt-config-appearance.conf (GTK lock)..."
+        log "Copying lxqt-config-appearance.conf (GTK lock)..."
         cp "$APP_CONF_SRC" "$LXQT_CONF_DIR/" || true
     fi
     
@@ -524,7 +524,7 @@ lxqt_setup_appearance() {
 
 
 lxqt_setup_shortcuts_and_menus() {
-    log "4/8: Přidávám klávesové zkratky a vlastní kontextová menu..."
+    log "4/8: Adding keyboard shortcuts and custom context menus..."
     
     local SHORTCUTS_SRC="$CONTENTS_DIR/lxqt/config/shortcuts.conf"
     local SHORTCUTS_CONF="$USER_HOME/.config/lxqt/globalkeyshortcuts.conf"
@@ -578,17 +578,17 @@ lxqt_setup_shortcuts_and_menus() {
 
 lxqt_packages_install() {
         
-    log "5/8 Instaluji balíčky a externí aplikace (Albert & PeaZip čistě pro amd64)..."
+    log "5/8 Installing packages and external applications (Albert & PeaZip for amd64 only)..."
 
     # Kontrola architektury
     local SYS_ARCH=$(dpkg --print-architecture)
     if [ "$SYS_ARCH" != "amd64" ]; then
-        log "UPOZORNĚNÍ: Architektura $SYS_ARCH. Tento skript instaluje externí aplikace pouze pro amd64. Přeskakuji."
+        log "WARNING: Architecture %s. This script installs external applications only for amd64. Skipping." "$SYS_ARCH"
         return 0
     fi
 
     # 1. Albert - Správná cesta pro Debian 13
-    log "Nasazuji oficiální repozitář Alberta pro Debian 13..."
+    log "Deploying the official Albert repository for Debian 13..."
     
     # Zkusíme stáhnout klíč. Pokud to selže (výpadek netu), repozitář se nepřidá a APT nezkolabuje.
     if curl -fsSL --connect-timeout 10 --retry 3 https://download.opensuse.org/repositories/home:manuelschneid3r/Debian_13/Release.key | gpg --dearmor | tee /etc/apt/trusted.gpg.d/home_manuelschneid3r.gpg > /dev/null; then
@@ -597,32 +597,32 @@ lxqt_packages_install() {
         
         # Zkusíme instalaci přes apt (pro automatické updaty v budoucnu)
         if ! apt-get install -y albert; then
-            log "CHYBA apt instalace. Přepínám na dynamické stažení .deb přímo z adresáře..."
+            log "ERROR: apt installation failed. Switching to dynamic .deb download directly from the repository..."
             # Scraper...
             local ALBERT_BASE="https://download.opensuse.org/repositories/home:/manuelschneid3r/Debian_13/amd64/"
             local ALBERT_FILE=$(curl -s "$ALBERT_BASE" | grep -oE 'albert_[^"]+_amd64\.deb' | head -n 1)
             
             if [ -n "$ALBERT_FILE" ]; then
-                log "Našel jsem balíček: $ALBERT_FILE. Stahuji..."
+                log "Found package: %s. Downloading..." "$ALBERT_FILE"
                 wget -qO "/tmp/$ALBERT_FILE" "${ALBERT_BASE}${ALBERT_FILE}"
                 dpkg -i "/tmp/$ALBERT_FILE" || apt-get install -f -y
                 rm -f "/tmp/$ALBERT_FILE"
             else
-                log "FATÁLNÍ CHYBA: Na té adrese se nepodařilo najít žádný albert...amd64.deb!"
+                log "FATAL ERROR: No albert...amd64.deb could be found at that address!"
             fi
         fi
     else
-        log "CHYBA: Nepodařilo se stáhnout GPG klíč pro Albert (asi výpadek sítě). Přeskakuji!"
+        log "ERROR: Failed to download the GPG key for Albert (probably a network outage). Skipping!"
     fi
 
    # 2. PeaZip - Dynamické stažení nejnovější Qt6 verze z GitHubu
-    log "Stahuji nejnovější PeaZip..."
+    log "Downloading the latest PeaZip..."
     
     # Přísný filtr: musí to obsahovat "browser_download_url", "LINUX.Qt6" a "amd64.deb"
     local PEAZIP_URL=$(curl -s https://api.github.com/repos/peazip/PeaZip/releases/latest | grep "browser_download_url" | grep "LINUX.Qt6" | grep "amd64.deb" | cut -d '"' -f 4 | head -n 1)
     
     if [ -n "$PEAZIP_URL" ]; then
-        log "Našel jsem odkaz: $PEAZIP_URL"
+        log "Found link: %s" "$PEAZIP_URL"
         wget -qO /tmp/peazip_latest.deb "$PEAZIP_URL"
         dpkg -i /tmp/peazip_latest.deb || apt-get install -f -y
         rm -f /tmp/peazip_latest.deb
@@ -632,20 +632,20 @@ lxqt_packages_install() {
         PEAZIP_DESKTOP="/usr/share/applications/peazip.desktop"
         
         if [ -f "$PEAZIP_DESKTOP" ]; then
-            log "Odstraňuji asociaci .exe z PeaZipu u zdroje..."
+            log "Removing the .exe association from PeaZip at the source..."
             sed -i 's/application\/x-ms-dos-executable;//g' "$PEAZIP_DESKTOP"
             sed -i 's/application\/x-msdownload;//g' "$PEAZIP_DESKTOP"
             sed -i 's/application\/exe;//g' "$PEAZIP_DESKTOP"
         fi
     else
-        log "CHYBA: Nepodařilo se získat odkaz na PeaZip z GitHubu."
+        log "ERROR: Failed to get the PeaZip link from GitHub."
     fi
 }
 
 
 lxqt_config_backup() {
-    log "ZÁLOHA A AUTOMATICKÁ OBNOVA (100% TAR Snapshot)"
-    log "8/8 Vytvářím 1:1 TAR snapshot .config pro případ, že by si uživatel smazal .config z domovského adresáře..."
+    log "BACKUP AND AUTOMATIC RESTORE (100% TAR Snapshot)"
+    log "8/8 Creating a 1:1 TAR snapshot of .config in case the user deletes .config from their home directory..."
     
     # 0. Nasazení kanárka (tajný soubor)
     touch "$USER_HOME/.config/lxqt/.dapeos_ok"
@@ -674,7 +674,7 @@ lxqt_config_backup() {
 
 
 lxqt_drive_automount() {
-    log "7/8: Konfiguruji automatické a trvalé připojení interních datových disků (FSTAB)..."
+    log "7/8: Configuring automatic and persistent mounting of internal data disks (FSTAB)..."
     
     # Pojistka pro základní media adresář uživatele
     mkdir -p "/media/$REAL_USER" 
@@ -701,7 +701,7 @@ lxqt_drive_automount() {
             # Definice cesty, která nesmí zmizet (fix pro cestující ikony)
             local MOUNT_DIR="/media/$REAL_USER/$LABEL"
 
-            log "-> Detekován interní datový disk: $LABEL (UUID: $UUID)"
+            log "-> Detected an internal data disk: %s (UUID: %s)" "$LABEL" "$UUID"
 
             # 1. Vytvoření absolutně trvalé složky
             mkdir -p "$MOUNT_DIR"
@@ -711,9 +711,9 @@ lxqt_drive_automount() {
             if ! grep -q "$UUID" /etc/fstab; then
                 # x-gvfs-show zajistí, že se disk hezky ukáže v bočním panelu PCManFM-Qt
                 echo "UUID=$UUID  $MOUNT_DIR  auto  nosuid,nodev,nofail,x-gvfs-show  0  0" >> /etc/fstab
-                log "   [OK] Zapsáno do FSTAB. Disk se připojí automaticky."
+                log "   [OK] Written to FSTAB. The disk will mount automatically."
             else
-                log "   [-] Tento disk už ve FSTAB je, přeskakuji zápis."
+                log "   [-] This disk is already in FSTAB, skipping write."
             fi
         fi
     done
@@ -721,7 +721,7 @@ lxqt_drive_automount() {
 
 
 configure_lxqt() {
-    log "=== ZAHAJUJI KOMPLEXNÍ KONFIGURACI LXQT ==="
+    log "=== STARTING COMPLEX LXQT CONFIGURATION ==="
     
     lxqt_prepare_base_configs
     lxqt_setup_system_integrations
@@ -737,6 +737,6 @@ configure_lxqt() {
 
     sudo apt remove -y pcmanfm-qt
     
-    log "=== KONFIGURACE LXQT BYLA ÚSPĚŠNĚ DOKONČENA ==="
+    log "=== LXQT CONFIGURATION COMPLETED SUCCESSFULLY ==="
 }
 

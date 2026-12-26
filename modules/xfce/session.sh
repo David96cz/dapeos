@@ -3,7 +3,7 @@
 # Session: skel snapshot a vlastnictví souborů.
 
 xfce_skel_snapshot() {
-    log "Aktualizuji /etc/skel podle hotového profilu..."
+    log "Updating /etc/skel from the completed profile..."
     local d
 
     # Flush xfconf to disk before copying
@@ -14,7 +14,7 @@ xfce_skel_snapshot() {
 
     for d in .config .local; do
         if [ ! -d "$USER_HOME/$d" ]; then
-            log "VAROVÁNÍ: $USER_HOME/$d neexistuje, přeskakuji."
+            log "WARNING: %s does not exist, skipping." "$USER_HOME/$d"
             continue
         fi
 
@@ -35,16 +35,16 @@ xfce_skel_snapshot() {
     chmod -R u+rwX,go+rX /etc/skel
 
     if [ ! -f /etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml ]; then
-        log "CHYBA: snapshot neobsahuje xfce4-panel.xml!"
+        log "ERROR: Snapshot does not contain xfce4-panel.xml!"
     else
-        log "Skeleton aktualizován (panel.xml ověřen)."
+        log "Skeleton updated (panel.xml verified)."
     fi
 }
 
 
 
 dapeos_session_setup() {
-    log "Doplňuji session nastavení (jas, tray appleti, network-online)..."
+    log "Adding session settings (brightness, tray applets, network-online)..."
 
     install -d -m 755 /usr/share/dapeos/panel-default
     install -m 644 "$CONTENTS_DIR/xfce/config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml" \

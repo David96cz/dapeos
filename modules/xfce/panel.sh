@@ -80,7 +80,7 @@ PY
 }
 
 xfce_panel_icons() {
-    log "Nasazuji panelové ikony (DapeOS)..."
+    log "Deploying panel icons (DapeOS)..."
 
     case "$(uname -m)" in
         x86_64)  SRC_SO="$CONTENTS_DIR/xfce/bin/panel-icons-amd64.so" ;;

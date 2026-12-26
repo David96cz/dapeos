@@ -21,16 +21,16 @@ albert_install_arm64_release() {
         DEBIAN_FRONTEND=noninteractive apt-get install -y curl ca-certificates xz-utils
     }
     tmp="$(mktemp -d)"
-    log "Stahuji Alberta (ARM64) z GitHub Releases…"
+    log "Downloading Albert (ARM64) from GitHub Releases…"
     if ! curl -fsSL "$url" -o "$tmp/albert.tar.xz"; then
         rm -rf "$tmp"
-        warn "Stažení Alberta selhalo: $url"
+        warn "Downloading Albert failed: %s" "$url"
         return 1
     fi
     if [ -n "$sha" ]; then
         if ! printf '%s  %s\n' "$sha" "$tmp/albert.tar.xz" | sha256sum -c - >/dev/null 2>&1; then
             rm -rf "$tmp"
-            warn "Kontrolní součet Alberta nesedí."
+            warn "Albert checksum does not match."
             return 1
         fi
     fi
@@ -54,7 +54,7 @@ albert_install_amd64_repo() {
     local key_url="https://download.opensuse.org/repositories/home:manuelschneid3r/Debian_13/Release.key"
     if ! curl -fsSL --connect-timeout 10 --retry 3 "$key_url" \
             | gpg --dearmor > /etc/apt/trusted.gpg.d/home_manuelschneid3r.gpg; then
-        warn "Nepodařilo se stáhnout GPG klíč Alberta."
+        warn "Failed to download the GPG key for Albert."
         return 1
     fi
 
@@ -80,17 +80,17 @@ albert_install_amd64_repo() {
 }
 
 albert_setup() {
-    log "Instaluji a konfiguruji Albert..."
+    log "Installing and configuring Albert..."
 
     if apt-cache policy albert 2>/dev/null | grep -q 'Candidate: [0-9]'; then
-        log "Používám balíček albert z repozitáře."
+        log "Using the albert package from the repository."
         DEBIAN_FRONTEND=noninteractive apt-get install -y albert \
             || log "VAROVÁNÍ: instalace balíčku albert selhala."
     elif [ "$(uname -m)" = "x86_64" ]; then
-        log "Přidávám openSUSE repo Alberta (amd64)..."
+        log "Adding the openSUSE Albert repository (amd64)..."
         albert_install_amd64_repo || warn "Albert (amd64) se nepodařilo nainstalovat."
     elif [ -x "$CONTENTS_DIR/xfce/albert/bin/albert" ]; then
-        log "Používám přiloženou ARM64 binárku."
+        log "Using the bundled ARM64 binary."
         albert_install_arm64_local
     else
         albert_install_arm64_release \
@@ -112,7 +112,7 @@ albert_setup() {
         sed -i "s|home\\\\david|home\\\\$REAL_USER|g" "$ALBERT_DEST"
         chown "$REAL_USER:$REAL_USER" "$ALBERT_DEST"
     else
-        log "UPOZORNĚNÍ: $ALBERT_SRC nenalezeno."
+        log "WARNING: %s not found." "$ALBERT_SRC"
     fi
 
     local ALBERT_DISKS="$USER_HOME/.local/share/albert_disks"
@@ -134,7 +134,7 @@ albert_setup() {
 
 
 update_manager_setup() {
-    log "Nasazuji správce aktualizací (dapeos-update)..."
+    log "Deploying the update manager (dapeos-update)..."
 
     local HELPER_SRC="$CONTENTS_DIR/xfce/scripts/dapeos-update-helper"
     local POLICY_SRC="$CONTENTS_DIR/xfce/config/polkit/cz.dapeos.update.policy"
@@ -149,7 +149,7 @@ update_manager_setup() {
         install -d -m 755 /usr/local/lib/dapeos
         install -m 755 -o root -g root "$HELPER_SRC" /usr/local/lib/dapeos/dapeos-update-helper
     else
-        log "UPOZORNĚNÍ: $HELPER_SRC nenalezeno."
+        log "WARNING: %s not found." "$HELPER_SRC"
     fi
 
     if [ -f "$POLICY_SRC" ]; then
@@ -165,12 +165,12 @@ update_manager_setup() {
         update-desktop-database /usr/share/applications 2>/dev/null || true
     fi
 
-    log "Správce aktualizací nainstalován."
+    log "Update manager installed."
 }
 
 
 welcome_setup() {
-    log "Nasazuji uvítací okno (dapeos-welcome)..."
+    log "Deploying the welcome window (dapeos-welcome)..."
 
     local LOGO_SRC="$CONTENTS_DIR/xfce/icons/dapeos-logo.svg"
     local DESKTOP_SRC="$CONTENTS_DIR/xfce/config/dapeos-welcome.desktop"

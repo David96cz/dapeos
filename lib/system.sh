@@ -20,7 +20,7 @@ networkmanager_takeover() {
     fi
     iface=$(wifi_iface || true)
 
-    log "Předávám správu Wi-Fi NetworkManageru..."
+    log "Handing Wi-Fi management over to NetworkManager..."
     if [ -f /etc/NetworkManager/NetworkManager.conf ]; then
         sed -i 's/^managed=false/managed=true/' /etc/NetworkManager/NetworkManager.conf
     fi
@@ -56,14 +56,14 @@ networkmanager_takeover() {
 }
 
 prepare_system() {
-    log "Vypínám otravný systémový PC speaker (pípání)..."
+    log "Disabling the annoying system PC speaker (beeping)..."
     echo -e "blacklist pcspkr\nblacklist snd_pcsp" > /etc/modprobe.d/nobeep.conf
 
     mkdir -p /usr/share/backgrounds
     cp "$CONTENTS_DIR/wallpaper.png" "/usr/share/backgrounds/wallpaper.png"
     chmod 644 "/usr/share/backgrounds/wallpaper.png"
 
-    log "Základní příprava systému..."
+    log "Preparing the base system..."
     
     apt-get update -qq || true
     apt-get install -y sudo curl wget dpkg-dev git dbus-x11 numlockx plymouth plymouth-themes network-manager ntfs-3g
@@ -86,14 +86,14 @@ prepare_system() {
 apt_retry() {
     local tries=5 n=1
     while true; do
-        log "apt-get $* (pokus $n/$tries)"
+        log "apt-get %s (attempt %s/%s)" "$*" "$n" "$tries"
         if apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 "$@"; then
             return 0
         fi
         if [ "$n" -ge "$tries" ]; then
             return 1
         fi
-        log "Selhání (pravděpodobně nekonzistentní zrcadlo), za $((n*10)) s zkusím znovu s čerstvými indexy..."
+        log "Failure (probably inconsistent mirror); retrying in %s s with fresh indexes..." "$((n*10))"
         sleep $((n*10))
         apt-get update -o Acquire::http::No-Cache=true || true
         n=$((n+1))
@@ -102,7 +102,7 @@ apt_retry() {
 
 
 install_packages() {
-    log "Načítám konfigurace a instaluji balíčky pro architekturu: $SYS_ARCH..."
+    log "Loading configurations and installing packages for architecture: %s..." "$SYS_ARCH"
     
     local ALL_PKGS=$(get_section "$INSTALL_CONFIG" "INSTALL")
     ALL_PKGS+=" $(get_section "$DESKTOP_CONFIG" "CORE_PACKAGES")"
@@ -111,94 +111,94 @@ install_packages() {
     read -r -a PKG_ARRAY <<< "$ALL_PKGS"
     
     if [ ${#PKG_ARRAY[@]} -gt 0 ]; then
-        log "Aktualizuji indexy repositářů..."
+        log "Updating repository indexes..."
         apt_retry update
 
-        log "Opravuji případné porouchané balíčky..."
+        log "Repairing possibly broken packages..."
         apt_retry install -f -y || true
 
-        log "Spouštím instalaci balíčků..."
+        log "Starting package installation..."
         if ! apt_retry install -y --no-install-recommends "${PKG_ARRAY[@]}"; then
-            log "CHYBA: Balíčky se nepodařilo nainstalovat ani po opakovaných pokusech."
+            log "ERROR: Failed to install packages even after repeated attempts."
             exit 1
         fi
-        log "Instalace balíčků byla úspěšně dokončena."
+        log "Package installation completed successfully."
     fi
 
-    log "Instaluji prohlížeč..."
+    log "Installing browser..."
     case $BROWSER_CHOICE in
         1) 
             if command -v google-chrome &> /dev/null; then
-                log "Google Chrome je již nainstalován, přeskakuji..."
+                log "Google Chrome is already installed, skipping..."
             elif [ "$SYS_ARCH" == "arm64" ]; then
-                log "Stahuji Google Chrome (ARM64)..."
+                log "Downloading Google Chrome (ARM64)..."
                 if wget --timeout=20 --tries=3 -q --show-progress -O /tmp/chrome.deb \
                         https://dl.google.com/linux/direct/google-chrome-stable_current_arm64.deb \
                         && apt-get install -y /tmp/chrome.deb; then
                     rm -f /tmp/chrome.deb
                 else
-                    log "Chrome ARM64 se nepodařilo nainstalovat, instaluji Chromium."
+                    log "Failed to install Chrome ARM64, installing Chromium."
                     apt-get install -y chromium chromium-l10n || true
                 fi
             else
-                log "Stahuji Google Chrome..."
+                log "Downloading Google Chrome..."
                 wget --timeout=15 --tries=3 -q --show-progress -O /tmp/chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get install -y /tmp/chrome.deb || log "CHYBA: Server Google neodpovídá, Chrome přeskočen." 
             fi
             ;;
         2) 
             if command -v chromium &> /dev/null; then
-                log "Chromium je již nainstalováno, přeskakuji..."
+                log "Chromium is already installed, skipping..."
             else
                 apt-get install -y chromium chromium-l10n || true 
             fi
             ;;
         3) 
             if command -v brave-browser &> /dev/null; then
-                log "Brave Browser je již nainstalován, přeskakuji..."
+                log "Brave Browser is already installed, skipping..."
             else
                 curl -fsS https://dl.brave.com/install.sh | sh || true 
             fi
             ;;
         4) 
             if command -v firefox &> /dev/null; then
-                log "Firefox je již nainstalován, přeskakuji..."
+                log "Firefox is already installed, skipping..."
             else
                 apt-get install -y firefox-esr firefox-esr-l10n-cs || true 
             fi
             ;;
     esac
 
-    log "Instaluji kancelářský balík..."
+    log "Installing office suite..."
     case $OFFICE_CHOICE in
         1) 
             if command -v libreoffice &> /dev/null; then
-                log "LibreOffice je již nainstalován, přeskakuji..."
+                log "LibreOffice is already installed, skipping..."
             else
                 apt-get install -y libreoffice libreoffice-l10n-cs || true 
             fi
             ;;
         2) 
             if command -v desktopeditors &> /dev/null; then
-                log "OnlyOffice je již nainstalován, přeskakuji..."
+                log "OnlyOffice is already installed, skipping..."
             elif [ "$SYS_ARCH" == "arm64" ]; then
-                log "Stahuji OnlyOffice (ARM64)..."
+                log "Downloading OnlyOffice (ARM64)..."
                 wget --timeout=15 --tries=3 -q --show-progress -O /tmp/onlyoffice.deb https://download.onlyoffice.com/install/desktop/editors/linux/onlyoffice-desktopeditors_arm64.deb && apt-get install -y /tmp/onlyoffice.deb || true
             else
-                log "Stahuji OnlyOffice (AMD64)..."
+                log "Downloading OnlyOffice (AMD64)..."
                 wget --timeout=15 --tries=3 -q --show-progress -O /tmp/onlyoffice.deb https://download.onlyoffice.com/install/desktop/editors/linux/onlyoffice-desktopeditors_amd64.deb && apt-get install -y /tmp/onlyoffice.deb || true
             fi
     esac
 
     # -- NOVÝ BLOK PRO NEJNOVĚJŠÍ WINE (WINEHQ) A WINETRICKS --
     if [ "$WINE_REQ" == "TRUE" ]; then
-        log "Zpracovávám požadavek na instalaci Wine..."
+        log "Processing Wine installation request..."
         if [ "$SYS_ARCH" == "arm64" ]; then
-            log "UPOZORNĚNÍ: Architektura ARM64 nepodporuje nativní spouštění x86 Windows aplikací bez emulátoru. Instalaci Wine přeskakuji z důvodu kompatibility."
+            log "WARNING: The ARM64 architecture does not support native x86 Windows applications without an emulator. Skipping Wine installation for compatibility."
         else
-            log "Povoluji 32bitovou architekturu (i386)..."
+            log "Enabling 32-bit architecture (i386)..."
             dpkg --add-architecture i386 || true
             
-            log "Přidávám oficiální WineHQ repozitář..."
+            log "Adding the official WineHQ repository..."
             mkdir -p /etc/apt/keyrings
             wget --timeout=10 -O /etc/apt/keyrings/winehq-archive.key https://dl.winehq.org/wine-builds/winehq.key || true
             source /etc/os-release
@@ -207,20 +207,20 @@ install_packages() {
             apt-get update -qq || true
             
             # PŘIDÁNO xvfb a cabextract (absolutní nutnost pro winetricks na pozadí)
-            log "Instaluji nejnovější verzi WineHQ Stable..."
+            log "Installing the latest WineHQ Stable..."
             apt-get install -y --install-recommends winehq-stable fonts-wine xvfb cabextract || true
             
-            log "Stahuji absolutně nejnovější Winetricks..."
+            log "Downloading the absolute latest Winetricks..."
             wget --timeout=15 -q --show-progress -O /usr/local/bin/winetricks https://raw.githubusercontent.com/Winetricks/winetricks/master/src/winetricks || true
             chmod +x /usr/local/bin/winetricks || true
 
-            log "Inicializuji Wine profil a instaluji Mono na falešném monitoru (čekejte)..."
+            log "Initializing Wine profile and installing Mono on a virtual display (please wait)..."
             # Používáme xvfb-run, aby si Wine myslel, že má grafické rozhraní, jinak Mono spadne!
             su - "$REAL_USER" -c "xvfb-run -a env WINEDLLOVERRIDES=mscoree,mshtml= wineboot -u" || true
             su - "$REAL_USER" -c "xvfb-run -a winetricks -q mono" || true
 
             # --- SYSTÉMOVÉ POJIŠTĚNÍ WINE ---
-            log "Aktivuji jádrovou podporu pro .exe a čistím cache..."
+            log "Enabling kernel support for .exe and clearing cache..."
             apt install -y binfmt-support wine-binfmt icoextract icoextract-thumbnailer || true
 
             # Zákaz vytváření zástupců a asociací souborů pro Wine
@@ -234,7 +234,7 @@ install_packages() {
             
             rm -rf "$USER_HOME/.cache/thumbnails/*" || true
 
-            log "Instaluji neprůstřelný Wine strážce (ochrana rozlišení a ikon)..."
+            log "Installing the bulletproof Wine guardian (resolution and icon protection)..."
 
             local WINE_WRAPPER="/usr/local/bin/wine"
             
@@ -283,7 +283,7 @@ install_packages() {
     fi
 
     if [ "$RUSTDESK_REQ" == "TRUE" ]; then
-        log "Instalace RustDesku z oficiálního .deb (nejnovější verze)..."
+        log "Installing RustDesk from the official .deb (latest version)..."
 
         case "$(uname -m)" in
             x86_64)  RD_ARCH="x86_64" ;;
@@ -292,7 +292,7 @@ install_packages() {
         esac
 
         if [ -z "$RD_ARCH" ]; then
-            warn "RustDesk .deb není pro architekturu $(uname -m) – přeskakuji."
+            warn "RustDesk .deb is not available for architecture %s – skipping." "$(uname -m)"
         else
             apt-get install -y curl ca-certificates >/dev/null 2>&1 || true
             flatpak uninstall -y com.rustdesk.RustDesk >/dev/null 2>&1 || true
@@ -304,18 +304,18 @@ install_packages() {
                 | head -n1)
 
             if [ -z "$rd_url" ]; then
-                warn "Nepodařilo se najít RustDesk .deb pro $RD_ARCH."
+                warn "Failed to find RustDesk .deb for %s." "$RD_ARCH"
             else
-                log "Stahuji: $rd_url"
+                log "Downloading: %s" "$rd_url"
                 if curl -fsSL "$rd_url" -o /tmp/rustdesk.deb; then
                     apt-get install -y /tmp/rustdesk.deb || {
                         dpkg -i /tmp/rustdesk.deb || apt-get install -f -y
                     }
                     rm -f /tmp/rustdesk.deb
                     systemctl disable rustdesk >/dev/null 2>&1 || true
-                    log "RustDesk nainstalován z .deb (autostart vypnut)."
+                    log "RustDesk installed from .deb (autostart disabled)."
                 else
-                    warn "Stažení RustDesk .deb selhalo."
+                    warn "Downloading RustDesk .deb failed."
                 fi
             fi
         fi
@@ -325,14 +325,14 @@ install_packages() {
 
 
 setup_auto_updates() {
-    log "Konfiguruji profesionální automatické aktualizace..."
+    log "Configuring professional automatic updates..."
 
     # 1. Likvidace notifikátorů
-    log "Odstraňuji zbytečné notifikátory..."
+    log "Removing unnecessary notifiers..."
     apt-get purge -y plasma-discover-notifier packagekit 2>/dev/null || true
 
     # 2. Vypnutí standardních timerů, aby neblokovaly zámek /var/lib/dpkg/lock-frontend
-    log "Deaktivuji výchozí apt timery..."
+    log "Disabling default apt timers..."
     printf 'APT::Periodic::Update-Package-Lists "0";\nAPT::Periodic::Unattended-Upgrade "0";\n' > /etc/apt/apt.conf.d/20auto-upgrades
     systemctl disable --now apt-daily.timer apt-daily-upgrade.timer 2>/dev/null || true
 
@@ -341,13 +341,13 @@ setup_auto_updates() {
     local DEST_SCRIPT="/etc/cron.daily/system-autoupdate"
 
     if [ -f "$SRC_SCRIPT" ]; then
-        log "Instaluji autoupdate skript do cron.daily..."
+        log "Installing the autoupdate script into cron.daily..."
         cp "$SRC_SCRIPT" "$DEST_SCRIPT"
         chmod +x "$DEST_SCRIPT"
         # Oprava vlastnictví na roota, aby cron neměl problém
         chown root:root "$DEST_SCRIPT"
     else
-        log "CHYBA: Zdrojový skript nebyl nalezen v $SRC_SCRIPT!"
+        log "ERROR: Source script not found in %s!" "$SRC_SCRIPT"
     fi
 }
 
@@ -359,7 +359,7 @@ setup_auto_updates() {
 
 
 setup_display_manager() {
-    log "Nastavuji Display Manager (LightDM) a Autologin..."
+    log "Setting up Display Manager (LightDM) and autologin..."
     
     # 1. Výchozí Display Manager natvrdo na LightDM
     echo "/usr/sbin/lightdm" > /etc/X11/default-display-manager 2>/dev/null || true
@@ -386,7 +386,7 @@ setup_display_manager() {
     rm -f /etc/lightdm/lightdm.conf.d/50-session.conf 2>/dev/null
     
     if [ "$DESKTOP_ENV" == "PLASMA" ]; then
-        log "Aplikuji motiv Breeze pro LightDM (KDE Plasma)..."
+        log "Applying Breeze theme for LightDM (KDE Plasma)..."
         echo "[greeter]" > "$GREETER_CONF"
         echo "theme-name = Breeze" >> "$GREETER_CONF"
         echo "icon-theme-name = breeze" >> "$GREETER_CONF"
@@ -394,11 +394,11 @@ setup_display_manager() {
         echo "background = /usr/share/backgrounds/wallpaper.png" >> "$GREETER_CONF"
         echo "indicators = ~host;~spacer;~clock;~spacer;~session;~power" >> "$GREETER_CONF"
 
-        log "Nastavuji jednotnou tapetu pro KDE Lockscreen..."
+        log "Setting a unified wallpaper for the KDE lock screen..."
         run_as_user "kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image \"file:///usr/share/backgrounds/wallpaper.png\" 2>/dev/null || kwriteconfig5 --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image \"file:///usr/share/backgrounds/wallpaper.png\" 2>/dev/null"
     else
         if [ -x /usr/bin/dapeos-greeter ]; then
-            log "Aplikuji DapeOS GTK greeter..."
+            log "Applying DapeOS GTK greeter..."
             mkdir -p /etc/lightdm
             tmp="$(mktemp)"
             awk -v val="dapeos-greeter-safe" '
@@ -411,7 +411,7 @@ setup_display_manager() {
             rm -f "$tmp"
             rm -f /etc/lightdm/lightdm.conf.d/60-slick-greeter.conf /etc/lightdm/lightdm.conf.d/60-slick.conf
         elif [ -f /usr/share/xgreeters/slick-greeter.desktop ] || command -v lightdm-slick-greeter >/dev/null 2>&1; then
-            log "Aplikuji Slick greeter..."
+            log "Applying Slick greeter..."
             mkdir -p /etc/lightdm/lightdm.conf.d
             cat > /etc/lightdm/lightdm.conf.d/60-slick-greeter.conf <<'SLICKSEAT'
 [Seat:*]
@@ -435,7 +435,7 @@ draw-user-backgrounds=false
 SLICKCONF
             rm -f /etc/lightdm/lightdm.conf.d/60-slick.conf
         else
-            log "Slick greeter není dostupný, používám GTK greeter."
+            log "Slick greeter is not available, using GTK greeter."
             echo "[greeter]" > "$GREETER_CONF"
             echo "background = /usr/share/backgrounds/wallpaper.png" >> "$GREETER_CONF"
         fi
@@ -449,7 +449,7 @@ SLICKCONF
 
     # 4. Nastavení Autologinu (Zápis i absolutní výmaz)
     if [ "$AUTOLOGIN_REQ" == "TRUE" ]; then
-        log "Nastavuji automatické přihlášení pro uživatele $REAL_USER..."
+        log "Setting up automatic login for user %s..." "$REAL_USER"
         
         # PAM Fix (Nezbytné pro Debian)
         groupadd -r autologin 2>/dev/null || true
@@ -463,14 +463,14 @@ SLICKCONF
         if [ "$DESKTOP_ENV" == "PLASMA" ]; then
             # Najde přesný název souboru (.desktop), který má Debian právě teď v sobě
             PLASMA_SESSION=$(basename $(ls /usr/share/wayland-sessions/plasma*.desktop /usr/share/xsessions/plasma*.desktop 2>/dev/null | head -n 1) .desktop)
-            log "Detekována Plasma session: $PLASMA_SESSION"
+            log "Detected Plasma session: %s" "$PLASMA_SESSION"
             
             echo "autologin-session=$PLASMA_SESSION" >> /etc/lightdm/lightdm.conf.d/autologin.conf
         else
             echo "autologin-session=lxqt" >> /etc/lightdm/lightdm.conf.d/autologin.conf
         fi
     else
-        log "Vypínám automatické přihlášení (vyžadováno heslo)..."
+        log "Disabling automatic login (password required)..."
         
         # 1. Vyhození uživatele z PAM skupiny pro automatické přihlášení
         gpasswd -d "$REAL_USER" autologin 2>/dev/null || true
@@ -483,7 +483,7 @@ SLICKCONF
 
 
 admin_security() {
-    log "Aplikuji bezpečnostní profil: $SEC_PROFILE..."
+    log "Applying security profile: %s..." "$SEC_PROFILE"
 
     # Až tady na konci máme jistotu, že všechny balíčky (včetně cups) jsou nainstalované
     for g in sudo audio video plugdev lpadmin netdev dialout cdrom; do
@@ -499,7 +499,7 @@ admin_security() {
 
     case "$SEC_PROFILE" in
         "FAMILY")
-            log "Nastavuji režim Rodinný PC (Bez hesel - Windows UAC style)..."
+            log "Setting Family PC mode (passwordless - Windows UAC style)..."
             
             # A) Terminál: Sudo nebude nikdy chtít heslo
             echo "$REAL_USER ALL=(ALL) NOPASSWD:ALL" > "/etc/sudoers.d/99_nopasswd_$REAL_USER"
@@ -512,34 +512,34 @@ admin_security() {
             passwd -d "$REAL_USER"
             groupadd -r nopasswdlogin 2>/dev/null || true
             gpasswd -a "$REAL_USER" nopasswdlogin >/dev/null 2>&1 || true
-            log "Systém je nyní plně odemčen. Instalace a sudo fungují bez dotazu na heslo."
+            log "The system is now fully unlocked. Installation and sudo work without a password."
             ;;
 
         "STANDARD")
-            log "Ponechávám standardní linuxové zabezpečení..."
+            log "Keeping standard Linux security..."
             # Není třeba nic nastavovat, Debian s tímto počítá v základu
-            log "Sudo i přihlášení vyžadují standardní heslo uživatele."
+            log "Both sudo and login require the standard user password."
             ;;
 
         "ADMIN")
-            log "Nastavuji přísný režim (Sudo vyžaduje ROOT heslo)..."
+            log "Setting strict mode (sudo requires ROOT password)..."
             
             # Absolutní bezpečnostní pojistka (kdyby náhodou)
             if grep -q '^root:[!\*]' /etc/shadow; then
-                log "CHYBA: Účet root je zamčen! Bezpečnostní pojistka vrací systém do STANDARD režimu."
+                log "ERROR: Root account is locked! Security fallback returns the system to STANDARD mode."
             else
                 # Sudo přesměrováno na heslo roota
                 echo 'Defaults rootpw' > /etc/sudoers.d/01-rootpw
                 chmod 0440 /etc/sudoers.d/01-rootpw
-                log "Sudo nyní bezpečně vyžaduje heslo ROOT."
+                log "Sudo now securely requires the ROOT password."
                 
                 # Umožnění vymazání hesla uživatele, pokud si to v menu zvolil
                 if [ "$REMOVE_PASS" == "TRUE" ]; then
-                    log "Odstraňuji heslo uživatele '$REAL_USER' pro snadné přihlášení..."
+                    log "Removing password for user '%s' for easy login..." "$REAL_USER"
                     passwd -d "$REAL_USER"
                     groupadd -r nopasswdlogin 2>/dev/null || true
                     gpasswd -a "$REAL_USER" nopasswdlogin >/dev/null 2>&1 || true
-                    log "Heslo uživatele odstraněno. Administraci kryje ROOT."
+                    log "User password removed. Administration is protected by ROOT."
                 fi
             fi
             ;;
@@ -548,20 +548,20 @@ admin_security() {
 
 
 hardware_detection() {
-    log "Provádím detekci hardwaru pro specifické parametry jádra..."
+    log "Detecting hardware for specific kernel parameters..."
     
     local GRUB_FILE="/etc/default/grub"
     local EXTRA_CMDLINE=""
 
     # 1. Detekce Bay Trail (Celeron/Pentium/Atom z této rodiny trpící na C-states zamrzání)
     if grep -iqE "(N28|N29|J19|N35|J29|Z37)[0-9][0-9]" /proc/cpuinfo 2>/dev/null; then
-        log "Detekován procesor rodiny Intel Bay Trail. Přidávám opravu C-states..."
+        log "Detected an Intel Bay Trail CPU. Adding the C-states fix..."
         EXTRA_CMDLINE+=" intel_idle.max_cstate=1"
     fi
 
     # 2. Detekce AMD Grafiky (přepnutí starých karet z radeon na amdgpu)
     if lspci -nn 2>/dev/null | grep -i vga | grep -iqE "amd|radeon"; then
-        log "Detekována AMD grafika. Vynucuji moderní amdgpu ovladač pro starší karty..."
+        log "Detected AMD graphics. Enforcing the modern amdgpu driver for older cards..."
         EXTRA_CMDLINE+=" radeon.cik_support=0 amdgpu.cik_support=1 radeon.si_support=0 amdgpu.si_support=1"
     fi
 
@@ -578,9 +578,9 @@ hardware_detection() {
         CURRENT_CMDLINE=$(echo "$CURRENT_CMDLINE" | xargs)
         sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=.*|GRUB_CMDLINE_LINUX_DEFAULT=\"$CURRENT_CMDLINE\"|" "$GRUB_FILE" || true
         
-        log "Nové parametry jádra: $CURRENT_CMDLINE"
+        log "New kernel parameters: %s" "$CURRENT_CMDLINE"
     else
-        log "Žádný specifický hardware (Bay Trail/AMD) nedetekován, parametry jádra zůstávají beze změny."
+        log "No specific hardware (Bay Trail/AMD) detected; kernel parameters remain unchanged."
     fi
 }
 

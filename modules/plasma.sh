@@ -3,7 +3,7 @@
 # KDE Plasma: původní větev (konzervováno).
 
 configure_plasma() {
-    log "Aplikuji specifické nastavení pro Plasmu..."
+    log "Applying Plasma-specific settings..."
     
     mkdir -p "$USER_HOME/.config"
 
@@ -43,13 +43,13 @@ configure_plasma() {
         fi
     fi
 
-    log "Odstraňuji Plasma Discover Notifier, aby neotravoval v liště..."
+    log "Removing Plasma Discover Notifier so it does not nag in the tray..."
     apt-get purge -y plasma-discover-notifier || true
 
     chown -R "$REAL_USER:$REAL_USER" "$USER_HOME/.config" || true
 
     # Nastavení vzhledu LightDM, aby ladil s KDE Plasma (Breeze)
-    log "Konfiguruji LightDM GTK Greeter pro vzhled Plasma Breeze..."
+    log "Configuring the LightDM GTK Greeter for the Plasma Breeze look..."
 
     sudo mkdir -p /etc/lightdm
     sudo bash -c 'echo "[greeter]" > /etc/lightdm/lightdm-gtk-greeter.conf'
@@ -61,14 +61,14 @@ configure_plasma() {
     # Uspořádání horní lišty: Jméno PC, mezera, hodiny, mezera, výběr relace, vypínací tlačítko
     sudo bash -c 'echo "indicators = ~host;~spacer;~clock;~spacer;~session;~power" >> /etc/lightdm/lightdm-gtk-greeter.conf'
 
-    log "Připravuji jednorázový skript pro nastavení výchozí tapety..."
+    log "Preparing a one-shot script for setting the default wallpaper..."
     
     local USER_BIN="/home/$REAL_USER/.local/bin"
     local AUTOSTART_DIR="/home/$REAL_USER/.config/autostart"
 
     sudo -u "$REAL_USER" mkdir -p "$USER_BIN" "$AUTOSTART_DIR"
 
-    log "Aplikuji čistý fix pro LightDM a Wayland (zachování nativních relací)..."
+    log "Applying a clean LightDM and Wayland fix (preserving native sessions)..."
 
     # 1. Vytvoření neviditelného štítu
     echo '#!/bin/bash' > /usr/local/bin/plasma-lightdm-fix.sh
@@ -147,7 +147,7 @@ configure_plasma() {
     local PLASMA_CONF="$DESKTOP_CONFIG"
     
     if [ -f "$PLASMA_CONF" ]; then
-        log "Čtu dodatečnou konfiguraci z $PLASMA_CONF..."
+        log "Reading additional configuration from %s..." "$PLASMA_CONF"
         
         local SET_BALOO_INDEXING=$(sed -n '/^\[CONFIG\]/,/^\[/p' "$PLASMA_CONF" | grep "^SET_BALOO_INDEXING=" | cut -d= -f2 | tr -d '\r')
         local BALOO_FOLDERS=$(sed -n '/^\[CONFIG\]/,/^\[/p' "$PLASMA_CONF" | grep "^BALOO_FOLDERS=" | cut -d= -f2 | tr -d '\r' | sed "s/\$REAL_USER/$REAL_USER/g")
@@ -155,7 +155,7 @@ configure_plasma() {
         local REVERSE_TOUCHPAD=$(sed -n '/^\[CONFIG\]/,/^\[/p' "$PLASMA_CONF" | grep "^REVERSE_TOUCHPAD=" | cut -d= -f2 | tr -d '\r')
 
         # 1. NASTAVENÍ TOUCHPADU (Čistý Bash parser - 100% spolehlivost)
-        log "Detekuji touchpady a generuji konfigurační skript..."
+        log "Detecting touchpads and generating a configuration script..."
         
         local TP_SCRIPT="$USER_HOME/setup_touchpad_tmp.sh"
         echo "#!/bin/bash" > "$TP_SCRIPT"
@@ -211,15 +211,15 @@ configure_plasma() {
             chown "$REAL_USER:$REAL_USER" "$TP_SCRIPT"
             chmod +x "$TP_SCRIPT"
             run_as_user "bash $TP_SCRIPT"
-            log "Nastavení touchpadu/trackpointu úspěšně zapsáno."
+            log "Touchpad/trackpoint settings successfully written."
         else
-            log "Žádný touchpad nebyl úspěšně zpracován."
+            log "No touchpad was successfully processed."
         fi
         rm -f "$TP_SCRIPT"
 
         # 2. NASTAVENÍ INDEXOVÁNÍ (Baloo)
         if [ "$SET_BALOO_INDEXING" == "true" ]; then
-            log "Konfiguruji a aktivuji indexování souborů (Baloo)..."
+            log "Configuring and activating file indexing (Baloo)..."
             run_as_user "kwriteconfig6 --file baloofilerc --group 'Basic' --key 'Indexing-Enabled' true 2>/dev/null || kwriteconfig5 --file baloofilerc --group 'Basic' --key 'Indexing-Enabled' true 2>/dev/null"
             run_as_user "kwriteconfig6 --file baloofilerc --group 'General' --key 'folders' \"$BALOO_FOLDERS\" 2>/dev/null || kwriteconfig5 --file baloofilerc --group 'General' --key 'folders' \"$BALOO_FOLDERS\" 2>/dev/null"
             run_as_user "kwriteconfig6 --file baloofilerc --group 'General' --key 'first run' false 2>/dev/null || kwriteconfig5 --file baloofilerc --group 'General' --key 'first run' false 2>/dev/null"
@@ -228,7 +228,7 @@ configure_plasma() {
 
         # 3. ZMĚNA IKONY START MENU (Zásah do systémových XML šablon)
         if [ -n "$START_MENU_ICON" ]; then
-            log "Zapisuji ikonu menu natvrdo do systémových XML šablon Plasmy..."
+            log "Writing the menu icon directly into Plasma's system XML templates..."
             for plasmoid in kickoff kicker dash; do
                 local XML_FILE="/usr/share/plasma/plasmoids/org.kde.plasma.$plasmoid/contents/config/main.xml"
                 if [ -f "$XML_FILE" ]; then
@@ -244,13 +244,13 @@ configure_plasma() {
 
         # Obnovení relace - Spustit s prázdnou relací
         if [ "$SET_EMPTY_SESSION" == "true" ]; then
-            log "Nastavuji spouštění systému s prázdnou relací..."
+            log "Setting up system boot with an empty session..."
             run_as_user "kwriteconfig6 --file ksmserverrc --group General --key loginMode emptySession 2>/dev/null || kwriteconfig5 --file ksmserverrc --group General --key loginMode emptySession 2>/dev/null"
         fi
 
         # Zobrazení ikon na ploše (Domov a Koš)
         if [ "$SHOW_SYSTEM_ICONS" == "true" ]; then
-            log "Vytvářím systémové ikony na ploše..."
+            log "Creating system desktop icons..."
             
             # Zjištění cesty k ploše (funguje pro CZ i EN lokalizaci)
             local DESKTOP_DIR=$(run_as_user "xdg-user-dir DESKTOP")
@@ -276,7 +276,7 @@ configure_plasma() {
                 chown "$REAL_USER:$REAL_USER" "$DESKTOP_DIR/Domov.desktop" "$DESKTOP_DIR/Kos.desktop"
                 chmod +x "$DESKTOP_DIR/Domov.desktop" "$DESKTOP_DIR/Kos.desktop"
             else
-                log "CHYBA: Nepodařilo se detekovat složku plochy, ikony nebudou vytvořeny."
+                log "ERROR: Failed to detect the desktop folder; icons will not be created."
             fi
         fi
 
@@ -284,11 +284,11 @@ configure_plasma() {
         local DISABLE_SPLASH=$(sed -n '/^\[CONFIG\]/,/^\[/p' "$PLASMA_CONF" | grep "^DISABLE_SPLASH_SCREEN=" | cut -d= -f2 | tr -d '\r')
         
         if [ "$DISABLE_SPLASH" == "true" ]; then
-            log "Vypínám Splash Screen (VAROVÁNÍ: Plocha bude doskakovat na černé obrazovce)..."
+            log "Disabling the Splash Screen (WARNING: the desktop will flicker on a black screen)..."
             run_as_user "kwriteconfig6 --file ksplashrc --group KSplash --key Engine None 2>/dev/null || kwriteconfig5 --file ksplashrc --group KSplash --key Engine None 2>/dev/null"
             run_as_user "kwriteconfig6 --file ksplashrc --group KSplash --key Theme None 2>/dev/null || kwriteconfig5 --file ksplashrc --group KSplash --key Theme None 2>/dev/null"
         else
-            log "Vytvářím a nasazuji VLASTNÍ Splash motiv s fixní tapetou..."
+            log "Creating and deploying a CUSTOM splash theme with a fixed wallpaper."
             
             local SPLASH_DIR="/home/$REAL_USER/.local/share/plasma/look-and-feel/custom.wallpaper.splash"
             sudo -u "$REAL_USER" mkdir -p "$SPLASH_DIR/contents/splash"
