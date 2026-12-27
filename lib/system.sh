@@ -101,6 +101,14 @@ apt_retry() {
 }
 
 
+install_dapeos_firmware() {
+    local src="$BASE_DIR/contents/firmware/brcm/BCM20702A1-0b05-17cb.hcd"
+    [ -f "$src" ] || return 0
+    install -d -m 755 /usr/lib/firmware/brcm
+    install -m 644 "$src" /usr/lib/firmware/brcm/BCM20702A1-0b05-17cb.hcd
+    log "Installed Broadcom BCM20702 Bluetooth firmware."
+}
+
 install_packages() {
     log "Loading configurations and installing packages for architecture: %s..." "$SYS_ARCH"
     
@@ -124,6 +132,8 @@ install_packages() {
         fi
         log "Package installation completed successfully."
     fi
+
+    install_dapeos_firmware
 
     log "Installing browser..."
     case $BROWSER_CHOICE in

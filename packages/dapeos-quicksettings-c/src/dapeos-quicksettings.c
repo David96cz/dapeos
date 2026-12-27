@@ -53,6 +53,7 @@ static GtkWidget *night_from_ampm;
 static GtkWidget *night_to_ampm;
 static GtkWidget *night_sched_switch;
 static gboolean night_sched_loading = FALSE;
+static gboolean night_scale_loading = FALSE;
 static gboolean night_12h = FALSE;
 static GtkWidget *wifi_password_page;
 static GtkWidget *wifi_password_label;
@@ -718,17 +719,32 @@ night_set_on (gboolean on)
     }
     gchar *dir = g_build_filename (g_get_user_cache_dir (), "dapeos", NULL);
     gchar *onfile = night_state_path ("nightlight_on");
+    gchar *tfile = night_state_path ("nightlight");
+    gint temp = 4000;
+    gchar *saved = NULL;
+    if (g_file_get_contents (tfile, &saved, NULL, NULL)) {
+        gint value = atoi (saved);
+        if (value >= 1000 && value <= 6500) temp = value;
+        g_free (saved);
+    }
     g_mkdir_with_parents (dir, 0700);
     if (on) {
         g_file_set_contents (onfile, "", 0, NULL);
-        apply_gamma (4000);
+        apply_gamma (temp);
     } else {
         g_unlink (onfile);
         apply_gamma (0);
     }
     night_on = on;
     gtk_label_set_text (GTK_LABEL (night_status_label), night_on ? _("On") : _("Off"));
-    gtk_label_set_text (GTK_LABEL (night_label), night_on ? "4000 K" : "");
+    if (night_on) {
+        gchar *txt = g_strdup_printf ("%d K", temp);
+        gtk_label_set_text (GTK_LABEL (night_label), txt);
+        g_free (txt);
+    } else {
+        gtk_label_set_text (GTK_LABEL (night_label), "");
+    }
+    g_free (tfile);
     g_free (onfile); g_free (dir);
 }
 
@@ -1212,6 +1228,9 @@ make_tile (const gchar *title, const gchar *sub, GtkWidget **sub_label,
     gtk_widget_set_hexpand (t, TRUE);
     GtkWidget *st = gtk_label_new (_("Off"));
     gtk_widget_set_halign (st, GTK_ALIGN_END);
+    gtk_label_set_width_chars (GTK_LABEL (st), 5);
+    gtk_label_set_max_width_chars (GTK_LABEL (st), 5);
+    gtk_widget_set_size_request (st, 44, -1);
     gtk_style_context_add_class (gtk_widget_get_style_context (st), "dim-label");
     gtk_box_pack_start (GTK_BOX (top), t, TRUE, TRUE, 0);
     gtk_box_pack_end (GTK_BOX (top), st, FALSE, FALSE, 0);
@@ -1527,7 +1546,7 @@ on_wifi_advanced (GtkButton *button, gpointer data)
         run_async ("nm-connection-editor");
     else
         run_async ("xfce4-settings-manager");
-    gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
+    gtk_widget_hide (window);
 }
 
 static void
@@ -2025,6 +2044,7 @@ static void
 night_scale_changed (GtkRange *range, gpointer data)
 {
     (void) data;
+    if (night_scale_loading) return;
     gint temp = (gint) gtk_range_get_value (range);
     gchar *dir = g_build_filename (g_get_user_cache_dir (), "dapeos", NULL);
     gchar *state = night_state_path ("nightlight");
@@ -2358,7 +2378,9 @@ on_night_open (GtkButton *button, gpointer data)
     gchar *path = night_state_path ("nightlight");
     gchar *text = NULL;
     if (g_file_get_contents (path, &text, NULL, NULL)) {
+        night_scale_loading = TRUE;
         gtk_range_set_value (GTK_RANGE (night_page_scale), atoi (text));
+        night_scale_loading = FALSE;
         g_free (text);
     }
     g_free (path);
@@ -3528,9 +3550,9 @@ static void build_ui (void)
     gtk_window_set_type_hint (GTK_WINDOW (window), GDK_WINDOW_TYPE_HINT_DOCK);
     gtk_window_set_keep_above (GTK_WINDOW (window), TRUE);
     gtk_window_set_resizable (GTK_WINDOW (window), FALSE);
-    gtk_window_set_default_size (GTK_WINDOW (window), 504, 300);
+    gtk_window_set_default_size (GTK_WINDOW (window), 600, 300);
     GdkGeometry hints = { 0 };
-    hints.min_width = 504; hints.max_width = 504;
+    hints.min_width = 600; hints.max_width = 600;
     hints.min_height = 300; hints.max_height = 300;
     gtk_window_set_geometry_hints (GTK_WINDOW (window), NULL, &hints,
                                    GDK_HINT_MIN_SIZE | GDK_HINT_MAX_SIZE);
@@ -3549,7 +3571,7 @@ static void build_ui (void)
     gtk_stack_set_transition_type (GTK_STACK (qstack), GTK_STACK_TRANSITION_TYPE_NONE);
     gtk_stack_set_hhomogeneous (GTK_STACK (qstack), FALSE);
     gtk_stack_set_vhomogeneous (GTK_STACK (qstack), FALSE);
-    gtk_widget_set_size_request (qstack, 504, 300);
+    gtk_widget_set_size_request (qstack, 600, 300);
     gtk_container_add (GTK_CONTAINER (window), qstack);
 
     main_page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
@@ -3704,7 +3726,7 @@ static void position_window (void)
     gdk_monitor_get_geometry (monitor, &geo);
     gint w = 0, h = 0;
     gtk_window_get_size (GTK_WINDOW (window), &w, &h);
-    if (w < 504) w = 504;
+    if (w < 600) w = 600;
     if (h < 300) h = 300;
     if (position_done && w == last_window_width && h == last_window_height) return;
     last_window_width = w;
@@ -3747,7 +3769,7 @@ activate (GtkApplication *app, gpointer data)
         gboolean show_now = !startup_preload;
         startup_preload = FALSE;
         if (show_now) {
-            gtk_window_resize (GTK_WINDOW (window), 504, 300);
+            gtk_window_resize (GTK_WINDOW (window), 600, 300);
             gtk_widget_show_all (window);
             update_brightness_ui ();
             gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
@@ -3772,7 +3794,7 @@ activate (GtkApplication *app, gpointer data)
         gtk_widget_hide (window);
     } else {
         gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
-        gtk_window_resize (GTK_WINDOW (window), 504, 300);
+        gtk_window_resize (GTK_WINDOW (window), 600, 300);
         gtk_widget_show_all (window);
         update_brightness_ui ();
         gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");

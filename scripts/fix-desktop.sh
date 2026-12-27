@@ -18,13 +18,20 @@ apt-mark unhold thunar thunar-data >/dev/null 2>&1 || true
 apt-get install -y "$TDEB" "$DDEB"
 apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
 
-apt-get install -y xcape
+apt-get install -y xcape rfkill firmware-brcm80211
 
 ( cd "$ROOT/packages/dapeos-status-plugin" && ./build.sh )
 apt-get install -y --reinstall "$ROOT/packages/dapeos-status-plugin/dapeos-status-plugin_1.0_${ARCH}.deb"
 
 ( cd "$ROOT/packages/dapeos-quicksettings-c" && ./build-deb.sh )
 apt-get install -y --reinstall "$ROOT/packages/dapeos-quicksettings-c/dapeos-quicksettings-c_1.0_${ARCH}.deb"
+if [ -f "$ROOT/contents/firmware/brcm/BCM20702A1-0b05-17cb.hcd" ]; then
+    install -d -m 755 /usr/lib/firmware/brcm
+    install -m 644 "$ROOT/contents/firmware/brcm/BCM20702A1-0b05-17cb.hcd" /usr/lib/firmware/brcm/
+    modprobe -r btusb 2>/dev/null || true
+    modprobe btusb 2>/dev/null || true
+    systemctl restart bluetooth 2>/dev/null || true
+fi
 ( cd "$ROOT/packages/dapeos-greeter-c" && ./build.sh )
 apt-get install -y --reinstall "$ROOT/packages/dapeos-greeter-c/dapeos-greeter-c_1.0_${ARCH}.deb"
 
@@ -51,6 +58,12 @@ if [ -f "$ROOT/contents/xfce/scripts/dapeos-show-desktop" ]; then
 fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-superkey" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-superkey" /usr/local/bin/dapeos-superkey
+fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-appimage" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-appimage" /usr/local/bin/dapeos-appimage
+fi
+if [ -f "$ROOT/contents/xfce/config/dapeos-appimage.desktop" ]; then
+    install -m 644 "$ROOT/contents/xfce/config/dapeos-appimage.desktop" /usr/share/applications/dapeos-appimage.desktop
 fi
 if [ -f "$ROOT/contents/locale/cs/LC_MESSAGES/dapeos.mo" ]; then
     install -d -m 755 /usr/share/locale/cs/LC_MESSAGES
@@ -81,6 +94,11 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         sh -c 'for p in $(xfconf-query -c xfce4-keyboard-shortcuts -l 2>/dev/null | grep -E "/(Super_L|Super_R)$"); do xfconf-query -c xfce4-keyboard-shortcuts -p "$p" -r >/dev/null 2>&1 || true; done; xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>d" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/Menu" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>F1" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Alt>F1" -n -t string -s xfce4-popup-whiskermenu >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Alt>F1" -s xfce4-popup-whiskermenu >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -n -t string -s dapeos-show-desktop >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -s dapeos-show-desktop >/dev/null 2>&1 || true'
+    runuser -u "$SUDO_USER" -- env HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program >/dev/null 2>&1 || true; xdg-mime default dapeos-appimage.desktop application/x-pie-executable application/x-appimage >/dev/null 2>&1 || true
     # Keep WhiskerMenu on colored app icons, not symbolic monochrome ones.
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \
@@ -103,6 +121,14 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         setsid /usr/local/bin/dapeos-panel-watch >/dev/null 2>&1 < /dev/null &
     install -d -m 755 "$USER_HOME/.config/autostart"
+    cat > "$USER_HOME/.config/autostart/lxpolkit.desktop" <<'POLKIT'
+[Desktop Entry]
+Type=Application
+Name=LXPolKit
+Exec=lxpolkit
+Terminal=false
+NoDisplay=true
+POLKIT
     cat > "$USER_HOME/.config/autostart/dapeos-superkey.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
@@ -113,6 +139,12 @@ NoDisplay=true
 X-GNOME-Autostart-enabled=true
 DESK
     chown -R "$SUDO_USER:$SUDO_USER" "$USER_HOME/.config/autostart"
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        sh -c 'pgrep -x lxpolkit >/dev/null 2>&1 || setsid lxpolkit >/dev/null 2>&1 < /dev/null &'
     pkill -u "$SUDO_USER" -x xcape 2>/dev/null || true
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \

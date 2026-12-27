@@ -18,6 +18,9 @@ export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
 if command -v xcape >/dev/null 2>&1 && ! pgrep -x xcape >/dev/null 2>&1; then
     setsid /usr/local/bin/dapeos-superkey 9>&- >/dev/null 2>&1 < /dev/null &
 fi
+if ! pgrep -x lxpolkit >/dev/null 2>&1; then
+    setsid lxpolkit 9>&- >/dev/null 2>&1 < /dev/null &
+fi
 
 restart_panel() {
     # Keep the panel's children on the live session environment even if the

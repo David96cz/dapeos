@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install AppImage
+Name[cs]=Nainstalovat AppImage
+Exec=/usr/local/bin/dapeos-appimage %f
+MimeType=application/x-pie-executable;application/x-appimage;
+Terminal=false
+NoDisplay=true
+Icon=application-x-executable
+Categories=Utility;

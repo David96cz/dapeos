@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Install an AppImage into the DapeOS application menu."""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+try:
+    from dapeos_i18n import _
+except Exception:
+    _ = lambda s: s
+
+def notify(summary, body=""):
+    try:
+        subprocess.run(["notify-send", "-a", "DapeOS", summary, body],
+                       check=False, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+
+def read_desktop(path):
+    values = {}
+    try:
+        text = path.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return values
+    for line in text.splitlines():
+        match = re.match(r"^([A-Za-z][A-Za-z0-9_-]*(?:\[[^]]+\])?)=(.*)$", line)
+        if match:
+            values[match.group(1)] = match.group(2).strip()
+    return values
+
+def find_desktop(root):
+    candidates = []
+    for path in root.rglob("*.desktop"):
+        values = read_desktop(path)
+        if values.get("Type") == "Application" and values.get("Name"):
+            candidates.append((path, values))
+    if not candidates:
+        return None, {}
+    candidates.sort(key=lambda item: (0 if "Exec" in item[1] else 1, len(str(item[0]))))
+    return candidates[0]
+
+def find_icon(root, icon):
+    if not icon:
+        return ""
+    candidate = Path(icon)
+    if candidate.is_absolute() and candidate.exists():
+        return str(candidate)
+    if candidate.exists():
+        return str(root / candidate)
+    names = [icon, Path(icon).stem]
+    search_roots = [root / "usr/share/icons", root / "usr/share/pixmaps"]
+    for base in search_roots:
+        if not base.is_dir():
+            continue
+        for name in names:
+            for suffix in (".png", ".svg", ".svgz", ".xpm"):
+                for found in base.rglob(name + suffix):
+                    return str(found)
+    return ""
+
+def main():
+    if len(sys.argv) < 2:
+        return 1
+    source = Path(sys.argv[1]).expanduser().resolve()
+    if not source.is_file():
+        notify(_("AppImage not found"), str(source))
+        return 1
+
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "-", source.stem).strip("-") or "appimage"
+    home = Path.home()
+    dest = home / ".local/share/dapeos/apps" / slug
+    apps = home / ".local/share/applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    notify(_("Installing AppImage"), source.name)
+
+    with tempfile.TemporaryDirectory(prefix="dapeos-appimage-") as tmp:
+        tmp_path = Path(tmp)
+        image = tmp_path / "app.AppImage"
+        shutil.copy2(source, image)
+        image.chmod(image.stat().st_mode | 0o111)
+        run = subprocess.run([str(image), "--appimage-extract"], cwd=tmp,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        root = tmp_path / "squashfs-root"
+        if run.returncode != 0 or not root.is_dir():
+            notify(_("AppImage could not be extracted"), source.name)
+            return 1
+
+        desktop_path, meta = find_desktop(root)
+        if desktop_path is None:
+            notify(_("AppImage has no application metadata"), source.name)
+            return 1
+
+        name = meta.get("Name[cs]" if os.environ.get("LANG", "").startswith("cs") else "Name", "")
+        name = name or meta.get("Name") or source.stem
+        icon = find_icon(root, meta.get("Icon", ""))
+        comment = meta.get("Comment[cs]" if os.environ.get("LANG", "").startswith("cs") else "Comment", "")
+        comment = comment or meta.get("Comment", "") or _("AppImage application")
+        categories = meta.get("Categories", "Utility;")
+
+        if dest.exists():
+            shutil.rmtree(dest)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(root, dest, symlinks=True)
+        if icon:
+            try:
+                icon = str(dest / Path(icon).relative_to(root))
+            except ValueError:
+                pass
+        launcher = dest / "AppRun"
+        launcher.chmod(launcher.stat().st_mode | 0o111)
+
+        desktop = apps / f"dapeos-appimage-{slug}.desktop"
+        desktop.write_text(
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            f"Name={name}\n"
+            f"Comment={comment}\n"
+            f"Exec=\"{launcher}\" %U\n"
+            f"Icon={icon or 'application-x-executable'}\n"
+            f"Categories={categories}\n"
+            "Terminal=false\n"
+            "StartupNotify=true\n"
+            "X-DapeOS-AppImage=true\n",
+            encoding="utf-8",
+        )
+        desktop.chmod(0o755)
+
+    subprocess.run(["update-desktop-database", str(apps)], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    notify(_("AppImage installed"), name)
+    try:
+        subprocess.Popen([str(dest / "AppRun")], cwd=str(dest),
+                         start_new_session=True, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+    except OSError:
+        pass
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
