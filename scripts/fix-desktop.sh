@@ -23,6 +23,8 @@ apt-get install -y --reinstall "$ROOT/packages/dapeos-status-plugin/dapeos-statu
 
 ( cd "$ROOT/packages/dapeos-quicksettings-c" && ./build-deb.sh )
 apt-get install -y --reinstall "$ROOT/packages/dapeos-quicksettings-c/dapeos-quicksettings-c_1.0_${ARCH}.deb"
+( cd "$ROOT/packages/dapeos-greeter-c" && ./build.sh )
+apt-get install -y --reinstall "$ROOT/packages/dapeos-greeter-c/dapeos-greeter-c_1.0_${ARCH}.deb"
 
 # Install and refresh the corrected icon theme if present in this tree.
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-theme-sync" ]; then
@@ -41,6 +43,9 @@ if [ -f "$ROOT/contents/xfce/scripts/dapeos-panel-restart" ]; then
 fi
 if [ -f "$ROOT/contents/xfce/scripts/cad-menu" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/cad-menu" /usr/local/bin/cad-menu
+fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-show-desktop" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-show-desktop" /usr/local/bin/dapeos-show-desktop
 fi
 if [ -f "$ROOT/contents/locale/cs/LC_MESSAGES/dapeos.mo" ]; then
     install -d -m 755 /usr/share/locale/cs/LC_MESSAGES
@@ -70,7 +75,7 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        sh -c 'xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>d" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -n -t string -s "wmctrl -k toggle" >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -s "wmctrl -k toggle" >/dev/null 2>&1 || true'
+        sh -c 'xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>d" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -n -t string -s dapeos-show-desktop >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -s dapeos-show-desktop >/dev/null 2>&1 || true'
     # Keep WhiskerMenu on colored app icons, not symbolic monochrome ones.
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \

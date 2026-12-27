@@ -503,7 +503,7 @@ build_ui (App *app)
     gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), _("Password"));
     gtk_entry_set_visibility (GTK_ENTRY (app->password), FALSE);
     gtk_entry_set_input_purpose (GTK_ENTRY (app->password), GTK_INPUT_PURPOSE_PASSWORD);
-    g_signal_connect (app->password, "activate", G_CALLBACK (on_response), app);
+    g_signal_connect (app->password, "activate", G_CALLBACK (on_enter), app);
     gtk_box_pack_start (GTK_BOX (app->card), app->password, FALSE, FALSE, 0);
 
     app->login_button = gtk_button_new_with_label (_("Log In"));
@@ -603,8 +603,8 @@ build_ui (App *app)
         gtk_widget_set_visible (app->username, FALSE);
     } else {
         gtk_widget_set_visible (app->username, FALSE);
-        gtk_widget_grab_focus (app->password);
     }
+    gtk_widget_grab_focus (app->password);
 }
 
 int

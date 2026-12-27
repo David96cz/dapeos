@@ -3631,7 +3631,6 @@ static void build_ui (void)
     gtk_box_pack_start (GTK_BOX (outer), volrow, FALSE, FALSE, 0);
 
     bri_row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
-    gtk_widget_set_no_show_all (bri_row, TRUE);
     GtkWidget *bri_icon = gtk_label_new ("☀");
     gtk_widget_set_name (bri_icon, "brightness-icon");
     gtk_widget_set_size_request (bri_icon, 32, -1);

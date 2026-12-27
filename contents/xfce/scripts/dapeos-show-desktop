@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Toggle Xfwm4's Show Desktop action."""
+from Xlib import X, XK, display
+from Xlib.ext import xtest
+
+def main():
+    d = display.Display()
+    keysyms = [XK.string_to_keysym(name) for name in ("Control_L", "Alt_L", "d")]
+    codes = [d.keysym_to_keycode(ks) for ks in keysyms]
+    for code in codes:
+        xtest.fake_input(d, X.KeyPress, code)
+        d.sync()
+    for code in reversed(codes):
+        xtest.fake_input(d, X.KeyRelease, code)
+        d.sync()
+
+if __name__ == "__main__":
+    main()
