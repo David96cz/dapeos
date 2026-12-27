@@ -19,10 +19,10 @@ apt-get install -y "$TDEB" "$DDEB"
 apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
 
 ( cd "$ROOT/packages/dapeos-status-plugin" && ./build.sh )
-apt-get install -y "$ROOT/packages/dapeos-status-plugin/dapeos-status-plugin_1.0_${ARCH}.deb"
+apt-get install -y --reinstall "$ROOT/packages/dapeos-status-plugin/dapeos-status-plugin_1.0_${ARCH}.deb"
 
 ( cd "$ROOT/packages/dapeos-quicksettings-c" && ./build-deb.sh )
-apt-get install -y "$ROOT/packages/dapeos-quicksettings-c/dapeos-quicksettings-c_1.0_${ARCH}.deb"
+apt-get install -y --reinstall "$ROOT/packages/dapeos-quicksettings-c/dapeos-quicksettings-c_1.0_${ARCH}.deb"
 
 # Install and refresh the corrected icon theme if present in this tree.
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-theme-sync" ]; then
