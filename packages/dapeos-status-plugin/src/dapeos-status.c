@@ -261,23 +261,27 @@ build_svg (DapeosStatus *st)
 
     if (st->net_type == 1) {
         g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%s)\" fill=\"%s\">", x, scale_str, color);
+        /* Ethernet glyph is 1 icon unit higher than the battery baseline. */
+        g_string_append (s, "<g transform=\"translate(0,1)\">");
         g_string_append (s, "<rect x=\"4\" y=\"8\" width=\"14\" height=\"8\" rx=\"2\"/>");
         g_string_append (s, "<rect x=\"6\" y=\"4\" width=\"2\" height=\"5\" rx=\"1\"/>");
         g_string_append (s, "<rect x=\"10\" y=\"4\" width=\"2\" height=\"5\" rx=\"1\"/>");
         g_string_append (s, "<rect x=\"14\" y=\"4\" width=\"2\" height=\"5\" rx=\"1\"/>");
-        g_string_append (s, "</g>");
+        g_string_append (s, "</g></g>");
     } else {
         gdouble op = (st->net_type == 2 || !st->wifi_enabled) ? 1.0 : 0.35;
         g_ascii_formatd (op_str, sizeof (op_str), "%.2f", op);
         g_string_append_printf (s,
             "<g transform=\"translate(%d,0) scale(%s)\" opacity=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.7\" stroke-linecap=\"round\">",
             x, scale_str, op_str, color);
+        /* The WiFi dot makes the glyph 1 icon unit lower than the battery baseline. */
+        g_string_append (s, "<g transform=\"translate(0,-1)\">");
         g_string_append_printf (s, "<circle cx=\"11\" cy=\"16.5\" r=\"1.3\" fill=\"%s\" stroke=\"none\"/>", color);
         g_string_append (s, "<path d=\"M6.8 13.4a6.3 6.3 0 0 1 8.4 0\"/>");
         g_string_append (s, "<path d=\"M3.8 10.2a10.6 10.6 0 0 1 14.4 0\"/>");
         if (!st->wifi_enabled)
             g_string_append (s, "<path d=\"M3 4l16 16\" stroke=\"#f44336\" stroke-width=\"2\"/>");
-        g_string_append (s, "</g>");
+        g_string_append (s, "</g></g>");
     }
 
     x = PADL + W + GAP;
