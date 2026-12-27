@@ -202,11 +202,7 @@ bt_connected_name (void)
 
 static gboolean bt_is_on (void)
 {
-    gchar *out = run_cmd ("/usr/sbin/rfkill list bluetooth 2>/dev/null");
-    if (strstr (out, "Soft blocked: yes")) { g_free (out); return FALSE; }
-    if (strstr (out, "Soft blocked: no")) { g_free (out); return TRUE; }
-    g_free (out);
-    out = run_cmd ("timeout 1 bluetoothctl show 2>/dev/null");
+    gchar *out = run_cmd ("bluetoothctl show 2>/dev/null");
     gboolean on = strstr (out, "Powered: yes") != NULL;
     g_free (out);
     return on;
