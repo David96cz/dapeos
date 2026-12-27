@@ -1,0 +1,96 @@
+#!/bin/sh
+# Install a binary tar archive as a portable folder or a Start-menu app.
+set -u
+
+T() { gettext -d dapeos "$1" 2>/dev/null || printf '%s' "$1"; }
+NOTIFY() { command -v notify-send >/dev/null 2>&1 && notify-send -a DapeOS "$1" "${2:-}" >/dev/null 2>&1 || true; }
+
+FILE="${1:-}"
+MODE="${2:-ask}"
+[ -f "$FILE" ] || exit 1
+
+case "$FILE" in
+    *.tar.gz|*.tgz|*.tar.xz|*.txz|*.tar.bz2|*.tbz2|*.tar) ;;
+    *) command -v file-roller >/dev/null 2>&1 && exec file-roller "$FILE"; exit 1 ;;
+esac
+
+BASE="$(basename "$FILE")"
+NAME="$BASE"
+for suffix in .tar.gz .tgz .tar.xz .txz .tar.bz2 .tbz2 .tar; do
+    case "$NAME" in *"$suffix") NAME="${NAME%"$suffix"}"; break ;; esac
+done
+SLUG="$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/^-//; s/-$//')"
+[ -n "$SLUG" ] || SLUG="archive"
+PORTABLE="$HOME/.local/share/dapeos/portable/$SLUG"
+APPS="$HOME/.local/share/dapeos/apps/$SLUG"
+
+if [ "$MODE" = "ask" ]; then
+    CHOICE="$(yad --title="$(T 'Install archive')" \
+        --text="$(printf '%s\n\n%s' "$(T 'Choose how to install this archive:')" "$BASE")" \
+        --button="$(T 'Extract as portable folder'):0" \
+        --button="$(T 'Install to Start menu'):1" \
+        --button="$(T 'Cancel'):2" \
+        --center --width=460 --height=180 2>/dev/null)"
+    RC=$?
+    case "$RC" in
+        0) MODE="portable" ;;
+        1) MODE="install" ;;
+        *) exit 0 ;;
+    esac
+fi
+
+TMP="$(mktemp -d 2>/dev/null)" || exit 1
+trap 'rm -rf "$TMP"' EXIT
+if ! tar -xf "$FILE" -C "$TMP" 2>/dev/null; then
+    NOTIFY "$(T 'Could not extract the archive')" "$BASE"
+    exit 1
+fi
+
+# Strip a single top-level folder so the app is not duplicated.
+SRC="$TMP"
+set -- "$TMP"/*
+if [ "$#" -eq 1 ] && [ -d "$1" ]; then SRC="$1"; fi
+
+if [ "$MODE" = "portable" ]; then
+    rm -rf "$PORTABLE"
+    mkdir -p "$PORTABLE"
+    cp -a "$SRC"/. "$PORTABLE"/
+    NOTIFY "$(T 'Portable archive extracted')" "$PORTABLE"
+    command -v xdg-open >/dev/null 2>&1 && xdg-open "$PORTABLE" >/dev/null 2>&1 &
+    exit 0
+fi
+
+EXE=""
+if [ -x "$SRC/AppRun" ]; then
+    EXE="AppRun"
+else
+    EXE="$(find "$SRC" -maxdepth 4 -type f -perm -u+x ! -name '*.so' ! -name '*.so.*' ! -name '*.sh' 2>/dev/null | head -n1)"
+    EXE="${EXE#"$SRC"/}"
+fi
+if [ -z "$EXE" ] || [ ! -x "$SRC/$EXE" ]; then
+    NOTIFY "$(T 'No executable found in the archive')" "$BASE"
+    exit 1
+fi
+
+rm -rf "$APPS"
+mkdir -p "$APPS" "$HOME/.local/share/applications"
+cp -a "$SRC"/. "$APPS"/
+chmod +x "$APPS/$EXE"
+
+ICON="$(find "$APPS" -maxdepth 5 -type f \( -name '*.png' -o -name '*.svg' \) 2>/dev/null | head -n1)"
+APPNAME="$(basename "$NAME" | tr '.' ' ')"
+DESKTOP="$HOME/.local/share/applications/dapeos-tar-$SLUG.desktop"
+cat > "$DESKTOP" <<DESK
+[Desktop Entry]
+Type=Application
+Name=$APPNAME
+Exec="$APPS/$EXE" %U
+Icon=${ICON:-application-x-executable}
+Categories=Utility;
+Terminal=false
+StartupNotify=true
+X-DapeOS-Tar=true
+DESK
+chmod 755 "$DESKTOP"
+command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
+NOTIFY "$(T 'Application installed to Start menu')" "$APPNAME"

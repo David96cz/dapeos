@@ -18,7 +18,12 @@ apt-mark unhold thunar thunar-data >/dev/null 2>&1 || true
 apt-get install -y "$TDEB" "$DDEB"
 apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
 
-apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64 x11-xkb-utils
+apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64
+if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+    pkill -u "$SUDO_USER" -x lxpolkit 2>/dev/null || true
+    lxhome="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
+    rm -f "$lxhome/.config/autostart/lxpolkit.desktop"
+fi
 
 ( cd "$ROOT/packages/dapeos-status-plugin" && ./build.sh )
 apt-get install -y --reinstall "$ROOT/packages/dapeos-status-plugin/dapeos-status-plugin_1.0_${ARCH}.deb"
@@ -62,6 +67,12 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-appimage" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-appimage" /usr/local/bin/dapeos-appimage
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-tar" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-tar" /usr/local/bin/dapeos-tar
+fi
+if [ -f "$ROOT/contents/xfce/config/dapeos-tar.desktop" ]; then
+    install -m 644 "$ROOT/contents/xfce/config/dapeos-tar.desktop" /usr/share/applications/dapeos-tar.desktop
+fi
 if [ -f "$ROOT/contents/xfce/config/dapeos-appimage.desktop" ]; then
     install -m 644 "$ROOT/contents/xfce/config/dapeos-appimage.desktop" /usr/share/applications/dapeos-appimage.desktop
 fi
@@ -98,7 +109,7 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program >/dev/null 2>&1 || true; xdg-mime default dapeos-appimage.desktop application/x-pie-executable application/x-appimage >/dev/null 2>&1 || true
+        xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program >/dev/null 2>&1 || true; xdg-mime default dapeos-appimage.desktop application/x-pie-executable application/x-appimage >/dev/null 2>&1 || true; xdg-mime default dapeos-tar.desktop application/x-compressed-tar application/gzip >/dev/null 2>&1 || true
     # Keep WhiskerMenu on colored app icons, not symbolic monochrome ones.
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \
@@ -120,6 +131,11 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         setsid /usr/local/bin/dapeos-panel-watch >/dev/null 2>&1 < /dev/null &
+    for d in "$USER_HOME/Stažené" "$USER_HOME/Downloads"; do
+        for f in "$d"/*.AppImage; do
+            [ -f "$f" ] && chmod +x "$f" || true
+        done
+    done
     install -d -m 755 "$USER_HOME/.config/autostart"
     rm -f "$USER_HOME/.config/autostart/lxpolkit.desktop"
     cat > "$USER_HOME/.config/autostart/dapeos-superkey.desktop" <<'DESK'
@@ -137,19 +153,7 @@ DESK
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        sh -c 'pgrep -f "/usr/libexec/polkit-mate-authentication-agent-1" >/dev/null 2>&1 || setsid /usr/libexec/polkit-mate-authentication-agent-1 >/dev/null 2>&1 < /dev/null &'
-    runuser -u "$SUDO_USER" -- env \
-        HOME="$USER_HOME" DISPLAY="$DISPLAY" \
-        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
-        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
-        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        xfconf-query -c keyboard-layout -p /Default/XkbLayout -s cz >/dev/null 2>&1 || true
-    runuser -u "$SUDO_USER" -- env HOME="$USER_HOME" DISPLAY="$DISPLAY" \
-        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
-        setsid setxkbmap cz >/dev/null 2>&1 < /dev/null || true
-    install -d -m 755 "$USER_HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
-    install -m 644 "$ROOT/contents/xfce/config/xfce4/xfconf/xfce-perchannel-xml/keyboard-layout.xml" \
-        "$USER_HOME/.config/xfce4/xfconf/xfce-perchannel-xml/keyboard-layout.xml"
+        sh -c 'pgrep -f "[p]olkit-mate-authentication-agent-1" >/dev/null 2>&1 || setsid /usr/libexec/polkit-mate-authentication-agent-1 >/dev/null 2>&1 < /dev/null &'
     if [ -f "$ROOT/contents/xfce/config/app-names.conf" ]; then
         install -m 644 "$ROOT/contents/xfce/config/app-names.conf" /usr/share/dapeos/app-names.conf
         runuser -u "$SUDO_USER" -- env HOME="$USER_HOME" DISPLAY="$DISPLAY" \

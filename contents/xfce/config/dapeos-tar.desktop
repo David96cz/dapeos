@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install archive
+Name[cs]=Nainstalovat archiv
+Exec=/usr/local/bin/dapeos-tar %f
+MimeType=application/x-compressed-tar;application/gzip;
+Terminal=false
+Icon=package-x-generic
+Categories=Utility;

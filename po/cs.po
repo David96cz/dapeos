@@ -818,3 +818,27 @@ msgstr "Změnit heslo"
 
 msgid "Task manager"
 msgstr "Správce úloh"
+
+msgid "Install archive"
+msgstr "Nainstalovat archiv"
+
+msgid "Choose how to install this archive:"
+msgstr "Jak má se archiv nainstalovat?"
+
+msgid "Extract as portable folder"
+msgstr "Extrahovat jako portable složku"
+
+msgid "Install to Start menu"
+msgstr "Nainstalovat do Startu"
+
+msgid "Could not extract the archive"
+msgstr "Archiv se nepodařilo rozbalit"
+
+msgid "Portable archive extracted"
+msgstr "Portable archiv rozbalen"
+
+msgid "No executable found in the archive"
+msgstr "V archivu nebyl nalezen spustitelný soubor"
+
+msgid "Application installed to Start menu"
+msgstr "Aplikace nainstalována do Startu"

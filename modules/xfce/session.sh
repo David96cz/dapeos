@@ -101,6 +101,9 @@ dapeos_session_setup() {
     if [ -f "$CONTENTS_DIR/xfce/config/dapeos-appimage.desktop" ]; then
         install -m 644 "$CONTENTS_DIR/xfce/config/dapeos-appimage.desktop" /usr/share/applications/dapeos-appimage.desktop
     fi
+    if [ -f "$CONTENTS_DIR/xfce/config/dapeos-tar.desktop" ]; then
+        install -m 644 "$CONTENTS_DIR/xfce/config/dapeos-tar.desktop" /usr/share/applications/dapeos-tar.desktop
+    fi
     if [ -f "$CONTENTS_DIR/xfce/config/dapeos-network.desktop" ]; then
         install -m 644 "$CONTENTS_DIR/xfce/config/dapeos-network.desktop" /usr/share/applications/dapeos-network.desktop
     fi
