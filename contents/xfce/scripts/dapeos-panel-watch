@@ -13,6 +13,11 @@ export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-XFCE}"
 export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-x11}"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
 export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
+# Super-tap helper must run in every session; the AUTORUN entry alone is not
+# enough for upgraded systems.
+if command -v xcape >/dev/null 2>&1 && ! pgrep -x xcape >/dev/null 2>&1; then
+    setsid /usr/local/bin/dapeos-superkey 9>&- >/dev/null 2>&1 < /dev/null &
+fi
 
 restart_panel() {
     # Keep the panel's children on the live session environment even if the
@@ -68,6 +73,7 @@ watch_channel() {
                     ;;
                 *dark-mode*)
                     sleep 0.4
+                    dapeos-theme-sync
                     restart_panel
                     ;;
             esac
