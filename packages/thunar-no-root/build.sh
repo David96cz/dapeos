@@ -59,7 +59,7 @@ dch --newversion "$NEWVER" --distribution trixie \
 
 dpkg-buildpackage -b -uc -us -j"$(nproc)"
 
-for pkg in thunar thunar-data; do
+for pkg in thunar thunar-data libthunarx-3-0 libthunarx-3-dev gir1.2-thunarx-3.0; do
     DEB="$(find "$WORK" -maxdepth 1 -name "${pkg}_${NEWVER}_${ARCH}.deb" | head -n1)"
     [ -n "$DEB" ] || DEB="$(find "$WORK" -maxdepth 1 -name "${pkg}_*_${ARCH}.deb" | head -n1)"
     [ -n "$DEB" ] || DEB="$(find "$WORK" -maxdepth 1 -name "${pkg}_*_all.deb" | head -n1)"

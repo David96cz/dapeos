@@ -9,6 +9,34 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 
 cd "$ROOT/packages/thunar-no-root"
 ./build.sh
+
+# If the system already has the custom thunar-data, Debian's stock
+# libthunarx-3-dev cannot be installed (it requires stock thunar-data).
+# Install the matching libthunarx packages produced by the Thunar build so
+# xfdesktop's build-dependencies resolve against the custom Thunar stack.
+if dpkg-query -W -f='${Version}' thunar-data 2>/dev/null | grep -q '+dapeos'; then
+    ARCH="$(dpkg --print-architecture)"
+    LIBDEBS=()
+    for pkg in libthunarx-3-0 gir1.2-thunarx-3.0 libthunarx-3-dev; do
+        deb="$(find "$ROOT/packages/thunar-no-root" -maxdepth 1 \
+            -name "${pkg}_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
+        if [ -z "$deb" ]; then
+            deb="$(find "$ROOT/packages/thunar-no-root" -maxdepth 1 \
+                -name "${pkg}_*_all.deb" -print 2>/dev/null | sort -V | tail -n1)"
+        fi
+        if [ -z "$deb" ]; then
+            echo "Chybí ${pkg} z Thunar buildu; xfdesktop nelze bez konfliktu sestavit." >&2
+            exit 1
+        fi
+        LIBDEBS+=("$deb")
+    done
+    if [ "$EUID" -eq 0 ]; then
+        apt-get install -y "${LIBDEBS[@]}"
+    else
+        sudo apt-get install -y "${LIBDEBS[@]}"
+    fi
+fi
+
 cd "$ROOT/packages/xfdesktop-menu"
 ./build.sh
 cd "$ROOT/packages/dapeos-greeter-c"
