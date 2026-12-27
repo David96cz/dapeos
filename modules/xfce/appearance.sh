@@ -148,15 +148,8 @@ xfce_keyboard_shortcuts() {
 
         log "Shortcut: %s -> %s" "$xfce_shortcut" "$command"
         last_cmd="$command"
-        local section="commands/custom"
-        if [ "$command" = "show_desktop_key" ]; then
-            # show_desktop_key is an xfwm4 action, not an executable.
-            section="xfwm4/custom"
-            printf 'xfconf-query -c xfce4-keyboard-shortcuts -p %q -r 2>/dev/null || true\n' \
-                "/commands/custom/$xfce_shortcut" >> "$tmp"
-        fi
         printf 'xfconf-query -c xfce4-keyboard-shortcuts -p %q -n -t string -s %q\n' \
-            "/$section/$xfce_shortcut" "$command" >> "$tmp"
+            "/commands/custom/$xfce_shortcut" "$command" >> "$tmp"
     done < "$conf_file"
 
     mkdir -p "$USER_HOME/.config/xfce4/xfconf/xfce-perchannel-xml"

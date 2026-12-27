@@ -5,6 +5,26 @@ latest_prebuilt() {
     find "$dir" -maxdepth 1 -name "$pattern" -print 2>/dev/null | sort -V | tail -n1
 }
 
+# A prebuilt C component is only used when it was built from the same source
+# and translations as the tree being installed.
+dapeos_source_hash() {
+    local src="$1" podir="$2"
+    {
+        cat "$src"
+        for po in "$podir"/*.po; do
+            if [ -f "$po" ]; then cat "$po"; fi
+        done
+    } | LC_ALL=C sha256sum | awk '{print $1}'
+}
+
+prebuilt_matches_source() {
+    local deb="$1" src="$2" podir="$3" expected actual
+    [ -f "$deb" ] || return 1
+    expected="$(dapeos_source_hash "$src" "$podir")"
+    actual="$(dpkg-deb -f "$deb" X-DapeOS-Source-SHA256 2>/dev/null || true)"
+    [ -n "$actual" ] && [ "$actual" = "$expected" ]
+}
+
 # shellcheck shell=bash
 # Aplikace: nasazení skriptů, .desktop soubory, akce, autostart.
 
@@ -14,11 +34,7 @@ dapeos_greeter_c_setup() {
     [ -d "$srcdir" ] || return 0
     arch="$(dpkg --print-architecture)"
     deb="$srcdir/dapeos-greeter-c_1.0_${arch}.deb"
-    if [ ! -f "$deb" ]; then
-        if [ "$arch" = "amd64" ]; then
-            log "WARNING: No prebuilt amd64 greeter available; not compiling."
-            return 0
-        fi
+    if ! prebuilt_matches_source "$deb" "$srcdir/src/dapeos-greeter.c" "$srcdir/po"; then
         log "Compiling the DapeOS greeter..."
         ( cd "$srcdir" && ./build.sh ) || { log "VAROVÁNÍ: greeter build selhal."; return 0; }
     else
@@ -61,11 +77,7 @@ dapeos_quicksettings_c_setup() {
     local arch deb
     arch="$(dpkg --print-architecture)"
     deb="$pkg/dapeos-quicksettings-c_1.0_${arch}.deb"
-    if [ ! -f "$deb" ]; then
-        if [ "$arch" = "amd64" ]; then
-            log "WARNING: No prebuilt amd64 quicksettings available; not compiling."
-            return 0
-        fi
+    if ! prebuilt_matches_source "$deb" "$pkg/src/dapeos-quicksettings.c" "$pkg/po"; then
         command -v gcc >/dev/null 2>&1 || { log "VAROVÁNÍ: gcc není k dispozici, C quicksettings se nepřeloží."; return 0; }
         pkg-config --exists gtk+-3.0 || { log "VAROVÁNÍ: chybí GTK3 development balíčky."; return 0; }
         ( cd "$pkg" && ./build-deb.sh ) || { log "VAROVÁNÍ: C quicksettings build selhal."; return 0; }
@@ -463,15 +475,11 @@ dapeos_status_plugin_setup() {
     local arch deb srcdir
     arch="$(dpkg --print-architecture)"
     srcdir="$BASE_DIR/packages/dapeos-status-plugin"
-    deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
-    if [ -z "$deb" ] && [ -d "$srcdir" ]; then
-        if [ "$arch" = "amd64" ]; then
-            log "WARNING: No prebuilt amd64 status plugin available; not compiling."
-        else
-            log "Compiling the DapeOS status plugin for %s..." "$arch"
-            ( cd "$srcdir" && ./build.sh ) || true
-            deb="$(find "$srcdir" -maxdepth 1 -name "dapeos-status-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
-        fi
+    deb="$(latest_prebuilt "$srcdir" "dapeos-status-plugin_*_${arch}.deb")"
+    if [ ! -d "$srcdir" ] || ! prebuilt_matches_source "$deb" "$srcdir/src/dapeos-status.c" "$srcdir/po"; then
+        log "Compiling the DapeOS status plugin for %s..." "$arch"
+        ( cd "$srcdir" && ./build.sh ) || true
+        deb="$(latest_prebuilt "$srcdir" "dapeos-status-plugin_*_${arch}.deb")"
     else
         [ -n "$deb" ] && log "Používám hotový DapeOS status plugin pro $arch."
     fi

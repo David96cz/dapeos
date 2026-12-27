@@ -30,6 +30,13 @@ restart_panel() {
     pkill -9 -f '[d]apeos-quicksettings' 2>/dev/null || true
     local reopen=0
     pgrep -f 'xfce4-panel.* --settings' >/dev/null 2>&1 && reopen=1
+# WhiskerMenu sometimes comes back with symbolic/monochrome icons.
+if ! xfconf-query -c xfce4-panel -l 2>/dev/null | grep -q '/symbolic-icons$'; then
+    xfconf-query -c xfce4-panel -p /plugins/plugin-1/symbolic-icons -n -t bool -s false >/dev/null 2>&1 || true
+fi
+for _prop in $(xfconf-query -c xfce4-panel -l 2>/dev/null | grep '/symbolic-icons$'); do
+    xfconf-query -c xfce4-panel -p "$_prop" -s false >/dev/null 2>&1 || true
+done
     pkill -x xfce4-panel 2>/dev/null
     pkill -x xfce4-panel.dis 2>/dev/null
     pkill -x xfce4-clipman 2>/dev/null

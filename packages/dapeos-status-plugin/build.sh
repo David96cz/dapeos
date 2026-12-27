@@ -16,6 +16,14 @@ apt-get install -y build-essential pkg-config \
     libxfce4util-dev librsvg2-dev libxfconf-0-dev
 
 command -v msgfmt >/dev/null 2>&1 || { echo "msgfmt (gettext) is required" >&2; exit 1; }
+SRC_HASH="$(
+  {
+    cat "$HERE/src/dapeos-status.c"
+    for po in "$HERE"/po/*.po; do
+      if [ -f "$po" ]; then cat "$po"; fi
+    done
+  } | LC_ALL=C sha256sum | awk '{print $1}'
+)"
 
 gcc -O2 -fPIC -shared \
     $(pkg-config --cflags gtk+-3.0 libxfce4panel-2.0 libxfce4util-1.0 librsvg-2.0) \
@@ -45,6 +53,7 @@ Maintainer: DapeOS <dapeos@localhost>
 Depends: libgtk-3-0t64 | libgtk-3-0, libglib2.0-0t64 | libglib2.0-0, libxfce4panel-2.0-4, librsvg2-2
 Description: DapeOS event-driven panel status
  Network, battery and volume status for the XFCE panel.
+X-DapeOS-Source-SHA256: $SRC_HASH
 CTRL
 
 dpkg-deb --build "$PKG" "$OUT/dapeos-status-plugin_1.0_${ARCH}.deb"

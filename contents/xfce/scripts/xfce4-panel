@@ -3,10 +3,28 @@ lib=/usr/local/lib/dapeos/panel-icons.so
 [ -f "$lib" ] || lib=/usr/local/lib/debiconf/panel-icons.so
 [ -f "$lib" ] && export LD_PRELOAD="$lib${LD_PRELOAD:+:$LD_PRELOAD}"
 
+# Never start WhiskerMenu in symbolic/monochrome icon mode.
+if ! xfconf-query -c xfce4-panel -l 2>/dev/null | grep -q '/symbolic-icons$'; then
+    xfconf-query -c xfce4-panel -p /plugins/plugin-1/symbolic-icons -n -t bool -s false >/dev/null 2>&1 || true
+fi
+for _prop in $(xfconf-query -c xfce4-panel -l 2>/dev/null | grep '/symbolic-icons$'); do
+    xfconf-query -c xfce4-panel -p "$_prop" -s false >/dev/null 2>&1 || true
+done
+
 dark=false
+found=false
 for prop in $(xfconf-query -c xfce4-panel -l 2>/dev/null | grep '/dark-mode$'); do
+    found=true
     [ "$(xfconf-query -c xfce4-panel -p "$prop" 2>/dev/null)" = "true" ] && dark=true
 done
+# If xfconfd/DBus is not reachable during a panel restart, fall back to the
+# persisted panel XML instead of starting a light panel with dark icons.
+if [ "$found" = "false" ]; then
+    panel_xml="$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml"
+    if [ -f "$panel_xml" ] && grep -q 'name="dark-mode" type="bool" value="true"' "$panel_xml"; then
+        dark=true
+    fi
+fi
 
 if [ "$dark" = "true" ]; then
     export GTK_THEME=Adwaita:dark

@@ -28,6 +28,11 @@ apt-get install -y --reinstall "$ROOT/packages/dapeos-quicksettings-c/dapeos-qui
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-theme-sync" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-theme-sync" /usr/local/bin/dapeos-theme-sync
 fi
+if [ -x /usr/bin/xfce4-panel.distrib ] && [ -f "$ROOT/contents/xfce/scripts/xfce4-panel" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/xfce4-panel" /usr/bin/xfce4-panel
+    install -d -m 755 /usr/local/bin
+    install -m 755 "$ROOT/contents/xfce/scripts/xfce4-panel" /usr/local/bin/xfce4-panel
+fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-panel-watch" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-panel-watch" /usr/local/bin/dapeos-panel-watch
 fi
@@ -65,7 +70,14 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        sh -c 'xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>d" -n -t string -s show_desktop_key >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>d" -s show_desktop_key >/dev/null 2>&1 || true'
+        sh -c 'xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>d" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -n -t string -s "wmctrl -k toggle" >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -s "wmctrl -k toggle" >/dev/null 2>&1 || true'
+    # Keep WhiskerMenu on colored app icons, not symbolic monochrome ones.
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        sh -c 'for p in $(xfconf-query -c xfce4-panel -l 2>/dev/null | grep "/symbolic-icons$"); do xfconf-query -c xfce4-panel -p "$p" -s false >/dev/null 2>&1 || true; done; xfconf-query -c xfce4-panel -p /plugins/plugin-1/symbolic-icons -n -t bool -s false >/dev/null 2>&1 || true'
     # Restart the watcher so the new quick-settings binary gets preloaded now.
     pkill -u "$SUDO_USER" -f '[d]apeos-panel-watch' 2>/dev/null || true
     pkill -u "$SUDO_USER" -f '[d]apeos-quicksettings' 2>/dev/null || true

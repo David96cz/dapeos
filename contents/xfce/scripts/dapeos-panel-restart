@@ -11,6 +11,13 @@ export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-x11}"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
 export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
 pgrep -f 'xfce4-panel.* --settings' >/dev/null 2>&1 && reopen=1
+# WhiskerMenu sometimes comes back with symbolic/monochrome icons.
+if ! xfconf-query -c xfce4-panel -l 2>/dev/null | grep -q '/symbolic-icons$'; then
+    xfconf-query -c xfce4-panel -p /plugins/plugin-1/symbolic-icons -n -t bool -s false >/dev/null 2>&1 || true
+fi
+for _prop in $(xfconf-query -c xfce4-panel -l 2>/dev/null | grep '/symbolic-icons$'); do
+    xfconf-query -c xfce4-panel -p "$_prop" -s false >/dev/null 2>&1 || true
+done
 
 for _p in $(pgrep -f 'xfce4-panel' 2>/dev/null); do
     _cmd=$(tr '\0' ' ' </proc/$_p/cmdline 2>/dev/null || true)

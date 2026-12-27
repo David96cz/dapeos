@@ -977,6 +977,28 @@ has_battery (void)
     return found;
 }
 
+static gboolean
+is_laptop_chassis (void)
+{
+    gchar *text = NULL;
+    if (!g_file_get_contents ("/sys/class/dmi/id/chassis_type", &text, NULL, NULL))
+        return FALSE;
+    gint type = atoi (text);
+    g_free (text);
+    switch (type) {
+        case 8:  /* portable */
+        case 9:  /* laptop */
+        case 10: /* notebook */
+        case 11: /* handheld */
+        case 14: /* subnotebook */
+        case 31: /* convertible */
+        case 32: /* detachable */
+            return TRUE;
+        default:
+            return FALSE;
+    }
+}
+
 static gchar *
 internal_output (void)
 {
@@ -1047,7 +1069,7 @@ update_brightness_ui (void)
 {
     gint cur = 0, max = 0;
     if (!bri_row) return;
-    if (!has_battery () && !internal_panel_available ()) {
+    if (!has_battery () && !internal_panel_available () && !is_laptop_chassis ()) {
         gtk_widget_hide (bri_row);
         return;
     }
