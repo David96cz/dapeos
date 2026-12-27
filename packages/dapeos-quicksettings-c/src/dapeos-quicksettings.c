@@ -202,7 +202,7 @@ bt_connected_name (void)
 
 static gboolean bt_is_on (void)
 {
-    gchar *out = run_cmd ("rfkill list bluetooth 2>/dev/null");
+    gchar *out = run_cmd ("/usr/sbin/rfkill list bluetooth 2>/dev/null");
     if (strstr (out, "Soft blocked: yes")) { g_free (out); return FALSE; }
     if (strstr (out, "Soft blocked: no")) { g_free (out); return TRUE; }
     g_free (out);
@@ -646,7 +646,7 @@ bt_set_power (gboolean on)
         bt_power_updating = FALSE;
     }
     if (on)
-        run_async ("rfkill unblock bluetooth; bluetoothctl power on; bluetoothctl bondable on; bluetoothctl pairable on");
+        run_async ("/usr/sbin/rfkill unblock bluetooth; bluetoothctl power on; bluetoothctl bondable on; bluetoothctl pairable on");
     else
         run_async ("bluetoothctl power off");
     if (bt_page) {
@@ -1228,9 +1228,9 @@ make_tile (const gchar *title, const gchar *sub, GtkWidget **sub_label,
     gtk_widget_set_hexpand (t, TRUE);
     GtkWidget *st = gtk_label_new (_("Off"));
     gtk_widget_set_halign (st, GTK_ALIGN_END);
-    gtk_label_set_width_chars (GTK_LABEL (st), 5);
-    gtk_label_set_max_width_chars (GTK_LABEL (st), 5);
-    gtk_widget_set_size_request (st, 44, -1);
+    gtk_label_set_width_chars (GTK_LABEL (st), 4);
+    gtk_label_set_max_width_chars (GTK_LABEL (st), 4);
+    gtk_widget_set_size_request (st, 36, -1);
     gtk_style_context_add_class (gtk_widget_get_style_context (st), "dim-label");
     gtk_box_pack_start (GTK_BOX (top), t, TRUE, TRUE, 0);
     gtk_box_pack_end (GTK_BOX (top), st, FALSE, FALSE, 0);
@@ -3298,6 +3298,7 @@ bt_refresh (GtkWidget *page)
         return;
     }
     bt_off_shown = FALSE;
+    run_async ("bluetoothctl pairable on; bluetoothctl bondable on");
     if (bt_auto_switch) gtk_widget_set_visible (bt_auto_switch, FALSE);
     if (bt_auto_label) gtk_widget_set_visible (bt_auto_label, FALSE);
     gtk_list_box_unselect_all (GTK_LIST_BOX (bt_list));
@@ -3550,9 +3551,9 @@ static void build_ui (void)
     gtk_window_set_type_hint (GTK_WINDOW (window), GDK_WINDOW_TYPE_HINT_DOCK);
     gtk_window_set_keep_above (GTK_WINDOW (window), TRUE);
     gtk_window_set_resizable (GTK_WINDOW (window), FALSE);
-    gtk_window_set_default_size (GTK_WINDOW (window), 600, 300);
+    gtk_window_set_default_size (GTK_WINDOW (window), 640, 300);
     GdkGeometry hints = { 0 };
-    hints.min_width = 600; hints.max_width = 600;
+    hints.min_width = 640; hints.max_width = 640;
     hints.min_height = 300; hints.max_height = 300;
     gtk_window_set_geometry_hints (GTK_WINDOW (window), NULL, &hints,
                                    GDK_HINT_MIN_SIZE | GDK_HINT_MAX_SIZE);
@@ -3571,7 +3572,7 @@ static void build_ui (void)
     gtk_stack_set_transition_type (GTK_STACK (qstack), GTK_STACK_TRANSITION_TYPE_NONE);
     gtk_stack_set_hhomogeneous (GTK_STACK (qstack), FALSE);
     gtk_stack_set_vhomogeneous (GTK_STACK (qstack), FALSE);
-    gtk_widget_set_size_request (qstack, 600, 300);
+    gtk_widget_set_size_request (qstack, 640, 300);
     gtk_container_add (GTK_CONTAINER (window), qstack);
 
     main_page = gtk_box_new (GTK_ORIENTATION_VERTICAL, 12);
@@ -3726,7 +3727,7 @@ static void position_window (void)
     gdk_monitor_get_geometry (monitor, &geo);
     gint w = 0, h = 0;
     gtk_window_get_size (GTK_WINDOW (window), &w, &h);
-    if (w < 600) w = 600;
+    if (w < 640) w = 640;
     if (h < 300) h = 300;
     if (position_done && w == last_window_width && h == last_window_height) return;
     last_window_width = w;
@@ -3769,7 +3770,7 @@ activate (GtkApplication *app, gpointer data)
         gboolean show_now = !startup_preload;
         startup_preload = FALSE;
         if (show_now) {
-            gtk_window_resize (GTK_WINDOW (window), 600, 300);
+            gtk_window_resize (GTK_WINDOW (window), 640, 300);
             gtk_widget_show_all (window);
             update_brightness_ui ();
             gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
@@ -3794,7 +3795,7 @@ activate (GtkApplication *app, gpointer data)
         gtk_widget_hide (window);
     } else {
         gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
-        gtk_window_resize (GTK_WINDOW (window), 600, 300);
+        gtk_window_resize (GTK_WINDOW (window), 640, 300);
         gtk_widget_show_all (window);
         update_brightness_ui ();
         gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
