@@ -977,6 +977,35 @@ has_battery (void)
     return found;
 }
 
+static gchar *
+internal_output (void)
+{
+    gchar *out = run_cmd ("xrandr --query 2>/dev/null");
+    gchar **lines = g_strsplit (out, "\n", -1);
+    gchar *found = NULL;
+    for (guint i = 0; lines[i]; i++) {
+        if (!strstr (lines[i], " connected")) continue;
+        if (!strstr (lines[i], "eDP") && !strstr (lines[i], "LVDS") &&
+            !strstr (lines[i], "DSI")) continue;
+        gchar **tok = g_strsplit (lines[i], " ", 2);
+        if (tok[0] && *tok[0]) found = g_strdup (tok[0]);
+        g_strfreev (tok);
+        if (found) break;
+    }
+    g_strfreev (lines);
+    g_free (out);
+    return found;
+}
+
+static gboolean
+internal_panel_available (void)
+{
+    gchar *out = internal_output ();
+    gboolean found = out != NULL;
+    g_free (out);
+    return found;
+}
+
 static gboolean
 backlight_info (gint *current, gint *maximum)
 {
@@ -1018,9 +1047,13 @@ update_brightness_ui (void)
 {
     gint cur = 0, max = 0;
     if (!bri_row) return;
-    if (!has_battery () || !backlight_info (&cur, &max)) {
+    if (!has_battery () && !internal_panel_available ()) {
         gtk_widget_hide (bri_row);
         return;
+    }
+    if (!backlight_info (&cur, &max)) {
+        cur = 100;
+        max = 100;
     }
     gtk_widget_show (bri_row);
     bri_updating = TRUE;
@@ -1038,9 +1071,23 @@ apply_brightness (gpointer data)
     (void) data;
     bri_timeout = 0;
     gint pct = (gint) gtk_range_get_value (GTK_RANGE (bri_scale));
-    gchar *cmd = g_strdup_printf ("brightnessctl set %d%%", pct);
-    run_async (cmd);
-    g_free (cmd);
+    gchar *max_s = run_cmd ("brightnessctl max 2>/dev/null");
+    gboolean hardware = max_s && *max_s && atoi (max_s) > 0;
+    g_free (max_s);
+    if (hardware) {
+        gchar *cmd = g_strdup_printf ("brightnessctl set %d%%", pct);
+        run_async (cmd);
+        g_free (cmd);
+    } else {
+        gchar *out = internal_output ();
+        if (out) {
+            gchar *cmd = g_strdup_printf ("xrandr --output %s --brightness %.2f",
+                                           out, pct / 100.0);
+            run_async (cmd);
+            g_free (cmd);
+        }
+        g_free (out);
+    }
     gchar *txt = g_strdup_printf ("%d%%", pct);
     gtk_label_set_text (GTK_LABEL (bri_label), txt);
     g_free (txt);

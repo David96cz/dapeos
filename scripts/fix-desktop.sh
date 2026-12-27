@@ -31,6 +31,16 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-panel-watch" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-panel-watch" /usr/local/bin/dapeos-panel-watch
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-panel-restart" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-panel-restart" /usr/local/bin/dapeos-panel-restart
+fi
+if [ -f "$ROOT/contents/xfce/scripts/cad-menu" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/cad-menu" /usr/local/bin/cad-menu
+fi
+if [ -f "$ROOT/contents/locale/cs/LC_MESSAGES/dapeos.mo" ]; then
+    install -d -m 755 /usr/share/locale/cs/LC_MESSAGES
+    install -m 644 "$ROOT/contents/locale/cs/LC_MESSAGES/dapeos.mo" /usr/share/locale/cs/LC_MESSAGES/dapeos.mo
+fi
 
 # Restart the panel if we know the desktop user and a display.
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" ]; then
@@ -49,6 +59,13 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         /usr/local/bin/dapeos-theme-sync >/dev/null 2>&1 || true
+    # Super+D is an xfwm4 action; remove the old invalid command entry.
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        sh -c 'xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>d" -n -t string -s show_desktop_key >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>d" -s show_desktop_key >/dev/null 2>&1 || true'
     # Restart the watcher so the new quick-settings binary gets preloaded now.
     pkill -u "$SUDO_USER" -f '[d]apeos-panel-watch' 2>/dev/null || true
     pkill -u "$SUDO_USER" -f '[d]apeos-quicksettings' 2>/dev/null || true

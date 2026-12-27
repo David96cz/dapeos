@@ -106,15 +106,15 @@ class CADMenu(QWidget):
 
     # --- AKCE TLAČÍTEK ---
     def action_lock(self):
-        subprocess.Popen(['lxqt-leave', '--lockscreen'])
+        subprocess.Popen(['dm-tool', 'lock'])
         self.close()
 
     def action_logout(self):
-        subprocess.Popen(['lxqt-leave', '--logout'])
+        subprocess.Popen(['xfce4-session-logout', '--logout'])
         self.close()
 
     def action_taskmgr(self):
-        subprocess.Popen(['qps'])
+        subprocess.Popen(['xfce4-taskmanager'])
         self.close()
 
     def action_passwd(self):

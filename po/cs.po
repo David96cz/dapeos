@@ -806,3 +806,15 @@ msgstr "12hodinový (dop./odp.)"
 
 msgid "Choose wallpaper for LightDM"
 msgstr "Vybrat tapetu pro LightDM"
+
+msgid "Lock"
+msgstr "Uzamknout"
+
+msgid "Log out"
+msgstr "Odhlásit se"
+
+msgid "Change password"
+msgstr "Změnit heslo"
+
+msgid "Task manager"
+msgstr "Správce úloh"
