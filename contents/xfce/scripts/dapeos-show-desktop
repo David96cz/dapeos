@@ -5,6 +5,12 @@ from Xlib.ext import xtest
 
 def main():
     d = display.Display()
+    # Super is still physically held when the shortcut fires; release it so
+    # Xfwm4 receives Ctrl+Alt+D, not Super+Ctrl+Alt+D.
+    for name in ("Super_L", "Super_R"):
+        code = d.keysym_to_keycode(XK.string_to_keysym(name))
+        xtest.fake_input(d, X.KeyRelease, code)
+    d.sync()
     keysyms = [XK.string_to_keysym(name) for name in ("Control_L", "Alt_L", "d")]
     codes = [d.keysym_to_keycode(ks) for ks in keysyms]
     for code in codes:
