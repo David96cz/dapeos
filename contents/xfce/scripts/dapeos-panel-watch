@@ -59,7 +59,7 @@ fi
 
 watch_channel() {
     while true; do
-        xfconf-query -c "$1" -m 2>/dev/null | while IFS= read -r line; do
+        xfconf-query -c "$1" -m 2>/dev/null 9>&- | while IFS= read -r line; do
             case "$line" in
                 *IconThemeName*)
                     ;;

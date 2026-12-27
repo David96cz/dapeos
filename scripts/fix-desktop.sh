@@ -86,6 +86,9 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
     # Restart the watcher so the new quick-settings binary gets preloaded now.
     pkill -u "$SUDO_USER" -f '[d]apeos-panel-watch' 2>/dev/null || true
     pkill -u "$SUDO_USER" -f '[d]apeos-quicksettings' 2>/dev/null || true
+    # Orphaned xfconf monitors inherit the watcher's flock fd and block restarts.
+    pkill -u "$SUDO_USER" -f '[x]fconf-query -c xfce4-panel -m' 2>/dev/null || true
+    pkill -u "$SUDO_USER" -f '[x]fconf-query -c xsettings -m' 2>/dev/null || true
     sleep 0.3
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" \
