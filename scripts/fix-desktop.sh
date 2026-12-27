@@ -102,6 +102,17 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         setsid /usr/local/bin/dapeos-panel-watch >/dev/null 2>&1 < /dev/null &
+    install -d -m 755 "$USER_HOME/.config/autostart"
+    cat > "$USER_HOME/.config/autostart/dapeos-superkey.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=DapeOS Super Key
+Exec=/usr/local/bin/dapeos-superkey
+OnlyShowIn=XFCE;
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+DESK
+    chown -R "$SUDO_USER:$SUDO_USER" "$USER_HOME/.config/autostart"
     pkill -u "$SUDO_USER" -x xcape 2>/dev/null || true
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \

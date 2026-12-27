@@ -1,15 +1,10 @@
 #!/bin/sh
 # System icons: one visible DapeOS Icons theme inheriting the active Papirus set.
 theme="$(xfconf-query -c xsettings -p /Net/ThemeName 2>/dev/null || echo Adwaita)"
-panel_dark=false
-for _prop in $(xfconf-query -c xfce4-panel -l 2>/dev/null | grep '/dark-mode$'); do
-    [ "$(xfconf-query -c xfce4-panel -p "$_prop" 2>/dev/null)" = "true" ] && panel_dark=true
-done
 case "$theme" in
     *[Dd]ark*) icon="Papirus-Dark" ;;
     *)         icon="Papirus-Light" ;;
 esac
-[ "$panel_dark" = "true" ] && icon="Papirus-Dark"
 DIR="$HOME/.local/share/icons/DapeOS-Icons"
 SWAP="$HOME/.local/share/icons/DapeOS-Icons-Swap"
 mkdir -p "$DIR/scalable" "$SWAP/scalable"

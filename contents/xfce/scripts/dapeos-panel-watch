@@ -73,7 +73,6 @@ watch_channel() {
                     ;;
                 *dark-mode*)
                     sleep 0.4
-                    dapeos-theme-sync
                     restart_panel
                     ;;
             esac
