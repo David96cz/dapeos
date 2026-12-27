@@ -18,7 +18,7 @@ apt-mark unhold thunar thunar-data >/dev/null 2>&1 || true
 apt-get install -y "$TDEB" "$DDEB"
 apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
 
-apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64
+apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64 inotify-tools
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
     pkill -u "$SUDO_USER" -x lxpolkit 2>/dev/null || true
     lxhome="$(getent passwd "$SUDO_USER" | cut -d: -f6)"

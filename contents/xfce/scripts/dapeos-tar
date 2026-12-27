@@ -77,16 +77,44 @@ mkdir -p "$APPS" "$HOME/.local/share/applications"
 cp -a "$SRC"/. "$APPS"/
 chmod +x "$APPS/$EXE"
 
-ICON="$(find "$APPS" -maxdepth 5 -type f \( -name '*.png' -o -name '*.svg' \) 2>/dev/null | head -n1)"
-APPNAME="$(basename "$NAME" | tr '.' ' ')"
+DESKTOP_SRC="$(find "$APPS" -maxdepth 10 -type f -name '*.desktop' 2>/dev/null | head -n1)"
+APPNAME="$NAME"
+COMMENT=""
+CATEGORIES="Utility;"
+ICON_NAME=""
+if [ -n "$DESKTOP_SRC" ]; then
+    V="$(grep -m1 '^Name\[cs\]=' "$DESKTOP_SRC" | cut -d= -f2-)"
+    [ -n "$V" ] || V="$(grep -m1 '^Name=' "$DESKTOP_SRC" | cut -d= -f2-)"
+    [ -n "$V" ] && APPNAME="$V"
+    COMMENT="$(grep -m1 '^Comment\[cs\]=' "$DESKTOP_SRC" | cut -d= -f2-)"
+    [ -n "$COMMENT" ] || COMMENT="$(grep -m1 '^Comment=' "$DESKTOP_SRC" | cut -d= -f2-)"
+    V="$(grep -m1 '^Categories=' "$DESKTOP_SRC" | cut -d= -f2-)"
+    [ -n "$V" ] && CATEGORIES="$V"
+    ICON_NAME="$(grep -m1 '^Icon=' "$DESKTOP_SRC" | cut -d= -f2-)"
+fi
+ICON="application-x-executable"
+if [ -n "$ICON_NAME" ]; then
+    if [ -f "$ICON_NAME" ]; then
+        ICON="$ICON_NAME"
+    else
+        BASEICON="$(basename "$ICON_NAME")"
+        FOUND="$(find "$APPS" -maxdepth 10 -type f \( -name "$BASEICON.png" -o -name "$BASEICON.svg" -o -name "$BASEICON.xpm" \) 2>/dev/null | head -n1)"
+        [ -n "$FOUND" ] && ICON="$FOUND"
+    fi
+fi
+if [ "$ICON" = "application-x-executable" ]; then
+    FOUND="$(find "$APPS" -maxdepth 10 -type f \( -name '*.png' -o -name '*.svg' \) 2>/dev/null | head -n1)"
+    [ -n "$FOUND" ] && ICON="$FOUND"
+fi
 DESKTOP="$HOME/.local/share/applications/dapeos-tar-$SLUG.desktop"
 cat > "$DESKTOP" <<DESK
 [Desktop Entry]
 Type=Application
 Name=$APPNAME
+Comment=$COMMENT
 Exec="$APPS/$EXE" %U
-Icon=${ICON:-application-x-executable}
-Categories=Utility;
+Icon=$ICON
+Categories=$CATEGORIES
 Terminal=false
 StartupNotify=true
 X-DapeOS-Tar=true
