@@ -411,8 +411,7 @@ xfce_theme_cleanup() {
 clipman16_setup() {
     local arch deb
     arch="$(dpkg --print-architecture)"
-    deb="$(find "$BASE_DIR/packages/clipman-16" -maxdepth 1 \
-        -name "xfce4-clipman-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
+    deb="$(latest_prebuilt "$BASE_DIR/packages/clipman-16" "xfce4-clipman-plugin_*_${arch}.deb")"
     if [ -z "$deb" ]; then
         log "Patched clipman for %s is not available; keeping stock." "$arch"
         return 0
