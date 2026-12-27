@@ -673,53 +673,6 @@ lxqt_config_backup() {
 }
 
 
-lxqt_drive_automount() {
-    log "7/8: Configuring automatic and persistent mounting of internal data disks (FSTAB)..."
-    
-    # Pojistka pro základní media adresář uživatele
-    mkdir -p "/media/$REAL_USER" 
-    chmod 755 "/media/$REAL_USER"
-
-    # lsblk -P vypíše data ve formátu KEY="value", což je perfektní pro bezpečné parsování
-    lsblk -P -o UUID,LABEL,FSTYPE,MOUNTPOINT,TYPE,RM | while read -r line; do
-        
-        # Nahraje hodnoty (UUID, LABEL, FSTYPE, MOUNTPOINT, TYPE, RM) do proměnných pro tento průběh cyklu
-        eval "$line"
-        
-        # FILTRY PRO DETEKCI SPRÁVNÉHO DISKU:
-        # 1. TYPE="part" -> Musí to být diskový oddíl (ne celá sda struktura)
-        # 2. RM="0" -> Nesmí to být "Removable" (ignoruje to USB flashky a tvoje instalační USB)
-        # 3. FSTYPE!="" a FSTYPE!="swap" -> Musí to mít souborový systém a nesmí to být swap
-        # 4. MOUNTPOINT!="/" a MOUNTPOINT!="/boot*" -> Ignoruje to právě běžící systémové oddíly Debianu
-        if [ "$TYPE" == "part" ] && [ "$RM" == "0" ] && [ -n "$FSTYPE" ] && [ "$FSTYPE" != "swap" ] && [ "$MOUNTPOINT" != "/" ] && [[ "$MOUNTPOINT" != /boot* ]]; then
-            
-            # Ošetření: Pokud disk nemá jméno (Label), vytvoříme mu hezké jméno z kousku UUID
-            if [ -z "$LABEL" ]; then
-                LABEL="DISK_${UUID:0:8}"
-            fi
-
-            # Definice cesty, která nesmí zmizet (fix pro cestující ikony)
-            local MOUNT_DIR="/media/$REAL_USER/$LABEL"
-
-            log "-> Detected an internal data disk: %s (UUID: %s)" "$LABEL" "$UUID"
-
-            # 1. Vytvoření absolutně trvalé složky
-            mkdir -p "$MOUNT_DIR"
-            chmod 777 "$MOUNT_DIR"
-
-            # 2. Zápis do FSTAB (pokud tam tohle UUID ještě není zapsané)
-            if ! grep -q "$UUID" /etc/fstab; then
-                # x-gvfs-show zajistí, že se disk hezky ukáže v bočním panelu PCManFM-Qt
-                echo "UUID=$UUID  $MOUNT_DIR  auto  nosuid,nodev,nofail,x-gvfs-show  0  0" >> /etc/fstab
-                log "   [OK] Written to FSTAB. The disk will mount automatically."
-            else
-                log "   [-] This disk is already in FSTAB, skipping write."
-            fi
-        fi
-    done
-}
-
-
 configure_lxqt() {
     log "=== STARTING COMPLEX LXQT CONFIGURATION ==="
     
@@ -729,7 +682,6 @@ configure_lxqt() {
     lxqt_setup_shortcuts_and_menus
     lxqt_packages_install
     lxqt_setup_apps_and_defaults
-    lxqt_drive_automount
     
     chown -R "$REAL_USER:$REAL_USER" "$USER_HOME/.config" "$USER_HOME/.local" || true
 

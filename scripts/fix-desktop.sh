@@ -24,15 +24,28 @@ apt-get install -y "$ROOT/packages/dapeos-status-plugin/dapeos-status-plugin_1.0
 ( cd "$ROOT/packages/dapeos-quicksettings-c" && ./build-deb.sh )
 apt-get install -y "$ROOT/packages/dapeos-quicksettings-c/dapeos-quicksettings-c_1.0_${ARCH}.deb"
 
+# Install and refresh the corrected icon theme if present in this tree.
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-theme-sync" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-theme-sync" /usr/local/bin/dapeos-theme-sync
+fi
+
 # Restart the panel if we know the desktop user and a display.
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" ]; then
     USER_ID="$(id -u "$SUDO_USER")"
+    USER_HOME="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
     runuser -u "$SUDO_USER" -- env \
         DISPLAY="$DISPLAY" \
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         /usr/local/bin/dapeos-panel-restart >/dev/null 2>&1 || true
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" \
+        DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        /usr/local/bin/dapeos-theme-sync >/dev/null 2>&1 || true
 fi
 
 # The running Thunar daemon would keep the old binary; let the next window start fresh.

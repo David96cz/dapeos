@@ -322,6 +322,7 @@ install_packages() {
     fi
 
     setup_printing
+    setup_internal_disks
 }
 
 
@@ -349,6 +350,12 @@ setup_printing() {
 
     systemctl enable --now cups-browsed >/dev/null 2>&1 || true
     systemctl restart cups-browsed >/dev/null 2>&1 || true
+}
+
+
+setup_internal_disks() {
+    log "Configuring automatic and persistent mounting of internal data disks (FSTAB)..."
+    python3 "$BASE_DIR/scripts/dapeos-internal-disks" --quiet "$REAL_USER" || true
 }
 
 

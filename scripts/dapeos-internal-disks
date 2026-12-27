@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Mount every internal non-system data filesystem at boot.
+
+The mount point is /media/<user>/<label>.  Existing fstab entries are never
+rewritten; removable media, swap, LUKS, LVM/RAID members and boot filesystems
+are ignored.  Driverless for Windows filesystems uses ntfs-3g/vfat/exfat with
+the desktop user's uid/gid so the disk is actually writable.
+"""
+import json
+import os
+import pwd
+import re
+import subprocess
+import sys
+
+
+def run_lsblk():
+    out = subprocess.check_output(
+        ["lsblk", "-J", "-o", "NAME,LABEL,UUID,FSTYPE,MOUNTPOINT,TYPE,RM,PARTTYPE"],
+        text=True,
+    )
+    return json.loads(out).get("blockdevices", [])
+
+
+def devices():
+    for disk in run_lsblk():
+        yield disk
+        for child in disk.get("children") or []:
+            yield child
+
+
+def is_true(value):
+    return value in (True, 1, "1", "true", "True")
+
+
+def sanitize_label(label, uuid):
+    value = re.sub(r"[^A-Za-z0-9._-]+", "_", (label or "").strip()).strip("_")
+    return (value[:48] or ("DISK_" + uuid[:8]))
+
+
+def main():
+    if os.geteuid() != 0:
+        print("Run as root.", file=sys.stderr)
+        return 1
+    quiet = "--quiet" in sys.argv
+    args = [a for a in sys.argv[1:] if a != "--quiet"]
+    if args:
+        user = args[0]
+    else:
+        user = os.environ.get("SUDO_USER") or os.environ.get("USER") or ""
+    if user in ("", "root"):
+        for entry in pwd.getpwall():
+            if 1000 <= entry.pw_uid < 65000:
+                user = entry.pw_name
+                break
+    try:
+        uid = pwd.getpwnam(user).pw_uid
+        gid = pwd.getpwnam(user).pw_gid
+    except KeyError:
+        print(f"Unknown user: {user}", file=sys.stderr)
+        return 1
+
+    fstab_path = "/etc/fstab"
+    try:
+        with open(fstab_path, encoding="utf-8") as fh:
+            fstab_lines = fh.readlines()
+    except OSError as exc:
+        print(f"Cannot read {fstab_path}: {exc}", file=sys.stderr)
+        return 1
+
+    existing_uuids = set()
+    existing_sources = set()
+    used_mounts = set()
+    for line in fstab_lines:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        fields = stripped.split()
+        if len(fields) < 2:
+            continue
+        used_mounts.add(fields[1])
+        existing_sources.add(fields[0])
+        match = re.search(r"UUID=([0-9A-Fa-f-]+)", fields[0], re.I)
+        if match:
+            existing_uuids.add(match.group(1).lower())
+
+    allowed = {"ext2", "ext3", "ext4", "xfs", "btrfs", "f2fs", "ntfs", "vfat", "exfat"}
+    special_guid = {
+        "c12a7328-f81f-11d2-ba4b-00a0c93ec93b",  # EFI System Partition
+        "21686148-6449-6e6f-744e-656564454649",  # BIOS boot
+        "e3c9e316-0b5c-4db8-817d-f92df00215ae",  # Microsoft reserved
+    }
+    additions = []
+    for dev in devices():
+        if dev.get("type") not in ("part", "disk"):
+            continue
+        if dev.get("type") == "disk" and dev.get("children"):
+            continue
+        if is_true(dev.get("rm")):
+            continue
+        fstype = (dev.get("fstype") or "").lower()
+        uuid = (dev.get("uuid") or "").strip()
+        if not uuid or fstype not in allowed:
+            continue
+        if (dev.get("parttype") or "").lower() in special_guid:
+            continue
+        uuid_l = uuid.lower()
+        label = dev.get("label") or ""
+        source_names = {
+            f"/dev/{dev.get('name', '')}",
+            f"/dev/disk/by-uuid/{uuid}",
+            f"/dev/disk/by-uuid/{uuid_l}",
+        }
+        if label:
+            source_names.add(f"/dev/disk/by-label/{label}")
+            source_names.add(f"LABEL={label}")
+        if uuid_l in existing_uuids or existing_sources.intersection(source_names):
+            continue
+
+        mountpoint = (dev.get("mountpoint") or "").strip()
+        if mountpoint:
+            # Don't touch system mountpoints.  A data disk already mounted by
+            # udisks under /media is safe to pin down in fstab.
+            if not mountpoint.startswith((f"/media/{user}/", f"/run/media/{user}/")):
+                continue
+
+        base_dir = os.path.join("/media", user, sanitize_label(dev.get("label"), uuid))
+        mount_dir = base_dir
+        if mount_dir in used_mounts:
+            mount_dir = base_dir + "_" + uuid[:8]
+        counter = 1
+        while mount_dir in used_mounts:
+            mount_dir = base_dir + "_" + uuid[:8] + "_" + str(counter)
+            counter += 1
+
+        opts = ["defaults", "nosuid", "nodev", "nofail", "x-gvfs-show"]
+        if fstype == "ntfs":
+            fstype = "ntfs-3g"
+            opts += [f"uid={uid}", f"gid={gid}", "umask=022"]
+        elif fstype in ("vfat", "exfat"):
+            opts += [f"uid={uid}", f"gid={gid}", "umask=022"]
+
+        additions.append((uuid, mount_dir, fstype, ",".join(opts)))
+        existing_uuids.add(uuid_l)
+        used_mounts.add(mount_dir)
+
+    if not additions:
+        if not quiet:
+            print("No new internal data disks found.")
+        return 0
+
+    backup = "/etc/fstab.dapeos-backup"
+    if not os.path.exists(backup):
+        try:
+            with open(fstab_path, "rb") as src, open(backup, "wb") as dst:
+                dst.write(src.read())
+        except OSError:
+            pass
+
+    for uuid, mount_dir, fstype, opts in additions:
+        os.makedirs(mount_dir, exist_ok=True)
+        os.chmod(mount_dir, 0o777)
+        with open(fstab_path, "a", encoding="utf-8") as fh:
+            if fstab_lines and not fstab_lines[-1].endswith("\n"):
+                fh.write("\n")
+            fh.write(f"UUID={uuid}  {mount_dir}  {fstype}  {opts}  0  0\n")
+        if not quiet:
+            print(f"Added: {uuid} -> {mount_dir} ({fstype})")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
