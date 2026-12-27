@@ -704,15 +704,12 @@ static void apply_gamma (gint temp)
         g = MAX (0.0, MIN (255.0, g)) / 255.0;
         b = MAX (0.0, MIN (255.0, b)) / 255.0;
     }
-    gchar *cmd = g_strdup_printf ("xrandr --output %s --gamma %.3f:%.3f:%.3f", output, r, g, b);
-    gchar *dbg = g_strdup_printf ("temp=%d output=[%s] cmd=[%s]\n", temp, output, cmd);
-    g_file_set_contents ("/tmp/dapeos-night-debug", dbg, -1, NULL);
-    g_free (dbg);
-    gchar *out = run_cmd (cmd);
-    gchar *dbg2 = g_strdup_printf ("temp=%d output=[%s] cmd=[%s] result=[%s]\n", temp, output, cmd, out ? out : "(null)");
-    g_file_set_contents ("/tmp/dapeos-night-debug", dbg2, -1, NULL);
-    g_free (dbg2);
-    g_free (out);
+    gchar rs[G_ASCII_DTOSTR_BUF_SIZE], gs[G_ASCII_DTOSTR_BUF_SIZE], bs[G_ASCII_DTOSTR_BUF_SIZE];
+    g_ascii_formatd (rs, sizeof rs, "%.3f", r);
+    g_ascii_formatd (gs, sizeof gs, "%.3f", g);
+    g_ascii_formatd (bs, sizeof bs, "%.3f", b);
+    gchar *cmd = g_strdup_printf ("xrandr --output %s --gamma %s:%s:%s", output, rs, gs, bs);
+    run_async (cmd);
     g_free (cmd);
 }
 
@@ -1126,8 +1123,9 @@ apply_brightness (gpointer data)
     } else {
         gchar *out = internal_output ();
         if (out) {
-            gchar *cmd = g_strdup_printf ("xrandr --output %s --brightness %.2f",
-                                           out, pct / 100.0);
+            gchar bs[G_ASCII_DTOSTR_BUF_SIZE];
+            g_ascii_formatd (bs, sizeof bs, "%.2f", pct / 100.0);
+            gchar *cmd = g_strdup_printf ("xrandr --output %s --brightness %s", out, bs);
             run_async (cmd);
             g_free (cmd);
         }
