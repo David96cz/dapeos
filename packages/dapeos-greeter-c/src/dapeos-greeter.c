@@ -508,6 +508,7 @@ build_ui (App *app)
 
     app->login_button = gtk_button_new_with_label (_("Log In"));
     gtk_widget_set_size_request (app->login_button, -1, 44);
+    gtk_widget_set_can_default (app->login_button, TRUE);
     g_signal_connect (app->login_button, "clicked", G_CALLBACK (on_login), app);
     gtk_box_pack_start (GTK_BOX (app->card), app->login_button, FALSE, FALSE, 0);
 
@@ -604,7 +605,11 @@ build_ui (App *app)
     } else {
         gtk_widget_set_visible (app->username, FALSE);
     }
-    gtk_widget_grab_focus (app->password);
+    gtk_window_set_default (GTK_WINDOW (app->window), app->login_button);
+    if (gtk_widget_get_visible (app->password))
+        gtk_widget_grab_focus (app->password);
+    else
+        gtk_widget_grab_focus (app->login_button);
 }
 
 int
