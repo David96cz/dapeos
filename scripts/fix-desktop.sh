@@ -18,6 +18,8 @@ apt-mark unhold thunar thunar-data >/dev/null 2>&1 || true
 apt-get install -y "$TDEB" "$DDEB"
 apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
 
+apt-get install -y xcape
+
 ( cd "$ROOT/packages/dapeos-status-plugin" && ./build.sh )
 apt-get install -y --reinstall "$ROOT/packages/dapeos-status-plugin/dapeos-status-plugin_1.0_${ARCH}.deb"
 
@@ -47,6 +49,9 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-show-desktop" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-show-desktop" /usr/local/bin/dapeos-show-desktop
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-superkey" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-superkey" /usr/local/bin/dapeos-superkey
+fi
 if [ -f "$ROOT/contents/locale/cs/LC_MESSAGES/dapeos.mo" ]; then
     install -d -m 755 /usr/share/locale/cs/LC_MESSAGES
     install -m 644 "$ROOT/contents/locale/cs/LC_MESSAGES/dapeos.mo" /usr/share/locale/cs/LC_MESSAGES/dapeos.mo
@@ -75,7 +80,7 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        sh -c 'xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>d" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -n -t string -s dapeos-show-desktop >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -s dapeos-show-desktop >/dev/null 2>&1 || true'
+        sh -c 'xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>d" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/Super_L" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/Super_R" -r >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/Menu" -n -t string -s xfce4-popup-whiskermenu >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/Menu" -s xfce4-popup-whiskermenu >/dev/null 2>&1 || true; xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -n -t string -s dapeos-show-desktop >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>d" -s dapeos-show-desktop >/dev/null 2>&1 || true'
     # Keep WhiskerMenu on colored app icons, not symbolic monochrome ones.
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \
@@ -97,6 +102,13 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         setsid /usr/local/bin/dapeos-panel-watch >/dev/null 2>&1 < /dev/null &
+    pkill -u "$SUDO_USER" -x xcape 2>/dev/null || true
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        setsid /usr/local/bin/dapeos-superkey >/dev/null 2>&1 < /dev/null &
 fi
 
 # The running Thunar daemon would keep the old binary; let the next window start fresh.
