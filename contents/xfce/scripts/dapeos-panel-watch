@@ -18,7 +18,7 @@ export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
 if command -v xcape >/dev/null 2>&1 && ! pgrep -x xcape >/dev/null 2>&1; then
     setsid /usr/local/bin/dapeos-superkey 9>&- >/dev/null 2>&1 < /dev/null &
 fi
-if ! pgrep -f '[p]olkit-mate-authentication-agent-1' >/dev/null 2>&1; then
+if ! pgrep -f '^/usr/libexec/polkit-mate-authentication-agent-1' >/dev/null 2>&1; then
     setsid /usr/libexec/polkit-mate-authentication-agent-1 9>&- >/dev/null 2>&1 < /dev/null &
 fi
 
