@@ -842,3 +842,18 @@ msgstr "V archivu nebyl nalezen spustitelný soubor"
 
 msgid "Application installed to Start menu"
 msgstr "Aplikace nainstalována do Startu"
+
+msgid "Install AppImage"
+msgstr "Nainstalovat AppImage"
+
+msgid "Install the application “%s” to the Start menu?"
+msgstr "Nainstalovat aplikaci „%s“ do Startu?"
+
+msgid "Install"
+msgstr "Nainstalovat"
+
+msgid "Minecraft Launcher"
+msgstr "Minecraft Launcher"
+
+msgid "Official Minecraft launcher"
+msgstr "Oficiální launcher Minecraftu"

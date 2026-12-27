@@ -106,6 +106,15 @@ if [ "$ICON" = "application-x-executable" ]; then
     FOUND="$(find "$APPS" -maxdepth 10 -type f \( -name '*.png' -o -name '*.svg' \) 2>/dev/null | head -n1)"
     [ -n "$FOUND" ] && ICON="$FOUND"
 fi
+LOWER="$(printf '%s %s' "$NAME" "$SLUG" | tr '[:upper:]' '[:lower:]')"
+case "$LOWER" in
+    *minecraft*)
+        [ -n "$DESKTOP_SRC" ] || APPNAME="$(T 'Minecraft Launcher')"
+        [ "$ICON" = "application-x-executable" ] && ICON="minecraft-launcher"
+        [ "$CATEGORIES" = "Utility;" ] && CATEGORIES="Game;"
+        [ -n "$COMMENT" ] || COMMENT="$(T 'Official Minecraft launcher')"
+        ;;
+esac
 DESKTOP="$HOME/.local/share/applications/dapeos-tar-$SLUG.desktop"
 cat > "$DESKTOP" <<DESK
 [Desktop Entry]

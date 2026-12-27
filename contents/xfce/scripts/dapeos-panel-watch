@@ -21,17 +21,6 @@ fi
 if ! pgrep -f '^/usr/libexec/polkit-mate-authentication-agent-1' >/dev/null 2>&1; then
     setsid /usr/libexec/polkit-mate-authentication-agent-1 9>&- >/dev/null 2>&1 < /dev/null &
 fi
-if command -v inotifywait >/dev/null 2>&1; then
-    (
-        inotifywait -m -e close_write -e moved_to --format '%w%f' \
-            "$HOME/Stažené" "$HOME/Downloads" 2>/dev/null |
-        while IFS= read -r f; do
-            case "$f" in
-                *.AppImage|*.appimage) chmod +x "$f" 2>/dev/null || true ;;
-            esac
-        done
-    ) 9>&- >/dev/null 2>&1 &
-fi
 
 restart_panel() {
     # Keep the panel's children on the live session environment even if the

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-dapeos-appimage">
+    <comment>AppImage application</comment>
+    <comment xml:lang="cs">Aplikace AppImage</comment>
+    <magic priority="80">
+      <match type="string" offset="8" value="AI\x02"/>
+    </magic>
+    <magic priority="80">
+      <match type="string" offset="8" value="AI\x01"/>
+    </magic>
+    <glob pattern="*.AppImage" weight="80"/>
+    <glob pattern="*.appimage" weight="80"/>
+  </mime-type>
+</mime-info>

@@ -21,6 +21,19 @@ def notify(summary, body=""):
     except OSError:
         pass
 
+def ask_install(name):
+    """Ask before installing; keep the AppImage as a portable single file."""
+    if not shutil.which("yad"):
+        return True
+    result = subprocess.run([
+        "yad", "--title", _("Install AppImage"),
+        "--text", _("Install the application “%s” to the Start menu?") % name,
+        "--button", _("Install") + ":0",
+        "--button", _("Cancel") + ":2",
+        "--center", "--width=480", "--height=180",
+    ], check=False)
+    return result.returncode == 0
+
 def read_desktop(path):
     values = {}
     try:
@@ -76,6 +89,8 @@ def main():
     dest = home / ".local/share/dapeos/apps" / slug
     apps = home / ".local/share/applications"
     apps.mkdir(parents=True, exist_ok=True)
+    if not ask_install(source.stem):
+        return 0
     notify(_("Installing AppImage"), source.name)
 
     with tempfile.TemporaryDirectory(prefix="dapeos-appimage-") as tmp:

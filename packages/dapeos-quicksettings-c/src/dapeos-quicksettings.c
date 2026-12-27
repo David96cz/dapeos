@@ -2817,6 +2817,20 @@ bt_cache_has_name (const gchar *name)
     return found;
 }
 
+static gboolean
+bt_valid_name (const gchar *name)
+{
+    if (!name || !*name) return FALSE;
+    if (g_str_has_prefix (name, "Device ")) return FALSE;
+    gint colons = 0, dashes = 0;
+    for (const gchar *p = name; *p; p++) {
+        if (*p == ':') colons++;
+        else if (*p == '-') dashes++;
+    }
+    if (colons >= 5 || dashes >= 5) return FALSE;
+    return TRUE;
+}
+
 static void
 bt_add_cache_rows (GtkWidget *list)
 {
@@ -2877,6 +2891,7 @@ bt_list_cb (gpointer data)
     for (guint i = 0; lines[i]; i++) {
         gchar mac[64] = "", name[256] = "";
         if (sscanf (lines[i], "Device %63s %255[^\n]", mac, name) != 2) continue;
+        if (!bt_valid_name (name)) continue;
         gchar *info = run_cmd (g_strdup_printf ("bluetoothctl info %s 2>/dev/null", mac));
         gboolean actually_paired = strstr (info, "Paired: yes") != NULL;
         gboolean paired = actually_paired || bt_cache_has_name (name);
@@ -2943,6 +2958,7 @@ bt_add_known_stub (GtkWidget *list)
     for (guint i = 0; lines[i]; i++) {
         gchar mac[64] = "", name[256] = "";
         if (sscanf (lines[i], "Device %63s %255[^\n]", mac, name) != 2) continue;
+        if (!bt_valid_name (name)) continue;
         gchar *info = run_cmd (g_strdup_printf ("bluetoothctl info %s 2>/dev/null", mac));
         gboolean paired = strstr (info, "Paired: yes") != NULL;
         gboolean conn = strstr (info, "Connected: yes") != NULL;
@@ -3135,6 +3151,7 @@ bt_update_list (void)
     for (guint i = 0; lines[i]; i++) {
         gchar mac[64] = "", name[256] = "";
         if (sscanf (lines[i], "Device %63s %255[^\n]", mac, name) != 2) continue;
+        if (!bt_valid_name (name)) continue;
         gboolean paired = bt_cache_has_mac (mac);
         gboolean connected = FALSE;
         if (paired) {
