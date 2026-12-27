@@ -2,4 +2,4 @@
 # Super alone opens WhiskerMenu; Super+D is left to the Xfce shortcut.
 command -v xcape >/dev/null 2>&1 || exit 0
 pgrep -x xcape >/dev/null 2>&1 && exit 0
-exec xcape -e 'Super_L=Super_L|F1;Super_R=Super_R|F1'
+exec xcape -e 'Super_L=Alt_L|F1;Super_R=Alt_L|F1'
