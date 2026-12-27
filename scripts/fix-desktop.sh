@@ -153,7 +153,7 @@ DESK
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        sh -c 'pgrep -f '^/usr/libexec/polkit-mate-authentication-agent-1' >/dev/null 2>&1 || setsid /usr/libexec/polkit-mate-authentication-agent-1 >/dev/null 2>&1 < /dev/null &'
+        sh -c 'pgrep -f "^/usr/libexec/polkit-mate-authentication-agent-1" >/dev/null 2>&1 || setsid /usr/libexec/polkit-mate-authentication-agent-1 >/dev/null 2>&1 < /dev/null &'
     if [ -f "$ROOT/contents/xfce/config/app-names.conf" ]; then
         install -m 644 "$ROOT/contents/xfce/config/app-names.conf" /usr/share/dapeos/app-names.conf
         runuser -u "$SUDO_USER" -- env HOME="$USER_HOME" DISPLAY="$DISPLAY" \
