@@ -49,6 +49,17 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         /usr/local/bin/dapeos-theme-sync >/dev/null 2>&1 || true
+    # Restart the watcher so the new quick-settings binary gets preloaded now.
+    pkill -u "$SUDO_USER" -f '[d]apeos-panel-watch' 2>/dev/null || true
+    pkill -u "$SUDO_USER" -f '[d]apeos-quicksettings' 2>/dev/null || true
+    sleep 0.3
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" \
+        DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        setsid /usr/local/bin/dapeos-panel-watch >/dev/null 2>&1 < /dev/null &
 fi
 
 # The running Thunar daemon would keep the old binary; let the next window start fresh.
