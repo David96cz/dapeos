@@ -28,6 +28,9 @@ apt-get install -y "$ROOT/packages/dapeos-quicksettings-c/dapeos-quicksettings-c
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-theme-sync" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-theme-sync" /usr/local/bin/dapeos-theme-sync
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-panel-watch" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-panel-watch" /usr/local/bin/dapeos-panel-watch
+fi
 
 # Restart the panel if we know the desktop user and a display.
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" ]; then

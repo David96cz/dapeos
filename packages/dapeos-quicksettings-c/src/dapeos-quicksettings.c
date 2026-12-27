@@ -22,6 +22,7 @@ static void bt_show_status (const gchar *text, gboolean animate);
 
 
 static GtkWidget *window;
+static gboolean startup_preload = FALSE;
 static GtkWidget *qstack;
 static GtkWidget *main_page;
 static GtkWidget *wifi_page;
@@ -428,7 +429,7 @@ short_name (const gchar *s)
 
 static void update_tiles (void)
 {
-    if (!window || !gtk_widget_get_visible (window)) return;
+    if (!window) return;
     qs_trace_mark ("update-tiles-start");
     const gchar *page = qstack ? gtk_stack_get_visible_child_name (GTK_STACK (qstack)) : "main";
     gboolean page_main = !page || g_strcmp0 (page, "main") == 0;
@@ -3561,6 +3562,7 @@ static void build_ui (void)
     gtk_box_pack_start (GTK_BOX (outer), volrow, FALSE, FALSE, 0);
 
     bri_row = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 10);
+    gtk_widget_set_no_show_all (bri_row, TRUE);
     GtkWidget *bri_icon = gtk_label_new ("☀");
     gtk_widget_set_name (bri_icon, "brightness-icon");
     gtk_widget_set_size_request (bri_icon, 32, -1);
@@ -3674,9 +3676,14 @@ activate (GtkApplication *app, gpointer data)
         build_ui ();
         gtk_application_add_window (app, GTK_WINDOW (window));
         gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
-        gtk_window_resize (GTK_WINDOW (window), 504, 300);
-        gtk_widget_show_all (window);
-        gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
+        gboolean show_now = !startup_preload;
+        startup_preload = FALSE;
+        if (show_now) {
+            gtk_window_resize (GTK_WINDOW (window), 504, 300);
+            gtk_widget_show_all (window);
+            update_brightness_ui ();
+            gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
+        }
         if (!signal_installed) {
             g_unix_signal_add (SIGUSR1, toggle_wifi_signal, NULL);
             g_unix_signal_add (SIGUSR2, show_bt_signal, NULL);
@@ -3688,16 +3695,20 @@ activate (GtkApplication *app, gpointer data)
         g_timeout_add (1000, refresh_bg, NULL);
         g_timeout_add_seconds (2, tiles_tick, NULL);
         g_timeout_add_seconds (30, night_schedule_tick, NULL);
-        gtk_window_present (GTK_WINDOW (window));
-        if (g_getenv ("DAPEOS_QS_TOGGLE"))
-            toggle_wifi_signal (NULL);
+        if (show_now) {
+            gtk_window_present (GTK_WINDOW (window));
+            if (g_getenv ("DAPEOS_QS_TOGGLE"))
+                toggle_wifi_signal (NULL);
+        }
     } else if (gtk_widget_get_visible (window)) {
         gtk_widget_hide (window);
     } else {
         gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
         gtk_window_resize (GTK_WINDOW (window), 504, 300);
         gtk_widget_show_all (window);
+        update_brightness_ui ();
         gtk_stack_set_visible_child_name (GTK_STACK (qstack), "main");
+        update_tiles ();
         if (!signal_installed) {
             g_unix_signal_add (SIGUSR1, toggle_wifi_signal, NULL);
             g_unix_signal_add (SIGUSR2, show_bt_signal, NULL);
@@ -3716,9 +3727,22 @@ int main (int argc, char **argv)
     textdomain (GETTEXT_PACKAGE);
     qs_trace_init ();
     qs_trace_mark ("main-start");
+
+    char **clean_argv = g_new0 (char *, argc + 1);
+    int clean_argc = 0;
+    for (int i = 0; i < argc; i++) {
+        if (i > 0 && g_strcmp0 (argv[i], "--preload") == 0) {
+            startup_preload = TRUE;
+            continue;
+        }
+        clean_argv[clean_argc++] = argv[i];
+    }
+    clean_argv[clean_argc] = NULL;
+
     application = gtk_application_new ("cz.dapeos.quicksettings", G_APPLICATION_DEFAULT_FLAGS);
     g_signal_connect (application, "activate", G_CALLBACK (activate), NULL);
-    int status = g_application_run (G_APPLICATION (application), argc, argv);
+    int status = g_application_run (G_APPLICATION (application), clean_argc, clean_argv);
+    g_free (clean_argv);
     qs_trace_mark ("main-exit");
     g_object_unref (application);
     return status;

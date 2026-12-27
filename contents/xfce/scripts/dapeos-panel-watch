@@ -3,6 +3,17 @@
 exec 9>/tmp/dapeos-panel-watch.lock
 flock -n 9 || exit 0
 
+case ":$PATH:" in
+    *":/usr/local/bin:"*) ;;
+    *) export PATH="/usr/local/bin:/usr/local/sbin:$PATH" ;;
+esac
+export DISPLAY="${DISPLAY:-:0}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-XFCE}"
+export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-x11}"
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
+export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
+
 restart_panel() {
     # Keep the panel's children on the live session environment even if the
     # watcher was (re)started from a minimal shell.
@@ -26,12 +37,18 @@ restart_panel() {
     pkill -x blueman-applet 2>/dev/null
     sleep 0.5
     setsid /usr/local/bin/xfce4-panel >/dev/null 2>&1 < /dev/null &
+    setsid /usr/local/bin/dapeos-quicksettings-c --preload >/dev/null 2>&1 < /dev/null &
     dapeos-touchpad >/dev/null 2>&1 &
     if [ "$reopen" = "1" ]; then
         sleep 0.3
         setsid /usr/local/bin/xfce4-panel --settings >/dev/null 2>&1 < /dev/null &
     fi
 }
+
+# Build the quick-settings window once at login and keep it hidden until used.
+if ! pgrep -f '[d]apeos-quicksettings-c' >/dev/null 2>&1; then
+    setsid /usr/local/bin/dapeos-quicksettings-c --preload >/dev/null 2>&1 < /dev/null &
+fi
 
 watch_channel() {
     while true; do
