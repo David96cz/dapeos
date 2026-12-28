@@ -287,11 +287,12 @@ build_svg (DapeosStatus *st)
     x = PADL + W + GAP;
     if (st->cap < 0) {
         /* Desktop / AC-only machine: a plug with a cable, not an empty battery. */
-        /* Filled, compact AC plug: same visual weight as the filled network/speaker glyphs. */
-        g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%s)\" fill=\"%s\" stroke=\"none\">", x, scale_str, color);
-        g_string_append (s, "<rect x=\"7\" y=\"4\" width=\"3\" height=\"4.5\" rx=\"1.2\"/>");
-        g_string_append (s, "<rect x=\"12\" y=\"4\" width=\"3\" height=\"4.5\" rx=\"1.2\"/>");
-        g_string_append (s, "<path d=\"M4 8h14v2a7 7 0 0 1-14 0z\"/>");
+        /* Outline AC plug (no cable tail), compact enough to match the other glyphs. */
+        g_string_append_printf (s,
+            "<g transform=\"translate(%d,0) scale(%s)\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">",
+            x, scale_str, color);
+        g_string_append (s, "<path d=\"M8 4.5v3M14 4.5v3\"/>");
+        g_string_append (s, "<path d=\"M5 7.5h12v2a6 6 0 0 1-6 6 6 6 0 0 1-6-6z\"/>");
         g_string_append (s, "</g>");
     } else {
         gint fillw = MAX (2, MIN (10, 10 * st->cap / 100));
