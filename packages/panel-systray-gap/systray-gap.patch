@@ -4,7 +4,7 @@
  #endif
  
  #define SPACING (2)
-+#define DAPEOS_DEFAULT_SYSTRAY_GAP (4)
++#define DAPEOS_DEFAULT_SYSTRAY_GAP (14)
  
 +static gint
 +dapeos_systray_gap (void)
@@ -77,7 +77,7 @@
  
  #include "libxfce4panel/libxfce4panel.h"
  
-+#define DAPEOS_DEFAULT_SYSTRAY_GAP (4)
++#define DAPEOS_DEFAULT_SYSTRAY_GAP (14)
  
 +static gint
 +dapeos_systray_gap (void)

@@ -11,6 +11,9 @@ export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-x11}"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
 export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
 pgrep -f 'xfce4-panel.* --settings' >/dev/null 2>&1 && reopen=1
+# Panel icons and the system icon theme are refreshed at login by this helper.
+# A panel restart must do the same or Whisker/panel can fall back to the light theme.
+[ -x /usr/local/bin/dapeos-theme-sync ] && /usr/local/bin/dapeos-theme-sync >/dev/null 2>&1 || true
 # WhiskerMenu sometimes comes back with symbolic/monochrome icons.
 if ! xfconf-query -c xfce4-panel -l 2>/dev/null | grep -q '/symbolic-icons$'; then
     xfconf-query -c xfce4-panel -p /plugins/plugin-1/symbolic-icons -n -t bool -s false >/dev/null 2>&1 || true

@@ -36,6 +36,7 @@ restart_panel() {
     export XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}"
 
     pkill -9 -f '[d]apeos-quicksettings' 2>/dev/null || true
+    [ -x /usr/local/bin/dapeos-theme-sync ] && /usr/local/bin/dapeos-theme-sync >/dev/null 2>&1 || true
     local reopen=0
     pgrep -f 'xfce4-panel.* --settings' >/dev/null 2>&1 && reopen=1
 # WhiskerMenu sometimes comes back with symbolic/monochrome icons.

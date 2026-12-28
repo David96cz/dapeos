@@ -37,7 +37,7 @@ cd "$SRCDIR"
 patch -p1 --forward < "$HERE/systray-gap.patch"
 
 BASEVER="$(dpkg-parsechangelog -SVersion)"
-NEWVER="${BASEVER}+dapeos2"
+NEWVER="${BASEVER}+dapeos3"
 export DEBEMAIL="dapeos@localhost"
 export DEBFULLNAME="DapeOS"
 dch --newversion "$NEWVER" --distribution trixie \
