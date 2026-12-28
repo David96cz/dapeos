@@ -262,10 +262,8 @@ class UninstallWorker(QThread):
                 cmd = ("DEBIAN_FRONTEND=noninteractive apt-get remove --purge -y "
                        f"{shlex.quote(pkg_name)}; rc=$?; apt-get autoremove -y; exit $rc")
 
-                # Zjištění dostupného nástroje pro práva roota (primárně pkexec)
-                sudo_bin = "pkexec" if shutil.which("pkexec") else "lxqt-sudo"
-
-                result = subprocess.run([sudo_bin, "bash", "-c", cmd])
+                # DapeOS uses passwordless sudo for the desktop user.
+                result = subprocess.run(["sudo", "-n", "bash", "-c", cmd])
                 if result.returncode == 0:
                     remove_desktop_shortcut(self.filename)
                 self.finished.emit(result.returncode, self.filepath, self.app_name, self.filename, False)

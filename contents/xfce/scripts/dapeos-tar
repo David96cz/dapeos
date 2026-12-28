@@ -3,7 +3,7 @@
 set -u
 
 T() { gettext -d dapeos "$1" 2>/dev/null || printf '%s' "$1"; }
-NOTIFY() { command -v notify-send >/dev/null 2>&1 && notify-send -a DapeOS "$1" "${2:-}" >/dev/null 2>&1 || true; }
+NOTIFY() { [ -z "${DAPEOS_INSTALLER_QUIET:-}" ] || return 0; command -v notify-send >/dev/null 2>&1 && notify-send -a DapeOS "$1" "${2:-}" >/dev/null 2>&1 || true; }
 
 FILE="${1:-}"
 MODE="${2:-ask}"

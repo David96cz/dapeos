@@ -10,6 +10,12 @@ TYPES = [
     "application/x-appimage",
     "application/x-compressed-tar",
     "application/gzip",
+    "application/x-xz",
+    "application/x-lzma",
+    "application/x-bzip2",
+    "application/x-zstd",
+    "application/zstd",
+    "application/x-tar",
 ]
 DEFAULT = "dapeos-installer.desktop"
 

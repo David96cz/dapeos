@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -274,14 +275,65 @@ def desktop_sources(path, kind):
     return []
 
 
+def dpkg_owner(path):
+    try:
+        result = subprocess.run(["dpkg", "-S", path], capture_output=True, text=True)
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    for line in result.stdout.splitlines():
+        if ":" not in line:
+            continue
+        for name in line.split(":", 1)[0].split(","):
+            name = name.strip()
+            if name and re.match(r"^[a-z0-9][a-z0-9+._-]*$", name):
+                return name
+    return None
+
+
+def desktop_exec_file(path):
+    try:
+        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        return None
+    for line in lines:
+        if not line.startswith("Exec="):
+            continue
+        try:
+            tokens = shlex.split(line.split("=", 1)[1])
+        except ValueError:
+            tokens = line.split("=", 1)[1].split()
+        for token in tokens:
+            if not token or token.startswith("%") or token.startswith("-") or "=" in token:
+                continue
+            if token in ("env", "sh", "bash", "exec"):
+                continue
+            return token if os.path.isabs(token) else shutil.which(token)
+        break
+    return None
+
+
 def package_desktop_sources(package):
     try:
         files = subprocess.check_output(["dpkg", "-L", package], text=True,
                                         stderr=subprocess.DEVNULL).splitlines()
-        return [Path(item) for item in files
-                if item.startswith("/usr/share/applications/") and item.endswith(".desktop")]
+        entries = [Path(item) for item in files
+                   if item.startswith("/usr/share/applications/") and item.endswith(".desktop")]
     except Exception:
-        return []
+        entries = []
+    if entries:
+        return entries
+    # Some packages (Spotify) create their desktop entry in postinst, so it is
+    # not in the package file list. Find it by the Exec binary they own.
+    fallback = []
+    applications = Path("/usr/share/applications")
+    if applications.is_dir():
+        for desktop in applications.glob("*.desktop"):
+            executable = desktop_exec_file(desktop)
+            if executable and dpkg_owner(executable) == package:
+                fallback.append(desktop)
+    return fallback
 
 
 def add_package_shortcut(package):
@@ -592,7 +644,7 @@ class Installer(QDialog):
             self.pages.setCurrentWidget(self.confirm_page)
             return
         if self.kind == "deb":
-            self.start(["pkexec", "/usr/local/bin/dapeos-install-deb", str(self.path)])
+            self.start(["sudo", "-n", "/usr/local/bin/dapeos-install-deb", str(self.path)])
         elif self.kind == "appimage":
             self.start(["/usr/local/bin/dapeos-appimage", "--install", str(self.path)])
         else:
@@ -776,10 +828,10 @@ class PackageInstaller(QDialog):
         self.proc.finished.connect(self.finished)
         self.proc.errorOccurred.connect(self.failed)
         if self.package == "spotify":
-            self.proc.start("pkexec", ["/usr/local/bin/dapeos-install-spotify"])
+            self.proc.start("sudo", ["-n", "/usr/local/bin/dapeos-install-spotify"])
         else:
-            self.proc.start("pkexec", ["env", "DEBIAN_FRONTEND=noninteractive",
-                                      "apt-get", "install", "-y", self.package])
+            self.proc.start("sudo", ["-n", "env", "DEBIAN_FRONTEND=noninteractive",
+                                     "apt-get", "install", "-y", self.package])
 
     def finished(self, code, status=None):
         output = bytes(self.proc.readAllStandardError()).decode("utf-8", "replace")
