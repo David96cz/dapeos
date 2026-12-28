@@ -4,6 +4,7 @@ set -u
 FILE="${1:-}"
 [ -f "$FILE" ] || { echo "DapeOS: .deb file not found: $FILE" >&2; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
+PACKAGE="$(dpkg-deb -f "$FILE" Package 2>/dev/null || true)"
 
 if apt-get install -y "$FILE"; then
     exit 0
@@ -13,5 +14,11 @@ echo "DapeOS: resolving missing dependencies..." >&2
 apt-get -f install -y
 if apt-get install -y "$FILE"; then
     exit 0
+fi
+if [ -n "$PACKAGE" ]; then
+    echo "DapeOS: local package dependencies are unavailable; trying the distribution package $PACKAGE..." >&2
+    if apt-get install -y "$PACKAGE"; then
+        exit 0
+    fi
 fi
 exit 1

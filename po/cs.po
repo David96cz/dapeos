@@ -852,11 +852,7 @@ msgstr "Nainstalovat aplikaci „%s“ do Startu?"
 msgid "Install"
 msgstr "Nainstalovat"
 
-msgid "Minecraft Launcher"
-msgstr "Minecraft Launcher"
 
-msgid "Official Minecraft launcher"
-msgstr "Oficiální launcher Minecraftu"
 
 msgid "Application Installer"
 msgstr "Instalátor aplikací"

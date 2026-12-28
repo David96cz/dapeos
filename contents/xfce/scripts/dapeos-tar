@@ -77,15 +77,9 @@ else
     EXE="$(find "$SRC" -maxdepth 4 -type f -perm -u+x ! -name '*.so' ! -name '*.so.*' ! -name '*.sh' 2>/dev/null | head -n1)"
     EXE="${EXE#"$SRC"/}"
 fi
-if [ -z "$EXE" ] || [ ! -x "$SRC/$EXE" ]; then
-    NOTIFY "$(T 'No executable found in the archive')" "$BASE"
-    exit 1
-fi
-
 rm -rf "$APPS"
 mkdir -p "$APPS" "$HOME/.local/share/applications"
 cp -a "$SRC"/. "$APPS"/
-chmod +x "$APPS/$EXE"
 
 DESKTOP_SRC="$(find "$APPS" -maxdepth 10 -type f -name '*.desktop' 2>/dev/null | head -n1)"
 APPNAME="$NAME"
@@ -101,20 +95,38 @@ if [ -n "$DESKTOP_SRC" ]; then
     V="$(grep -m1 '^Categories=' "$DESKTOP_SRC" | cut -d= -f2-)"
     [ -n "$V" ] && CATEGORIES="$V"
     ICON_NAME="$(grep -m1 '^Icon=' "$DESKTOP_SRC" | cut -d= -f2-)"
-fi
-ICON="application-x-executable"
-if [ -n "$ICON_NAME" ]; then
-    if [ -f "$ICON_NAME" ]; then
-        ICON="$ICON_NAME"
-    else
-        BASEICON="$(basename "$ICON_NAME")"
-        FOUND="$(find "$APPS" -maxdepth 10 -type f \( -name "$BASEICON.png" -o -name "$BASEICON.svg" -o -name "$BASEICON.xpm" \) 2>/dev/null | head -n1)"
-        [ -n "$FOUND" ] && ICON="$FOUND"
+    EXEC_LINE="$(grep -m1 '^Exec=' "$DESKTOP_SRC" | cut -d= -f2- | sed 's/%[fFuUdDnNickvm]//g; s/^ *//')"
+    set -- $EXEC_LINE
+    if [ "$#" -gt 0 ]; then
+        CAND="${1#./}"
+        CAND="${CAND#\"}"
+        CAND="${CAND%\"}"
+        case "$CAND" in
+            "$APPS"/*) CAND="${CAND#"$APPS"/}" ;;
+        esac
+        if [ -f "$APPS/$CAND" ]; then
+            EXE="$CAND"
+        fi
     fi
 fi
-if [ "$ICON" = "application-x-executable" ]; then
-    FOUND="$(find "$APPS" -maxdepth 10 -type f \( -name '*.png' -o -name '*.svg' \) 2>/dev/null | head -n1)"
-    [ -n "$FOUND" ] && ICON="$FOUND"
+case "$APPNAME" in
+    *" Setup") APPNAME="${APPNAME% Setup}" ;;
+esac
+ICON="application-x-executable"
+GENERIC_ICON=no
+case "$ICON_NAME" in
+    ""|application-x-executable|web-browser|system-software-install) GENERIC_ICON=yes ;;
+esac
+if [ -n "$ICON_NAME" ] && [ "$GENERIC_ICON" = "no" ]; then
+    case "$ICON_NAME" in
+        /*) [ -f "$ICON_NAME" ] && ICON="$ICON_NAME" ;;
+        ./*) [ -f "$APPS/${ICON_NAME#./}" ] && ICON="$APPS/${ICON_NAME#./}" ;;
+        *)
+            BASEICON="$(basename "$ICON_NAME")"
+            FOUND="$(find "$APPS" -maxdepth 10 -type f \( -name "$BASEICON.png" -o -name "$BASEICON.svg" -o -name "$BASEICON.xpm" \) 2>/dev/null | head -n1)"
+            if [ -n "$FOUND" ]; then ICON="$FOUND"; else ICON="$ICON_NAME"; fi
+            ;;
+    esac
 fi
 if [ "$ICON" = "application-x-executable" ]; then
     for CAND in "$(basename "$EXE")" "$SLUG" "$NAME"; do
@@ -126,14 +138,15 @@ if [ "$ICON" = "application-x-executable" ]; then
         fi
     done
 fi
-LOWER="$(printf '%s %s' "$NAME" "$SLUG" | tr '[:upper:]' '[:lower:]')"
-case "$LOWER" in
-    *minecraft*)
-        [ -n "$DESKTOP_SRC" ] || APPNAME="$(T 'Minecraft Launcher')"
-        [ "$CATEGORIES" = "Utility;" ] && CATEGORIES="Game;"
-        [ -n "$COMMENT" ] || COMMENT="$(T 'Official Minecraft launcher')"
-        ;;
-esac
+if [ "$ICON" = "application-x-executable" ]; then
+    FOUND="$(find "$APPS" -maxdepth 10 -type f \( -name '*.png' -o -name '*.svg' \) -printf '%s %p\n' 2>/dev/null | sort -n | tail -n1 | cut -d' ' -f2-)"
+    [ -n "$FOUND" ] && ICON="$FOUND"
+fi
+if [ -z "$EXE" ] || [ ! -f "$APPS/$EXE" ]; then
+    echo "$(T 'No executable found in the archive')" >&2
+    exit 1
+fi
+chmod +x "$APPS/$EXE" 2>/dev/null || true
 DESKTOP="$HOME/.local/share/applications/dapeos-tar-$SLUG.desktop"
 cat > "$DESKTOP" <<DESK
 [Desktop Entry]
@@ -141,6 +154,7 @@ Type=Application
 Name=$APPNAME
 Comment=$COMMENT
 Exec="$APPS/$EXE" %U
+Path=$APPS
 Icon=$ICON
 Categories=$CATEGORIES
 Terminal=false
@@ -148,5 +162,6 @@ StartupNotify=true
 X-DapeOS-Tar=true
 DESK
 chmod 755 "$DESKTOP"
+chmod +x "$APPS/$EXE" 2>/dev/null || true
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
 NOTIFY "$(T 'Application installed to Start menu')" "$APPNAME"

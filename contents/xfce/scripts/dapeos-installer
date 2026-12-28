@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """DapeOS application installer for .deb, AppImage and tar archives."""
+import json
 import os
 import re
 import shutil
@@ -27,6 +28,24 @@ except Exception:
     apply_theme = lambda app=None: False
     install_theme_watch = lambda app=None: None
     is_dark = lambda: False
+
+
+INSTALLER_SETTINGS = Path.home() / ".config/dapeos/installer.json"
+
+
+def desktop_icon_preference():
+    try:
+        return bool(json.loads(INSTALLER_SETTINGS.read_text(encoding="utf-8")).get("desktop_icon", True))
+    except Exception:
+        return True
+
+
+def save_desktop_icon_preference(value):
+    try:
+        INSTALLER_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+        INSTALLER_SETTINGS.write_text(json.dumps({"desktop_icon": bool(value)}, indent=2), encoding="utf-8")
+    except Exception:
+        pass
 
 
 def kind_of(path):
@@ -95,6 +114,20 @@ def find_icon(root, icon):
     return ""
 
 
+def find_best_image(root):
+    best = None
+    best_size = -1
+    for suffix in (".png", ".svg"):
+        for path in root.rglob("*" + suffix):
+            try:
+                size = path.stat().st_size
+                if size > best_size:
+                    best, best_size = path, size
+            except OSError:
+                pass
+    return str(best) if best else ""
+
+
 def find_executable(root):
     if (root / "AppRun").is_file():
         return root / "AppRun"
@@ -160,17 +193,31 @@ def make_preview(path, kind):
             if meta:
                 name = meta.get("Name[cs]" if os.environ.get("LANG", "").startswith("cs") else "Name", "")
                 name = name or meta.get("Name")
-                icon_path = find_icon(root, meta.get("Icon", ""))
+                icon_name = meta.get("Icon", "")
+                icon_path = find_icon(root, icon_name)
+                if not icon_path and icon_name in ("application-x-executable", "web-browser", "system-software-install", ""):
+                    icon_path = find_best_image(root)
                 if icon_path:
                     pix = QPixmap(icon_path)
                     if not pix.isNull():
                         icon = QIcon(pix)
+        if name and name.endswith(" Setup"):
+            name = name[:-6]
         if not name:
             name = clean_name(path.name)
         if icon.isNull():
             exe = find_executable(root)
-            candidates = [exe.stem if exe else "", path.stem, clean_name(path.name), name]
+            candidates = []
+            if meta:
+                candidates.append(meta.get("Icon", ""))
+            candidates += [exe.stem if exe else "", path.stem, clean_name(path.name), name]
             icon = theme_icon(candidates)
+        if icon.isNull():
+            best = find_best_image(root)
+            if best:
+                pix = QPixmap(best)
+                if not pix.isNull():
+                    icon = QIcon(pix)
         if icon.isNull():
             icon = QIcon.fromTheme("application-x-executable")
     finally:
@@ -225,6 +272,29 @@ def desktop_sources(path, kind):
         except Exception:
             return []
     return []
+
+
+def package_desktop_sources(package):
+    try:
+        files = subprocess.check_output(["dpkg", "-L", package], text=True,
+                                        stderr=subprocess.DEVNULL).splitlines()
+        return [Path(item) for item in files
+                if item.startswith("/usr/share/applications/") and item.endswith(".desktop")]
+    except Exception:
+        return []
+
+
+def add_package_shortcut(package):
+    target = desktop_directory()
+    for source in package_desktop_sources(package):
+        if not source.is_file():
+            continue
+        try:
+            destination = target / source.name
+            shutil.copy2(source, destination)
+            destination.chmod(destination.stat().st_mode | 0o111)
+        except OSError:
+            pass
 
 
 def add_desktop_shortcut(path, kind, since=None):
@@ -352,7 +422,9 @@ class Installer(QDialog):
         layout.addLayout(row)
         layout.addSpacing(6)
         self.desktop_check = QCheckBox(_("Add icon to desktop"))
-        self.desktop_check.setChecked(True)
+        self.desktop_check.setChecked(desktop_icon_preference())
+        self.desktop_check.stateChanged.connect(
+            lambda: save_desktop_icon_preference(self.desktop_check.isChecked()))
         layout.addWidget(self.desktop_check)
         layout.addSpacing(6)
 
@@ -585,7 +657,7 @@ class PackageInstaller(QDialog):
         self.proc = None
         self.setWindowTitle(_("Application Installer"))
         self.setWindowIcon(QIcon.fromTheme("system-software-install"))
-        self.setFixedSize(560, 300)
+        self.setFixedSize(560, 340)
         self.setStyleSheet(self.style_sheet())
         self.pages = QStackedWidget(self)
         self.action_page = QFrame()
@@ -643,6 +715,11 @@ class PackageInstaller(QDialog):
         text.addWidget(title)
         text.addWidget(subtitle)
         layout.addLayout(row)
+        self.desktop_check = QCheckBox(_("Add icon to desktop"))
+        self.desktop_check.setChecked(desktop_icon_preference())
+        self.desktop_check.stateChanged.connect(
+            lambda: save_desktop_icon_preference(self.desktop_check.isChecked()))
+        layout.addWidget(self.desktop_check)
         self.primary = QPushButton(_("Reinstall") if package_is_installed(self.package) else _("Install"))
         self.primary.setObjectName("primary")
         self.primary.clicked.connect(self.start_install)
@@ -708,6 +785,8 @@ class PackageInstaller(QDialog):
         output = bytes(self.proc.readAllStandardError()).decode("utf-8", "replace")
         output += bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace")
         if code == 0:
+            if self.desktop_check.isChecked():
+                add_package_shortcut(package_name(self.package))
             self.result_title.setText(_("Done"))
             self.result_text.setText(_("The application was installed."))
             self.result_detail.setText("")
