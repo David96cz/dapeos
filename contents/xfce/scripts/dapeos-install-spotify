@@ -1,0 +1,13 @@
+#!/bin/sh
+# Install Spotify from Spotify's official Debian repository (no Snap).
+set -e
+export DEBIAN_FRONTEND=noninteractive
+apt-get install -y ca-certificates curl gnupg >/dev/null
+install -d -m 755 /etc/apt/keyrings
+curl -fsSL https://download.spotify.com/debian/pubkey_5384CE82BA52C83A.asc \
+    | gpg --dearmor --yes -o /etc/apt/keyrings/spotify.gpg
+cat > /etc/apt/sources.list.d/spotify.list <<'EOF'
+deb [signed-by=/etc/apt/keyrings/spotify.gpg] https://repository.spotify.com stable non-free
+EOF
+apt-get update
+apt-get install -y spotify-client
