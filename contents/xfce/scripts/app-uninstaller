@@ -194,6 +194,19 @@ def package_owner_for_desktop(filepath):
     return None
 
 
+def sudo_needs_password():
+    try:
+        return subprocess.run(["sudo", "-n", "true"], stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL).returncode != 0
+    except OSError:
+        return True
+
+
+def password_failed(output):
+    text = (output or "").lower()
+    return "incorrect password" in text or "sorry, try again" in text
+
+
 # --- VLÁKNO PRO ODINSTALACI NA POZADÍ ---
 class Spinner(QWidget):
     def __init__(self, size=18, parent=None):
@@ -227,12 +240,13 @@ class Spinner(QWidget):
 class UninstallWorker(QThread):
     finished = pyqtSignal(int, str, str, str, bool)
 
-    def __init__(self, filepath, app_name, filename, is_wine=False):
+    def __init__(self, filepath, app_name, filename, is_wine=False, password=None):
         super().__init__()
         self.filepath = filepath # U Wine aplikací to obsahuje ID klíče
         self.app_name = app_name
         self.filename = filename
         self.is_wine = is_wine
+        self.password = password
 
     def run(self):
         if self.is_wine:
@@ -262,8 +276,16 @@ class UninstallWorker(QThread):
                 cmd = ("DEBIAN_FRONTEND=noninteractive apt-get remove --purge -y "
                        f"{shlex.quote(pkg_name)}; rc=$?; apt-get autoremove -y; exit $rc")
 
-                # DapeOS uses passwordless sudo for the desktop user.
-                result = subprocess.run(["sudo", "-n", "bash", "-c", cmd])
+                if self.password is not None:
+                    result = subprocess.run(
+                        ["sudo", "-S", "-p", "", "-k", "bash", "-c", cmd],
+                        input=self.password + "\n", capture_output=True, text=True)
+                    if result.returncode != 0 and password_failed(result.stderr):
+                        self.finished.emit(3, self.filepath, self.app_name, self.filename, False)
+                        return
+                else:
+                    result = subprocess.run(["sudo", "-n", "bash", "-c", cmd],
+                                            capture_output=True, text=True)
                 if result.returncode == 0:
                     remove_desktop_shortcut(self.filename)
                 self.finished.emit(result.returncode, self.filepath, self.app_name, self.filename, False)
@@ -467,6 +489,28 @@ class AppUninstaller(QWidget):
         self.status_label.hide()
         layout.addWidget(self.status_label)
 
+        self.auth_box = QFrame()
+        self.auth_box.setObjectName("confirmBox")
+        auth_layout = QVBoxLayout(self.auth_box)
+        auth_layout.setContentsMargins(0, 0, 0, 0)
+        auth_label = QLabel(_("Enter the administrator password to continue."))
+        auth_label.setWordWrap(True)
+        self.auth_password = QLineEdit()
+        self.auth_password.setEchoMode(QLineEdit.Password)
+        self.auth_password.setPlaceholderText(_("Password"))
+        self.auth_password.returnPressed.connect(self.submit_password)
+        self.auth_button = QPushButton(_("Uninstall"))
+        self.auth_button.setObjectName("btnConfirm")
+        self.auth_button.clicked.connect(self.submit_password)
+        self.auth_error = QLabel("")
+        self.auth_error.setStyleSheet("color: #c62828;")
+        auth_layout.addWidget(auth_label)
+        auth_layout.addWidget(self.auth_password)
+        auth_layout.addWidget(self.auth_button)
+        auth_layout.addWidget(self.auth_error)
+        self.auth_box.hide()
+        layout.addWidget(self.auth_box)
+
         self.btn_uninstall = QPushButton(_("Uninstall selected program"))
         self.btn_uninstall.setObjectName("btnUninstall")
         self.btn_uninstall.setCursor(Qt.PointingHandCursor)
@@ -652,11 +696,37 @@ class AppUninstaller(QWidget):
         self.confirm_box.hide()
         self.app_list.setEnabled(False)
         self.btn_uninstall.hide()
+        if (not self.pending_wine
+                and str(self.pending_filepath).startswith("/usr/share/applications")
+                and sudo_needs_password()):
+            self.status_label.setText(_("Enter the administrator password to continue."))
+            self.status_label.setStyleSheet("")
+            self.status_label.show()
+            self.auth_error.setText("")
+            self.auth_password.clear()
+            self.auth_box.show()
+            self.auth_password.setFocus()
+            return
+        self.start_uninstall(None)
+
+    def submit_password(self):
+        password = self.auth_password.text()
+        if not password:
+            self.auth_error.setText(_("Enter the administrator password."))
+            return
+        self.auth_password.clear()
+        self.start_uninstall(password)
+
+    def start_uninstall(self, password):
+        self.auth_box.hide()
+        self.app_list.setEnabled(False)
+        self.btn_uninstall.hide()
         self.status_label.setText(_("Uninstalling...") if not self.pending_wine else _("Starting uninstaller..."))
         self.status_label.setStyleSheet("")
         self.status_label.show()
         self._start_row_spin(self.pending_item, self.pending_name)
-        self.worker = UninstallWorker(self.pending_filepath, self.pending_name, self.pending_filename, self.pending_wine)
+        self.worker = UninstallWorker(self.pending_filepath, self.pending_name,
+                                      self.pending_filename, self.pending_wine, password)
         self.worker.finished.connect(self.on_uninstall_finished)
         self.worker.start()
 
@@ -669,6 +739,16 @@ class AppUninstaller(QWidget):
 
     def on_uninstall_finished(self, returncode, filepath, app_name, filename, is_wine):
         self._stop_row_spin()
+        if returncode == 3:
+            self.status_label.setText(_("Enter the administrator password to continue."))
+            self.status_label.setStyleSheet("")
+            self.status_label.show()
+            self.auth_error.setText(_("Wrong password. Try again."))
+            self.auth_password.clear()
+            self.auth_box.show()
+            self.auth_password.setFocus()
+            return
+        self.auth_box.hide()
         # 1. Okamžité obnovení tlačítek a seznamu
         self.btn_uninstall.show()
         self.btn_uninstall.setEnabled(True)

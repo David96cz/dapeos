@@ -958,3 +958,21 @@ msgstr "Mezera mezi ikonami systémového traye"
 
 msgid "This archive contains source code, not a ready application. Download a .deb or AppImage, or install the app from a repository."
 msgstr "Tento archiv obsahuje zdrojový kód, ne hotovou aplikaci. Stáhni .deb nebo AppImage, případně aplikaci nainstaluj z repozitáře."
+
+msgid "Administrator password required"
+msgstr "Je vyžadováno heslo správce"
+
+msgid "Enter the administrator password to continue."
+msgstr "Pro pokračování zadejte heslo správce."
+
+msgid "Password"
+msgstr "Heslo"
+
+msgid "Continue"
+msgstr "Pokračovat"
+
+msgid "Wrong password. Try again."
+msgstr "Nesprávné heslo. Zkus to znovu."
+
+msgid "Enter the administrator password."
+msgstr "Zadej heslo správce."
