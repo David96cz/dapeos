@@ -164,6 +164,13 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
     install -d -m 755 "$USER_HOME/.config/autostart"
     rm -f "$USER_HOME/.config/autostart/lxpolkit.desktop"
     rm -f "$USER_HOME/.local/share/applications/dapeos-appimage.desktop" "$USER_HOME/.local/share/applications/dapeos-tar.desktop"
+    if [ -f "$ROOT/contents/xfce/config/gtk-3.0/gtk.css" ]; then
+        mkdir -p "$USER_HOME/.config/gtk-3.0"
+        if ! grep -q 'XfdesktopIconView-ellipsize-icon-labels' "$USER_HOME/.config/gtk-3.0/gtk.css" 2>/dev/null; then
+            cat "$ROOT/contents/xfce/config/gtk-3.0/gtk.css" >> "$USER_HOME/.config/gtk-3.0/gtk.css"
+        fi
+        chown -R "$SUDO_USER:$SUDO_USER" "$USER_HOME/.config/gtk-3.0" 2>/dev/null || true
+    fi
     cat > "$USER_HOME/.config/autostart/dapeos-superkey.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application

@@ -1,0 +1,5 @@
+/* Show full desktop icon labels instead of ellipsizing them. */
+XfdesktopIconView.view {
+    -XfdesktopIconView-ellipsize-icon-labels: 0;
+    -XfdesktopIconView-cell-text-width-proportion: 2.5;
+}

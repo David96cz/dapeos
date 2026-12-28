@@ -3,6 +3,7 @@
   <mime-type type="application/x-dapeos-appimage">
     <comment>AppImage application</comment>
     <comment xml:lang="cs">Aplikace AppImage</comment>
+    <icon name="dapeos-logo"/>
     <magic priority="80">
       <match type="string" offset="8" value="AI\x02"/>
     </magic>
@@ -11,5 +12,23 @@
     </magic>
     <glob pattern="*.AppImage" weight="80"/>
     <glob pattern="*.appimage" weight="80"/>
+  </mime-type>
+  <mime-type type="application/vnd.debian.binary-package">
+    <icon name="dapeos-logo"/>
+  </mime-type>
+  <mime-type type="application/x-compressed-tar">
+    <icon name="dapeos-logo"/>
+  </mime-type>
+  <mime-type type="application/gzip">
+    <icon name="dapeos-logo"/>
+  </mime-type>
+  <mime-type type="application/x-tar">
+    <icon name="dapeos-logo"/>
+  </mime-type>
+  <mime-type type="application/x-pie-executable">
+    <icon name="dapeos-logo"/>
+  </mime-type>
+  <mime-type type="application/x-appimage">
+    <icon name="dapeos-logo"/>
   </mime-type>
 </mime-info>

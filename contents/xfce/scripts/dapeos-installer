@@ -286,6 +286,7 @@ class Installer(QDialog):
         self.build_action_page()
         self.build_confirm_page()
         self.build_progress_page()
+        self.build_result_page()
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
         root.addWidget(self.pages)
@@ -306,6 +307,10 @@ class Installer(QDialog):
             QPushButton#primary {{ background: #2a7fca; color: white; border: none; font-weight: 600; }}
             QPushButton#primary:hover {{ background: #1f6fb5; }}
             QPushButton#secondary {{ background: {card}; color: {text}; border: 1px solid {muted}; }}
+            QPushButton#danger {{ background: #d32f2f; color: white; border: none; font-weight: 600; }}
+            QPushButton#danger:hover {{ background: #b71c1c; }}
+            QPushButton#success {{ background: #2e7d32; color: white; border: none; font-weight: 600; }}
+            QPushButton#success:hover {{ background: #1b5e20; }}
             QProgressBar {{ border: none; background: {card}; height: 6px; border-radius: 3px; }}
             QProgressBar::chunk {{ background: #2a7fca; border-radius: 3px; }}
         """)
@@ -385,17 +390,17 @@ class Installer(QDialog):
         text.addWidget(subtitle)
         row.addLayout(text, 1)
         layout.addLayout(row)
-        question = QLabel(_("Do you want to reinstall it?"))
+        question = QLabel(_("Do you really want to reinstall the application?"))
         question.setObjectName("status")
         layout.addWidget(question)
-        confirm = QPushButton(_("Reinstall"))
-        confirm.setObjectName("primary")
-        confirm.clicked.connect(self.confirm_reinstall)
-        cancel = QPushButton(_("Cancel"))
-        cancel.setObjectName("secondary")
-        cancel.clicked.connect(self.cancel_reinstall)
-        layout.addWidget(confirm)
-        layout.addWidget(cancel)
+        no_button = QPushButton(_("No"))
+        no_button.setObjectName("danger")
+        no_button.clicked.connect(self.cancel_reinstall)
+        yes_button = QPushButton(_("Yes"))
+        yes_button.setObjectName("success")
+        yes_button.clicked.connect(self.confirm_reinstall)
+        layout.addWidget(no_button)
+        layout.addWidget(yes_button)
 
     def build_progress_page(self):
         layout = QVBoxLayout(self.progress_page)
@@ -467,24 +472,40 @@ class Installer(QDialog):
         self.proc.errorOccurred.connect(self.failed)
         self.proc.start(command[0], command[1:])
 
-    def finished(self, code, status):
-        output = bytes(self.proc.readAllStandardError()).decode("utf-8", "replace")
-        output += bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace")
-        if code == 0:
-            self.result_title.setText(_("Done"))
-            self.result_text.setText(_("The application was installed."))
-            self.result_detail.setText("")
-            if my_tar_portable(self.path, self.proc):
-                self.result_text.setText(_("The folder was extracted."))
+    def finished(self, code, status=None):
+        try:
+            output = bytes(self.proc.readAllStandardError()).decode("utf-8", "replace")
+            output += bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace")
+            if code == 0:
+                self.result_title.setText(_("Done"))
+                self.result_text.setText(_("The application was installed."))
+                self.result_detail.setText("")
+                if my_tar_portable(self.path, self.proc):
+                    self.result_text.setText(_("The folder was extracted."))
+                else:
+                    if self.desktop_check.isChecked():
+                        try:
+                            self.add_desktop_shortcut()
+                        except Exception as exc:
+                            self.result_detail.setText(_("The desktop shortcut could not be created.") + " " + str(exc))
+                    try:
+                        if any(item.is_file() for item in desktop_sources(self.path, self.kind)):
+                            self.open_button.show()
+                    except Exception:
+                        pass
             else:
-                if self.desktop_check.isChecked():
-                    self.add_desktop_shortcut()
-                if any(item.is_file() for item in desktop_sources(self.path, self.kind)):
-                    self.open_button.show()
-        else:
+                self.result_title.setText(_("Installation failed"))
+                self.result_text.setText(_("Nothing was changed."))
+                self.result_detail.setText(output.strip()[-1600:])
+        except Exception as exc:
+            try:
+                with open("/tmp/dapeos-installer.log", "a", encoding="utf-8") as log:
+                    log.write(str(exc) + "\n")
+            except OSError:
+                pass
             self.result_title.setText(_("Installation failed"))
-            self.result_text.setText(_("Nothing was changed."))
-            self.result_detail.setText(output.strip()[-1600:])
+            self.result_text.setText(_("The installer encountered an error."))
+            self.result_detail.setText(str(exc))
         self.pages.setCurrentWidget(self.result_page)
 
     def failed(self, error):

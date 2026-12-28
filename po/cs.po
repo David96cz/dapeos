@@ -938,3 +938,18 @@ msgstr "Chceš ji přeinstalovat?"
 
 msgid "Open application"
 msgstr "Otevřít aplikaci"
+
+msgid "Do you really want to reinstall the application?"
+msgstr "Opravdu chcete aplikaci přeinstalovat?"
+
+msgid "No"
+msgstr "Ne"
+
+msgid "Yes"
+msgstr "Ano"
+
+msgid "The desktop shortcut could not be created."
+msgstr "Zástupce na ploše se nepodařilo vytvořit."
+
+msgid "The installer encountered an error."
+msgstr "Instalátor narazil na chybu."

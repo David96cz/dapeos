@@ -98,6 +98,13 @@ dapeos_session_setup() {
     if [ -f "$CONTENTS_DIR/xfce/config/dapeos-settings.desktop" ]; then
         install -m 644 "$CONTENTS_DIR/xfce/config/dapeos-settings.desktop" /usr/share/applications/dapeos-settings.desktop
     fi
+    if [ -f "$CONTENTS_DIR/xfce/config/gtk-3.0/gtk.css" ]; then
+        mkdir -p "$USER_HOME/.config/gtk-3.0"
+        if ! grep -q 'XfdesktopIconView-ellipsize-icon-labels' "$USER_HOME/.config/gtk-3.0/gtk.css" 2>/dev/null; then
+            cat "$CONTENTS_DIR/xfce/config/gtk-3.0/gtk.css" >> "$USER_HOME/.config/gtk-3.0/gtk.css"
+        fi
+        chown -R "$REAL_USER:$REAL_USER" "$USER_HOME/.config/gtk-3.0" 2>/dev/null || true
+    fi
     if [ -f "$CONTENTS_DIR/xfce/config/dapeos-installer.desktop" ]; then
         install -m 644 "$CONTENTS_DIR/xfce/config/dapeos-installer.desktop" /usr/share/applications/dapeos-installer.desktop
     fi
