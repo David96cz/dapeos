@@ -23,6 +23,40 @@ from PyQt5.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
 from PyQt5.QtCore import Qt, QRectF, QSize, QThread, QTimer, pyqtSignal
 from PyQt5.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 
+def desktop_directories():
+    dirs = []
+    try:
+        out = subprocess.check_output(["xdg-user-dir", "DESKTOP"], text=True, stderr=subprocess.DEVNULL).strip()
+        if out:
+            dirs.append(out)
+    except Exception:
+        pass
+    dirs.extend([os.path.expanduser("~/Plocha"), os.path.expanduser("~/Desktop")])
+    return [d for d in dirs if d and os.path.isdir(d)]
+
+
+def remove_desktop_shortcut(filename):
+    if not filename:
+        return
+    for folder in desktop_directories():
+        path = os.path.join(folder, filename)
+        if os.path.isfile(path):
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+
+def local_app_dir(filepath):
+    base = os.path.basename(filepath or "")
+    for prefix in ("dapeos-appimage-", "dapeos-tar-"):
+        if base.startswith(prefix) and base.endswith(".desktop"):
+            slug = base[len(prefix):-len(".desktop")]
+            if slug:
+                return os.path.expanduser(os.path.join("~/.local/share/dapeos/apps", slug))
+    return None
+
+
 # --- POMOCNÁ FUNKCE PRO EXTRAKCI IKON Z WINDOWS EXE SOUBORŮ ---
 # Musí být ZDE nahoře, MIMO všechny třídy!
 def extract_wine_icon(win_path, app_name):
@@ -166,6 +200,8 @@ class UninstallWorker(QThread):
                 sudo_bin = "pkexec" if shutil.which("pkexec") else "lxqt-sudo"
                 
                 result = subprocess.run([sudo_bin, "bash", "-c", cmd])
+                if result.returncode == 0:
+                    remove_desktop_shortcut(self.filename)
                 self.finished.emit(result.returncode, self.filepath, self.app_name, self.filename, False)
 
             else:
@@ -175,9 +211,13 @@ class UninstallWorker(QThread):
 
     def remove_local(self):
         try:
+            app_dir = local_app_dir(self.filepath)
             os.remove(self.filepath)
+            if app_dir and os.path.isdir(app_dir):
+                shutil.rmtree(app_dir, ignore_errors=True)
+            remove_desktop_shortcut(self.filename)
             self.finished.emit(0, self.filepath, self.app_name, self.filename, False)
-        except:
+        except Exception:
             self.finished.emit(1, self.filepath, self.app_name, self.filename, False)
 
 
@@ -194,11 +234,17 @@ class AppUninstaller(QWidget):
         self.initUI()
         self.load_apps()
         self.select_preselected()
+        self._snapshot = self.desktop_snapshot()
+        self.refresh_timer = QTimer(self)
+        self.refresh_timer.timeout.connect(self.refresh_if_changed)
+        self.refresh_timer.start(2500)
 
     def select_preselected(self):
-        if not self.preselected:
-            return
-        target = os.path.basename(self.preselected).lower()
+        if self.preselected:
+            self.select_filename(self.preselected)
+
+    def select_filename(self, name):
+        target = os.path.basename(str(name)).lower()
         for i in range(self.app_list.count()):
             item = self.app_list.item(i)
             filename = str(item.data(Qt.UserRole + 1) or "").lower()
@@ -208,6 +254,45 @@ class AppUninstaller(QWidget):
                 self.app_list.scrollToItem(item)
                 self.app_list.setFocus()
                 return
+
+    def desktop_snapshot(self):
+        snapshot = []
+        paths = [
+            "/usr/share/applications",
+            os.path.expanduser("~/.local/share/applications"),
+            self.unremovable_file,
+        ]
+        for path in paths:
+            try:
+                if os.path.isdir(path):
+                    for entry in os.scandir(path):
+                        if entry.name.endswith(".desktop"):
+                            snapshot.append((entry.path, entry.stat().st_mtime_ns))
+                elif os.path.isfile(path):
+                    snapshot.append((path, os.stat(path).st_mtime_ns))
+            except OSError:
+                pass
+        return tuple(sorted(snapshot))
+
+    def refresh_if_changed(self):
+        if self.confirm_box.isVisible():
+            return
+        if self.worker is not None and self.worker.isRunning():
+            return
+        if self._spin_item is not None:
+            return
+        snapshot = self.desktop_snapshot()
+        if snapshot == self._snapshot:
+            return
+        current = self.app_list.currentItem()
+        selected = current.data(Qt.UserRole + 1) if current else None
+        search = self.search_bar.text()
+        self.load_apps()
+        self._snapshot = snapshot
+        if selected:
+            self.select_filename(selected)
+        if search:
+            self.search_bar.setText(search)
 
     def load_blacklist(self):
         blacklist = []
@@ -579,6 +664,9 @@ if __name__ == '__main__':
     install_theme_watch(app)
     QIcon.setThemeName("Papirus")
     QIcon.setFallbackThemeName("hicolor")
-    window = AppUninstaller()
+    preselected = None
+    if len(sys.argv) >= 3 and sys.argv[1] == "--select":
+        preselected = sys.argv[2]
+    window = AppUninstaller(preselected)
     window.show()
     sys.exit(app.exec_())

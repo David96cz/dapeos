@@ -81,6 +81,9 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-installer" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-installer" /usr/local/bin/dapeos-installer
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-appimage-run" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-appimage-run" /usr/local/bin/dapeos-appimage-run
+fi
 if [ -f "$ROOT/contents/xfce/scripts/app-uninstaller" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/app-uninstaller" /usr/local/bin/app-uninstaller
 fi
@@ -176,6 +179,12 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
     install -d -m 755 "$USER_HOME/.config/autostart"
     rm -f "$USER_HOME/.config/autostart/lxpolkit.desktop"
     rm -f "$USER_HOME/.local/share/applications/dapeos-appimage.desktop" "$USER_HOME/.local/share/applications/dapeos-tar.desktop"
+    for _f in "$USER_HOME"/.local/share/applications/dapeos-appimage-*.desktop; do
+        [ -f "$_f" ] || continue
+        _slug="${_f##*/dapeos-appimage-}"; _slug="${_slug%.desktop}"
+        sed -i "s|^Exec=.*|Exec=/usr/local/bin/dapeos-appimage-run ${_slug} %U|" "$_f"
+        sed -i '/^Path=/d' "$_f"
+    done
     if [ -f "$ROOT/contents/xfce/config/gtk-3.0/gtk.css" ]; then
         mkdir -p "$USER_HOME/.config/gtk-3.0"
         if [ -f "$USER_HOME/.config/gtk-3.0/gtk.css" ]; then

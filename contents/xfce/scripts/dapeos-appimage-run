@@ -1,0 +1,10 @@
+#!/bin/sh
+# Run an installed AppImage through its extracted AppRun.
+# WhiskerMenu does not reliably honor the desktop entry's Path= field.
+slug="${1:-}"
+[ -n "$slug" ] || exit 1
+shift
+dir="${HOME:-/home/$(id -un)}/.local/share/dapeos/apps/$slug"
+[ -x "$dir/AppRun" ] || exit 1
+cd "$dir" || exit 1
+exec ./AppRun "$@"
