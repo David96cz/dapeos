@@ -71,3 +71,65 @@
  
    systray_box_size_get_max_child_size (box, &rows, &icon_size, &row_size, &offset);
  
+--- a/plugins/systray/sn-box.c
++++ b/plugins/systray/sn-box.c
+@@ -29,8 +29,33 @@
+ 
+ #include "libxfce4panel/libxfce4panel.h"
+ 
++#define DAPEOS_DEFAULT_SYSTRAY_GAP (4)
+ 
++static gint
++dapeos_systray_gap (void)
++{
++  gchar *path = g_build_filename (g_get_user_config_dir (), "dapeos", "tray.json", NULL);
++  gchar *data = NULL;
++  gint gap = DAPEOS_DEFAULT_SYSTRAY_GAP;
+ 
++  if (g_file_get_contents (path, &data, NULL, NULL))
++    {
++      gchar *p = strstr (data, "\"systray_gap\"");
++      if (p)
++        {
++          p = strchr (p, ':');
++          if (p)
++            gap = CLAMP (atoi (p + 1), 0, 32);
++        }
++    }
++
++  g_free (data);
++  g_free (path);
++  return gap;
++}
++
++
++
+ static void
+ sn_box_get_property (GObject *object,
+                      guint prop_id,
+@@ -368,11 +393,13 @@
+   gint panel_size, config_nrows, icon_size, hx_size, hy_size, nrows;
+   gboolean single_row, single_horizontal, square_icons, rect_child;
+   gint total_length, column_length, item_length, row;
++  gint spacing;
+   GtkRequisition child_req;
+   GtkAllocation child_alloc;
+ 
+   gint n_hidden_children = 0, n_visible_children = 0;
+ 
++  spacing = dapeos_systray_gap ();
+   panel_size = sn_config_get_panel_size (box->config);
+   config_nrows = sn_config_get_nrows (box->config);
+   icon_size = sn_config_get_icon_size (box->config);
+@@ -420,9 +447,9 @@
+           if (horizontal)
+             {
+               if (square_icons && (!rect_child || (config_nrows >= 2 && !single_row)))
+-                item_length = hx_size;
++                item_length = hx_size + spacing;
+               else
+-                item_length = MAX (hx_size, child_req.width);
++                item_length = MAX (hx_size, child_req.width) + spacing;
+ 
+               column_length = MAX (column_length, item_length);
+               single_horizontal = FALSE;
