@@ -493,12 +493,6 @@ class Installer(QDialog):
                             self.open_button.show()
                     except Exception:
                         pass
-                    try:
-                        subprocess.Popen(["/usr/local/bin/dapeos-panel-restart"],
-                                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                         start_new_session=True)
-                    except OSError:
-                        pass
             else:
                 self.result_title.setText(_("Installation failed"))
                 self.result_text.setText(_("Nothing was changed."))
