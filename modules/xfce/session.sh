@@ -100,6 +100,9 @@ dapeos_session_setup() {
     fi
     if [ -f "$CONTENTS_DIR/xfce/config/gtk-3.0/gtk.css" ]; then
         mkdir -p "$USER_HOME/.config/gtk-3.0"
+        if [ -f "$USER_HOME/.config/gtk-3.0/gtk.css" ]; then
+            sed -i '/XfdesktopIconView-cell-text-width-proportion/d' "$USER_HOME/.config/gtk-3.0/gtk.css" 2>/dev/null || true
+        fi
         if ! grep -q 'XfdesktopIconView-ellipsize-icon-labels' "$USER_HOME/.config/gtk-3.0/gtk.css" 2>/dev/null; then
             cat "$CONTENTS_DIR/xfce/config/gtk-3.0/gtk.css" >> "$USER_HOME/.config/gtk-3.0/gtk.css"
         fi

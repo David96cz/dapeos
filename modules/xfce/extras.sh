@@ -179,6 +179,10 @@ welcome_setup() {
         install -d -m 755 /usr/share/icons/hicolor/scalable/apps
         install -m 644 -o root -g root "$LOGO_SRC" \
             /usr/share/icons/hicolor/scalable/apps/dapeos-logo.svg
+        if [ -f "$CONTENTS_DIR/xfce/icons/dapeos-installer.svg" ]; then
+            install -m 644 -o root -g root "$CONTENTS_DIR/xfce/icons/dapeos-installer.svg" \
+                /usr/share/icons/hicolor/scalable/apps/dapeos-installer.svg
+        fi
         gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
     fi
 

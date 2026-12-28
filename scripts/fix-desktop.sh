@@ -84,6 +84,12 @@ fi
 if [ -f "$ROOT/contents/xfce/config/dapeos-installer.desktop" ]; then
     install -m 644 "$ROOT/contents/xfce/config/dapeos-installer.desktop" /usr/share/applications/dapeos-installer.desktop
 fi
+if [ -f "$ROOT/contents/xfce/icons/dapeos-installer.svg" ]; then
+    install -d -m 755 /usr/share/icons/hicolor/scalable/apps
+    install -m 644 "$ROOT/contents/xfce/icons/dapeos-installer.svg" \
+        /usr/share/icons/hicolor/scalable/apps/dapeos-installer.svg
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
+fi
 rm -f /usr/share/applications/dapeos-appimage.desktop /usr/share/applications/dapeos-tar.desktop
 if [ -f "$ROOT/contents/xfce/config/mime/dapeos-appimage.xml" ]; then
     install -d -m 755 /usr/share/mime/packages
@@ -166,6 +172,9 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
     rm -f "$USER_HOME/.local/share/applications/dapeos-appimage.desktop" "$USER_HOME/.local/share/applications/dapeos-tar.desktop"
     if [ -f "$ROOT/contents/xfce/config/gtk-3.0/gtk.css" ]; then
         mkdir -p "$USER_HOME/.config/gtk-3.0"
+        if [ -f "$USER_HOME/.config/gtk-3.0/gtk.css" ]; then
+            sed -i '/XfdesktopIconView-cell-text-width-proportion/d' "$USER_HOME/.config/gtk-3.0/gtk.css" 2>/dev/null || true
+        fi
         if ! grep -q 'XfdesktopIconView-ellipsize-icon-labels' "$USER_HOME/.config/gtk-3.0/gtk.css" 2>/dev/null; then
             cat "$ROOT/contents/xfce/config/gtk-3.0/gtk.css" >> "$USER_HOME/.config/gtk-3.0/gtk.css"
         fi
