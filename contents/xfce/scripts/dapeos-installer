@@ -519,8 +519,7 @@ class Installer(QDialog):
             self.pages.setCurrentWidget(self.confirm_page)
             return
         if self.kind == "deb":
-            self.start(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive",
-                        "apt-get", "install", "-y", str(self.path)])
+            self.start(["pkexec", "/usr/local/bin/dapeos-install-deb", str(self.path)])
         elif self.kind == "appimage":
             self.start(["/usr/local/bin/dapeos-appimage", "--install", str(self.path)])
         else:

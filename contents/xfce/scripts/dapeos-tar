@@ -65,6 +65,11 @@ if [ "$MODE" = "portable" ]; then
     exit 0
 fi
 
+if [ ! -x "$SRC/AppRun" ] && { [ -f "$SRC/CMakeLists.txt" ] || [ -f "$SRC/meson.build" ] || [ -f "$SRC/configure.ac" ] || [ -f "$SRC/Makefile.am" ]; }; then
+    echo "$(T 'This archive contains source code, not a ready application. Download a .deb or AppImage, or install the app from a repository.')" >&2
+    exit 1
+fi
+
 EXE=""
 if [ -x "$SRC/AppRun" ]; then
     EXE="AppRun"

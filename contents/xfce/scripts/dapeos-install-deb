@@ -1,0 +1,17 @@
+#!/bin/sh
+# Install a local .deb and let APT resolve its dependencies.
+set -u
+FILE="${1:-}"
+[ -f "$FILE" ] || { echo "DapeOS: .deb file not found: $FILE" >&2; exit 1; }
+export DEBIAN_FRONTEND=noninteractive
+
+if apt-get install -y "$FILE"; then
+    exit 0
+fi
+
+echo "DapeOS: resolving missing dependencies..." >&2
+apt-get -f install -y
+if apt-get install -y "$FILE"; then
+    exit 0
+fi
+exit 1

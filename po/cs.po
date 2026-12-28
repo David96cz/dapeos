@@ -959,3 +959,6 @@ msgstr "Mezera mezi ikonami stavového panelu"
 
 msgid "Space between system tray icons"
 msgstr "Mezera mezi ikonami systémového traye"
+
+msgid "This archive contains source code, not a ready application. Download a .deb or AppImage, or install the app from a repository."
+msgstr "Tento archiv obsahuje zdrojový kód, ne hotovou aplikaci. Stáhni .deb nebo AppImage, případně aplikaci nainstaluj z repozitáře."

@@ -90,6 +90,9 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-installer" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-installer" /usr/local/bin/dapeos-installer
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-install-deb" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-install-deb" /usr/local/bin/dapeos-install-deb
+fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-appimage-run" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-appimage-run" /usr/local/bin/dapeos-appimage-run
 fi
