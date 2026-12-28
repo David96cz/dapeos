@@ -896,3 +896,27 @@ msgstr "Aplikace (*.deb *.AppImage *.tar.gz *.tgz *.tar.xz *.txz *.tar.bz2 *.tbz
 
 msgid "Install .deb packets, AppImage applications and tar archives."
 msgstr "Instalace balíků .deb, aplikací AppImage a archivů tar."
+
+msgid "Extract as folder"
+msgstr "Rozbalit jako složku"
+
+msgid "The application was installed."
+msgstr "Aplikace byla nainstalována."
+
+msgid "The folder was extracted."
+msgstr "Složka byla rozbalena."
+
+msgid "Nothing was changed."
+msgstr "Nic se nezměnilo."
+
+msgid "Installation failed"
+msgstr "Instalace se nezdařila"
+
+msgid "The installer could not be started."
+msgstr "Instalátor se nepodařilo spustit."
+
+msgid "Do you really want to permanently remove {name}?"
+msgstr "Opravdu chceš trvale odstranit {name}?"
+
+msgid "Uninstallation was cancelled."
+msgstr "Odinstalace byla zrušena."

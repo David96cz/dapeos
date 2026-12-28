@@ -18,10 +18,10 @@ except Exception:  # noqa: BLE001
     apply_theme = lambda app=None: False
     install_theme_watch = lambda app=None: None
 from PyQt5.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
-                             QLineEdit, QPushButton, QMessageBox, QListWidget,
-                             QListWidgetItem, QLabel)
+                             QLineEdit, QPushButton, QListWidget, QListWidgetItem,
+                             QLabel, QFrame)
 from PyQt5.QtCore import Qt, QRectF, QSize, QThread, QTimer, pyqtSignal
-from PyQt5.QtGui import QColor, QIcon, QPainter, QPen
+from PyQt5.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 
 # --- POMOCNÁ FUNKCE PRO EXTRAKCI IKON Z WINDOWS EXE SOUBORŮ ---
 # Musí být ZDE nahoře, MIMO všechny třídy!
@@ -63,6 +63,38 @@ def extract_wine_icon(win_path, app_name):
                     return cached_icon
         except: pass
     return None
+
+def load_app_icon(icon_str, is_wine=False, size=32):
+    if is_wine and icon_str == "wine":
+        icon = QIcon.fromTheme("wine")
+        if icon.isNull():
+            icon = QIcon.fromTheme("application-x-ms-dos-executable")
+    elif os.path.isabs(icon_str) and os.path.exists(icon_str):
+        icon = QIcon(QPixmap(icon_str))
+    else:
+        base = icon_str.rsplit(".", 1)[0] if icon_str.lower().endswith((".png", ".svg", ".xpm", ".ico")) else icon_str
+        icon = QIcon.fromTheme(base)
+        if icon.isNull():
+            for path in (f"/usr/share/pixmaps/{base}.png", f"/usr/share/pixmaps/{base}.svg",
+                         os.path.expanduser(f"~/.local/share/icons/{base}.png"),
+                         os.path.expanduser(f"~/.local/share/icons/{base}.svg")):
+                if os.path.exists(path):
+                    icon = QIcon(QPixmap(path))
+                    break
+        if icon.isNull():
+            icon = QIcon.fromTheme("application-x-executable")
+    pix = icon.pixmap(QSize(size, size))
+    if pix.isNull():
+        pix = QPixmap(size, size)
+    if pix.width() != size or pix.height() != size:
+        pix = pix.scaled(size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    canvas = QPixmap(size, size)
+    canvas.fill(Qt.transparent)
+    painter = QPainter(canvas)
+    painter.drawPixmap((size - pix.width()) // 2, (size - pix.height()) // 2, pix)
+    painter.end()
+    return QIcon(canvas)
+
 
 # --- VLÁKNO PRO ODINSTALACI NA POZADÍ ---
 class Spinner(QWidget):
@@ -190,6 +222,11 @@ class AppUninstaller(QWidget):
             QPushButton#btnUninstall { background-color: #d32f2f; color: white; padding: 15px; font-weight: bold; border-radius: 5px; font-size: 12pt; }
             QPushButton#btnUninstall:hover { background-color: #b71c1c; }
             QPushButton#btnUninstall:disabled { background-color: #9e9e9e; color: #e0e0e0; }
+            QFrame#confirmBox { background-color: palette(alternateBase); border: 1px solid #b0b0b0; border-radius: 6px; }
+            QPushButton#btnConfirm { background-color: #d32f2f; color: white; padding: 9px 16px; font-weight: bold; border-radius: 5px; }
+            QPushButton#btnConfirm:hover { background-color: #b71c1c; }
+            QPushButton#btnCancel { background-color: palette(button); border: 1px solid palette(mid); padding: 9px 16px; border-radius: 5px; }
+            QLabel#statusLabel { padding: 6px 2px; }
         """)
 
         layout = QVBoxLayout()
@@ -210,6 +247,33 @@ class AppUninstaller(QWidget):
         self.app_list.setStyleSheet("font-size: 12pt;")
         layout.addWidget(self.app_list)
         
+        self.confirm_box = QFrame()
+        self.confirm_box.setObjectName("confirmBox")
+        confirm_layout = QVBoxLayout(self.confirm_box)
+        confirm_layout.setContentsMargins(14, 12, 14, 12)
+        self.confirm_label = QLabel()
+        self.confirm_label.setWordWrap(True)
+        confirm_layout.addWidget(self.confirm_label)
+        confirm_buttons = QHBoxLayout()
+        self.btn_confirm = QPushButton(_("Uninstall"))
+        self.btn_confirm.setObjectName("btnConfirm")
+        self.btn_confirm.clicked.connect(self.confirm_uninstall)
+        self.btn_cancel_confirm = QPushButton(_("Cancel"))
+        self.btn_cancel_confirm.setObjectName("btnCancel")
+        self.btn_cancel_confirm.clicked.connect(self.cancel_confirm)
+        confirm_buttons.addStretch(1)
+        confirm_buttons.addWidget(self.btn_cancel_confirm)
+        confirm_buttons.addWidget(self.btn_confirm)
+        confirm_layout.addLayout(confirm_buttons)
+        self.confirm_box.hide()
+        layout.addWidget(self.confirm_box)
+
+        self.status_label = QLabel("")
+        self.status_label.setObjectName("statusLabel")
+        self.status_label.setWordWrap(True)
+        self.status_label.hide()
+        layout.addWidget(self.status_label)
+
         self.btn_uninstall = QPushButton(_("Uninstall selected program"))
         self.btn_uninstall.setObjectName("btnUninstall")
         self.btn_uninstall.setCursor(Qt.PointingHandCursor)
@@ -333,25 +397,7 @@ class AppUninstaller(QWidget):
         for name in sorted(apps_data.keys()):
             item_data = apps_data[name]
             item = QListWidgetItem(name)
-            
-            icon_str = item_data["icon"]
-            icon = QIcon()
-            
-            if item_data["is_wine"] and icon_str == "wine":
-                icon = QIcon.fromTheme("wine")
-                if icon.isNull(): icon = QIcon.fromTheme("application-x-ms-dos-executable")
-            else:
-                if os.path.isabs(icon_str) and os.path.exists(icon_str): icon = QIcon(icon_str)
-                else:
-                    icon_base = icon_str.rsplit('.', 1)[0] if icon_str.lower().endswith(('.png', '.svg', '.xpm', '.ico')) else icon_str
-                    icon = QIcon.fromTheme(icon_base)
-                    if icon.isNull():
-                        for path in [f"/usr/share/pixmaps/{icon_base}.png", f"/usr/share/pixmaps/{icon_base}.svg",
-                                     f"{os.path.expanduser('~')}/.local/share/icons/{icon_base}.png", f"{os.path.expanduser('~')}/.local/share/icons/{icon_base}.svg"]:
-                            if os.path.exists(path): icon = QIcon(path); break
-                    if icon.isNull(): icon = QIcon.fromTheme("application-x-executable")
-                    
-            item.setIcon(icon)
+            item.setIcon(load_app_icon(item_data["icon"], item_data["is_wine"], 32))
             item.setData(Qt.UserRole, item_data["filepath"])
             item.setData(Qt.UserRole + 1, item_data["filename"])
             item.setData(Qt.UserRole + 2, item_data["is_wine"]) 
@@ -386,31 +432,41 @@ class AppUninstaller(QWidget):
         self._spin_item = None
         self._spin_widget = None
 
+    def set_status(self, text, error=False):
+        self.status_label.setText(text)
+        self.status_label.setStyleSheet("color: #c62828;" if error else "color: #2e7d32;")
+        self.status_label.show()
+
     def handle_uninstall(self):
         current_item = self.app_list.currentItem()
         if not current_item:
-            QMessageBox.warning(self, "Chyba", _("Select an application first."))
+            self.set_status(_("Select an application first."), error=True)
             return
-            
-        self.app_name = current_item.text()
-        filepath = current_item.data(Qt.UserRole)
-        filename = current_item.data(Qt.UserRole + 1)
-        is_wine = current_item.data(Qt.UserRole + 2)
-        
-        reply = QMessageBox.question(self, _("Confirm uninstallation"), 
-                                     f"{_('Do you really want to permanently remove <b>{name}</b>?')}".format(name=self.app_name),
-                                     QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
-                                     
-        if reply != QMessageBox.Yes: return
-
+        self.pending_item = current_item
+        self.pending_name = current_item.text()
+        self.pending_filepath = current_item.data(Qt.UserRole)
+        self.pending_filename = current_item.data(Qt.UserRole + 1)
+        self.pending_wine = current_item.data(Qt.UserRole + 2)
+        self.confirm_label.setText(_("Do you really want to permanently remove {name}?").format(name=self.pending_name))
+        self.confirm_box.show()
         self.btn_uninstall.setEnabled(False)
-        self.btn_uninstall.setText(_("Uninstalling...") if not is_wine else _("Starting uninstaller..."))
         self.app_list.setEnabled(False)
-        self._start_row_spin(current_item, self.app_name)
+        self.status_label.hide()
 
-        self.worker = UninstallWorker(filepath, self.app_name, filename, is_wine)
+    def confirm_uninstall(self):
+        self.confirm_box.hide()
+        self.app_list.setEnabled(False)
+        self.btn_uninstall.setEnabled(False)
+        self.btn_uninstall.setText(_("Uninstalling...") if not self.pending_wine else _("Starting uninstaller..."))
+        self._start_row_spin(self.pending_item, self.pending_name)
+        self.worker = UninstallWorker(self.pending_filepath, self.pending_name, self.pending_filename, self.pending_wine)
         self.worker.finished.connect(self.on_uninstall_finished)
         self.worker.start()
+
+    def cancel_confirm(self):
+        self.confirm_box.hide()
+        self.btn_uninstall.setEnabled(True)
+        self.app_list.setEnabled(True)
 
     def on_uninstall_finished(self, returncode, filepath, app_name, filename, is_wine):
         self._stop_row_spin()
@@ -419,21 +475,16 @@ class AppUninstaller(QWidget):
         self.btn_uninstall.setText(_("Uninstall selected program"))
         self.app_list.setEnabled(True)
 
-        # 2. Logika vyskakovacích oken
         if returncode == 0:
-            # Úspěch - vyskočí okno
             if not is_wine:
                 self.post_uninstall_cleanup(filename)
             self.remove_stale_shortcuts()
-            QMessageBox.information(self, _("Done"), f"{_('Program')} {app_name} {_('was successfully removed.')}")
+            self.set_status(f"{_('Program')} {app_name} {_('was successfully removed.')}")
             self.search_bar.clear()
         elif returncode == 1 and not is_wine:
-            # Tvrdá chyba u Linux balíčku (např. chybějící práva)
-            QMessageBox.warning(self, "Chyba", _("An error occurred during uninstallation."))
-            
-        # POKUD JE RETURNCODE 2 (Zrušeno u Wine), NESTANE SE VŮBEC NIC. Žádné okno.
-
-        # 3. Potiché znovunačtení seznamu (aby zmizela hláška "Zpracovávám...")
+            self.set_status(_("An error occurred during uninstallation."), error=True)
+        elif returncode == 2 and is_wine:
+            self.set_status(_("Uninstallation was cancelled."))
         self.load_apps()
 
     def _desktop_files(self):

@@ -1,19 +1,30 @@
 #!/usr/bin/env python3
 """DapeOS application installer for .deb, AppImage and tar archives."""
 import os
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-from PyQt5.QtCore import QProcess, QProcessEnvironment, Qt
+from PyQt5.QtCore import QProcess, QProcessEnvironment, QSize, Qt
+from PyQt5.QtGui import QIcon, QPixmap
 from PyQt5.QtWidgets import (
-    QApplication, QDialog, QFileDialog, QLabel, QMessageBox,
-    QPushButton, QVBoxLayout,
+    QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
+    QProgressBar, QPushButton, QStackedWidget, QVBoxLayout,
 )
 
 try:
     from dapeos_i18n import _
 except Exception:
     _ = lambda s: s
+try:
+    from dapeos_theme import apply_theme, install_theme_watch, is_dark
+except Exception:
+    apply_theme = lambda app=None: False
+    install_theme_watch = lambda app=None: None
+    is_dark = lambda: False
 
 
 def kind_of(path):
@@ -28,92 +39,318 @@ def kind_of(path):
     return ""
 
 
+def read_main_desktop(path):
+    values = {}
+    in_main = False
+    try:
+        lines = path.read_text(encoding="utf-8", errors="ignore").splitlines()
+    except OSError:
+        return values
+    for line in lines:
+        if line.startswith("["):
+            if line.strip() == "[Desktop Entry]":
+                in_main = True
+                continue
+            if in_main:
+                break
+        if not in_main:
+            continue
+        if "=" in line:
+            key, value = line.split("=", 1)
+            if re.match(r"^[A-Za-z][A-Za-z0-9_-]*(?:\[[^]]+\])?$", key):
+                values[key] = value.strip()
+    return values
+
+
+def find_desktop(root):
+    candidates = []
+    for path in root.rglob("*.desktop"):
+        meta = read_main_desktop(path)
+        if meta.get("Type") == "Application" and meta.get("Name"):
+            candidates.append((path, meta))
+    if not candidates:
+        return None, {}
+    candidates.sort(key=lambda item: (0 if "Exec" in item[1] else 1, len(str(item[0]))))
+    return candidates[0]
+
+
+def find_icon(root, icon):
+    if not icon:
+        return ""
+    candidate = Path(icon)
+    if candidate.is_absolute() and candidate.exists():
+        return str(candidate)
+    if candidate.exists():
+        return str(root / candidate)
+    base = Path(icon).stem
+    for folder in (root / "usr/share/icons", root / "usr/share/pixmaps"):
+        if not folder.is_dir():
+            continue
+        for suffix in (".png", ".svg", ".svgz", ".xpm"):
+            found = next(folder.rglob(base + suffix), None)
+            if found:
+                return str(found)
+    return ""
+
+
+def find_executable(root):
+    if (root / "AppRun").is_file():
+        return root / "AppRun"
+    for path in root.rglob("*"):
+        try:
+            if path.is_file() and os.access(path, os.X_OK) and path.suffix not in (".so", ".sh"):
+                return path
+        except OSError:
+            continue
+    return None
+
+
+def clean_name(filename):
+    name = filename
+    for ext in (".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tar",
+                ".appimage", ".deb"):
+        if name.lower().endswith(ext):
+            name = name[:-len(ext)]
+            break
+    name = re.sub(r"[-_ ]v?\d+(?:[._-]\d+)*.*$", "", name, flags=re.I)
+    name = re.sub(r"[-_ ](?:linux|x86_64|amd64|arm64).*$", "", name, flags=re.I)
+    return name.replace("-", " ").replace("_", " ").strip() or filename
+
+
+def theme_icon(candidates):
+    for candidate in candidates:
+        if not candidate:
+            continue
+        icon = QIcon.fromTheme(candidate.lower())
+        if not icon.isNull():
+            return icon
+    return QIcon()
+
+
+def make_preview(path, kind):
+    """Extract only enough metadata for the installer card and return name/icon."""
+    tmp = Path(tempfile.mkdtemp(prefix="dapeos-installer-"))
+    root = tmp
+    name = None
+    icon = QIcon()
+    try:
+        if kind == "appimage":
+            image = tmp / "app.AppImage"
+            shutil.copy2(path, image)
+            image.chmod(image.stat().st_mode | 0o111)
+            if subprocess.run([str(image), "--appimage-extract"], cwd=tmp,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+                root = tmp / "squashfs-root"
+        elif kind == "tar":
+            subprocess.run(["tar", "-xf", str(path), "-C", str(tmp)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            entries = list(tmp.iterdir())
+            if len(entries) == 1 and entries[0].is_dir():
+                root = entries[0]
+        elif kind == "deb":
+            subprocess.run(["dpkg-deb", "-x", str(path), str(tmp)],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if root.is_dir():
+            desktop, meta = find_desktop(root)
+            if desktop is None:
+                desktop, meta = next(iter([(p, read_main_desktop(p)) for p in root.rglob("*.desktop")
+                                           if read_main_desktop(p).get("Type") == "Application"]), (None, {}))
+            if meta:
+                name = meta.get("Name[cs]" if os.environ.get("LANG", "").startswith("cs") else "Name", "")
+                name = name or meta.get("Name")
+                icon_path = find_icon(root, meta.get("Icon", ""))
+                if icon_path:
+                    pix = QPixmap(icon_path)
+                    if not pix.isNull():
+                        icon = QIcon(pix)
+        if not name:
+            name = clean_name(path.name)
+        if icon.isNull():
+            exe = find_executable(root)
+            candidates = [exe.stem if exe else "", path.stem, clean_name(path.name), name]
+            icon = theme_icon(candidates)
+        if icon.isNull():
+            icon = QIcon.fromTheme("application-x-executable")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return name, icon
+
+
 class Installer(QDialog):
     def __init__(self, path):
         super().__init__()
         self.path = path
         self.kind = kind_of(path)
         self.proc = None
+        self.dark = is_dark()
+        self.apply_style()
         self.setWindowTitle(_("Application Installer"))
-        self.setMinimumWidth(520)
+        self.setFixedSize(560, 420)
 
-        layout = QVBoxLayout(self)
-        title = QLabel(_("Application Installer"))
-        title.setStyleSheet("font-size: 18px; font-weight: bold;")
-        self.info = QLabel(self.describe())
-        self.info.setWordWrap(True)
-        self.status = QLabel(_("Choose an action."))
-        self.status.setWordWrap(True)
-        layout.addWidget(title)
-        layout.addWidget(self.info)
-        layout.addWidget(self.status)
+        self.pages = QStackedWidget(self)
+        self.action_page = QFrame()
+        self.progress_page = QFrame()
+        self.result_page = QFrame()
+        self.pages.addWidget(self.action_page)
+        self.pages.addWidget(self.progress_page)
+        self.pages.addWidget(self.result_page)
+        self.build_action_page()
+        self.build_progress_page()
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.addWidget(self.pages)
 
+    def apply_style(self):
+        bg = "#2b2b2b" if self.dark else "#f7f7f7"
+        card = "#333333" if self.dark else "#ffffff"
+        text = "#eaeaea" if self.dark else "#202020"
+        muted = "#aaaaaa" if self.dark else "#6b6b6b"
+        self.setStyleSheet(f"""
+            QDialog {{ background: {bg}; }}
+            QLabel#kicker {{ color: {muted}; font-size: 10pt; }}
+            QLabel#title {{ color: {text}; font-size: 23pt; font-weight: 600; }}
+            QLabel#subtitle {{ color: {muted}; font-size: 11pt; }}
+            QLabel#status {{ color: {text}; font-size: 11pt; }}
+            QLabel#error {{ color: #e05a5a; font-size: 10pt; }}
+            QPushButton {{ padding: 11px 18px; border-radius: 8px; font-size: 11pt; }}
+            QPushButton#primary {{ background: #2a7fca; color: white; border: none; font-weight: 600; }}
+            QPushButton#primary:hover {{ background: #1f6fb5; }}
+            QPushButton#secondary {{ background: {card}; color: {text}; border: 1px solid {muted}; }}
+            QProgressBar {{ border: none; background: {card}; height: 6px; border-radius: 3px; }}
+            QProgressBar::chunk {{ background: #2a7fca; border-radius: 3px; }}
+        """)
+
+    def card(self):
+        frame = QFrame()
+        frame.setStyleSheet(
+            f"QFrame {{ background: {'#333333' if self.dark else '#ffffff'}; border-radius: 14px; }}")
+        return frame
+
+    def build_action_page(self):
+        name, icon = make_preview(self.path, self.kind)
+        layout = QVBoxLayout(self.action_page)
+        layout.setContentsMargins(32, 28, 32, 28)
+        layout.setSpacing(10)
+        kicker = QLabel(_("Application Installer"))
+        kicker.setObjectName("kicker")
+        layout.addWidget(kicker)
+
+        row = QHBoxLayout()
+        row.setSpacing(18)
+        image = QLabel()
+        image.setPixmap(icon.pixmap(QSize(80, 80)))
+        image.setFixedSize(80, 80)
+        image.setAlignment(Qt.AlignCenter)
+        row.addWidget(image)
+        text = QVBoxLayout()
+        title = QLabel(name)
+        title.setObjectName("title")
+        title.setWordWrap(True)
+        subtitle = QLabel(_("Application"))
+        subtitle.setObjectName("subtitle")
+        text.addWidget(title)
+        text.addWidget(subtitle)
+        text.addStretch(1)
+        row.addLayout(text, 1)
+        layout.addLayout(row)
+        layout.addSpacing(14)
+
+        primary = QPushButton(_("Install"))
+        primary.setObjectName("primary")
+        primary.clicked.connect(self.start_install)
+        layout.addWidget(primary)
         if self.kind == "tar":
-            self.add(_("Install to Start menu"), self.install_tar)
-            self.add(_("Extract as portable folder"), self.portable_tar)
-        elif self.kind == "deb":
-            self.add(_("Install package"), self.install_deb)
-        elif self.kind == "appimage":
-            self.add(_("Install AppImage"), self.install_appimage)
-        self.add(_("Cancel"), self.reject)
+            folder = QPushButton(_("Extract as folder"))
+            folder.setObjectName("secondary")
+            folder.clicked.connect(self.extract_folder)
+            layout.addWidget(folder)
+        cancel = QPushButton(_("Cancel"))
+        cancel.setObjectName("secondary")
+        cancel.clicked.connect(self.reject)
+        layout.addWidget(cancel)
+        layout.addStretch(1)
 
-    def describe(self):
-        if self.kind == "deb":
-            return _("Debian package: %s") % self.path.name
-        if self.kind == "appimage":
-            return _("AppImage application: %s") % self.path.name
-        if self.kind == "tar":
-            return _("Application archive: %s") % self.path.name
-        return _("Unsupported file type: %s") % self.path.name
+    def build_progress_page(self):
+        layout = QVBoxLayout(self.progress_page)
+        layout.setContentsMargins(48, 70, 48, 48)
+        self.progress_text = QLabel(_("Installing…"))
+        self.progress_text.setObjectName("status")
+        self.progress_text.setAlignment(Qt.AlignCenter)
+        bar = QProgressBar()
+        bar.setRange(0, 0)
+        bar.setTextVisible(False)
+        layout.addWidget(self.progress_text)
+        layout.addWidget(bar)
+        layout.addStretch(1)
 
-    def add(self, text, slot):
-        button = QPushButton(text)
-        button.clicked.connect(slot)
-        self.layout().addWidget(button)
-        return button
+    def build_result_page(self):
+        layout = QVBoxLayout(self.result_page)
+        layout.setContentsMargins(40, 55, 40, 32)
+        layout.setSpacing(12)
+        self.result_title = QLabel()
+        self.result_title.setObjectName("title")
+        self.result_title.setAlignment(Qt.AlignCenter)
+        self.result_text = QLabel()
+        self.result_text.setObjectName("status")
+        self.result_text.setAlignment(Qt.AlignCenter)
+        self.result_text.setWordWrap(True)
+        self.result_detail = QLabel()
+        self.result_detail.setObjectName("error")
+        self.result_detail.setAlignment(Qt.AlignCenter)
+        self.result_detail.setWordWrap(True)
+        self.result_detail.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        close = QPushButton(_("Close"))
+        close.setObjectName("primary")
+        close.clicked.connect(self.accept)
+        layout.addWidget(self.result_title)
+        layout.addWidget(self.result_text)
+        layout.addWidget(self.result_detail)
+        layout.addStretch(1)
+        layout.addWidget(close)
 
-    def start(self, command, env_extra=None):
-        self.setEnabled(False)
-        self.status.setText(_("Installing…"))
+    def start(self, command):
+        self.pages.setCurrentWidget(self.progress_page)
         self.proc = QProcess(self)
-        environment = QProcessEnvironment.systemEnvironment()
-        environment.insert("DAPEOS_INSTALLER_QUIET", "1")
-        for key, value in (env_extra or {}).items():
-            environment.insert(key, value)
-        self.proc.setProcessEnvironment(environment)
+        env = QProcessEnvironment.systemEnvironment()
+        env.insert("DAPEOS_INSTALLER_QUIET", "1")
+        self.proc.setProcessEnvironment(env)
         self.proc.finished.connect(self.finished)
         self.proc.errorOccurred.connect(self.failed)
         self.proc.start(command[0], command[1:])
 
     def finished(self, code, status):
-        self.setEnabled(True)
         output = bytes(self.proc.readAllStandardError()).decode("utf-8", "replace")
         output += bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace")
         if code == 0:
-            QMessageBox.information(self, _("Application Installer"), _("Installation finished."))
-            self.accept()
+            self.result_title.setText(_("Done"))
+            self.result_text.setText(_("The application was installed."))
+            self.result_detail.setText("")
+            if self.path.name.lower().endswith((".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2")):
+                if self.proc.arguments() and self.proc.arguments()[-1] == "portable":
+                    self.result_text.setText(_("The folder was extracted."))
         else:
-            QMessageBox.critical(self, _("Application Installer"),
-                                 _("Installation failed.") + "\n\n" + output.strip()[-2000:])
-            self.status.setText(_("Installation failed."))
+            self.result_title.setText(_("Installation failed"))
+            self.result_text.setText(_("Nothing was changed."))
+            self.result_detail.setText(output.strip()[-1600:])
+        self.pages.setCurrentWidget(self.result_page)
 
     def failed(self, error):
-        self.setEnabled(True)
-        self.status.setText(_("Installation failed."))
-        QMessageBox.critical(self, _("Application Installer"), _("Could not start the installer."))
+        self.result_title.setText(_("Installation failed"))
+        self.result_text.setText(_("The installer could not be started."))
+        self.result_detail.setText("")
+        self.pages.setCurrentWidget(self.result_page)
 
-    def install_deb(self):
-        self.start(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive",
-                    "apt-get", "install", "-y", str(self.path)])
+    def start_install(self):
+        if self.kind == "deb":
+            self.start(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive",
+                        "apt-get", "install", "-y", str(self.path)])
+        elif self.kind == "appimage":
+            self.start(["/usr/local/bin/dapeos-appimage", "--install", str(self.path)])
+        else:
+            self.start(["/usr/local/bin/dapeos-tar", str(self.path), "install"])
 
-    def install_appimage(self):
-        self.start(["/usr/local/bin/dapeos-appimage", "--install", str(self.path)])
-
-    def portable_tar(self):
+    def extract_folder(self):
         self.start(["/usr/local/bin/dapeos-tar", str(self.path), "portable"])
-
-    def install_tar(self):
-        self.start(["/usr/local/bin/dapeos-tar", str(self.path), "install"])
 
 
 def choose_file():
@@ -125,14 +362,14 @@ def choose_file():
 
 def main():
     app = QApplication(sys.argv)
+    apply_theme(app)
+    install_theme_watch(app)
     path = Path(sys.argv[1]).expanduser().resolve() if len(sys.argv) > 1 else None
     if path is None or not path.is_file():
         path = choose_file()
     if path is None or not path.is_file():
         return 0
     if not kind_of(path):
-        QMessageBox.warning(None, _("Application Installer"),
-                            _("Unsupported file type: %s") % path.name)
         return 1
     dialog = Installer(path)
     dialog.exec_()
