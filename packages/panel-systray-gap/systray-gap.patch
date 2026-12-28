@@ -1,0 +1,73 @@
+--- a/plugins/systray/systray-box.c
++++ b/plugins/systray/systray-box.c
+@@ -32,7 +32,31 @@
+ #endif
+ 
+ #define SPACING (2)
++#define DAPEOS_DEFAULT_SYSTRAY_GAP (4)
+ 
++static gint
++dapeos_systray_gap (void)
++{
++  gchar *path = g_build_filename (g_get_user_config_dir (), "dapeos", "tray.json", NULL);
++  gchar *data = NULL;
++  gint gap = DAPEOS_DEFAULT_SYSTRAY_GAP;
++
++  if (g_file_get_contents (path, &data, NULL, NULL))
++    {
++      gchar *p = strstr (data, "\"systray_gap\"");
++      if (p)
++        {
++          p = strchr (p, ':');
++          if (p)
++            gap = CLAMP (atoi (p + 1), 0, 32);
++        }
++    }
++
++  g_free (data);
++  g_free (path);
++  return gap;
++}
++
+ /* some icon implementations request a 1x1 size for invisible icons */
+ #define REQUISITION_IS_INVISIBLE(child_req) ((child_req).width <= 1 && (child_req).height <= 1)
+ 
+@@ -121,6 +145,9 @@
+   /* allocated size by the plugin */
+   gint size_alloc_init;
+   gint size_alloc;
++
++  /* gap between tray icons, configurable from DapeOS tray settings */
++  gint spacing;
+ };
+ 
+ 
+@@ -176,6 +203,7 @@
+   box->horizontal = TRUE;
+   box->show_hidden = DEFAULT_HIDE_NEW_ITEMS;
+   box->square_icons = DEFAULT_SQUARE_ICONS;
++  box->spacing = dapeos_systray_gap ();
+ }
+ 
+ 
+@@ -383,10 +411,7 @@
+       if (min_seq_cells != -1)
+         cols = MAX (min_seq_cells, cols);
+ 
+-      if (box->square_icons)
+-        length = icon_size * cols;
+-      else
+-        length = icon_size * cols + (cols - 1) * SPACING;
++      length = icon_size * cols + (cols - 1) * box->spacing;
+     }
+   else
+     {
+@@ -446,7 +471,7 @@
+   gtk_style_context_get_padding (ctx, gtk_widget_get_state_flags (widget), &padding);
+ 
+   alloc_size = box->horizontal ? allocation->height : allocation->width;
+-  spacing = box->square_icons ? 0 : SPACING;
++  spacing = box->spacing;
+ 
+   systray_box_size_get_max_child_size (box, &rows, &icon_size, &row_size, &offset);
+ 

@@ -953,3 +953,9 @@ msgstr "Zástupce na ploše se nepodařilo vytvořit."
 
 msgid "The installer encountered an error."
 msgstr "Instalátor narazil na chybu."
+
+msgid "Space between status icons"
+msgstr "Mezera mezi ikonami stavového panelu"
+
+msgid "Space between system tray icons"
+msgstr "Mezera mezi ikonami systémového traye"

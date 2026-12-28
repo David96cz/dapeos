@@ -20,7 +20,7 @@ except Exception:  # noqa: BLE001
     apply_theme = lambda app=None: False
     install_theme_watch = lambda app=None: None
 CONF = os.path.expanduser("~/.config/dapeos/tray.json")
-DEFAULTS = {"icon_size": 24, "gap": 6, "pad_left": 6, "pad_right": 4, "clipman_size": 20}
+DEFAULTS = {"icon_size": 24, "gap": 6, "pad_left": 6, "pad_right": 4, "clipman_size": 20, "systray_gap": 4}
 SYS_DEFAULT = 24
 
 
@@ -87,7 +87,8 @@ class TraySettings(QWidget):
         form.setSpacing(10)
         for key, label, low, high in (
                 ("icon_size", _("Status icon size"), 12, 48),
-                ("gap", _("Space between icons"), 0, 24),
+                ("gap", _("Space between status icons"), 0, 24),
+                ("systray_gap", _("Space between system tray icons"), 0, 24),
                 ("pad_left", _("Left padding"), 0, 48),
                 ("pad_right", _("Right padding"), 0, 48)):
             spin = QSpinBox()
@@ -130,7 +131,7 @@ class TraySettings(QWidget):
 
     def save(self):
         cfg = {k: self.spins[k].value()
-               for k in ("icon_size", "gap", "pad_left", "pad_right", "clipman_size")}
+               for k in ("icon_size", "gap", "systray_gap", "pad_left", "pad_right", "clipman_size")}
         os.makedirs(os.path.dirname(CONF), exist_ok=True)
         with open(CONF, "w", encoding="utf-8") as f:
             json.dump(cfg, f, indent=2)

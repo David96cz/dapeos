@@ -353,6 +353,21 @@ xfce_actions_config() {
 
 
 
+panel_systray_gap_setup() {
+    local arch deb
+    arch="$(dpkg --print-architecture)"
+    deb="$(latest_prebuilt "$BASE_DIR/packages/panel-systray-gap" "xfce4-panel_*_${arch}.deb")"
+    if [ -z "$deb" ]; then
+        log "Patched xfce4-panel for %s is not available; keeping stock." "$arch"
+        return 0
+    fi
+    log "Installing xfce4-panel with DapeOS systray spacing."
+    apt-mark unhold xfce4-panel >/dev/null 2>&1 || true
+    apt-get install -y --reinstall "$deb" || return 0
+    apt-mark hold xfce4-panel >/dev/null 2>&1 || true
+}
+
+
 whiskermenu_no_run_setup() {
     local arch deb
     arch="$(dpkg --print-architecture)"

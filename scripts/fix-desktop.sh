@@ -42,6 +42,15 @@ fi
 ( cd "$ROOT/packages/dapeos-greeter-c" && ./build.sh )
 apt-get install -y --reinstall "$ROOT/packages/dapeos-greeter-c/dapeos-greeter-c_1.0_${ARCH}.deb"
 WDEB="$(find "$ROOT/packages/whiskermenu-no-run" -maxdepth 1 -name "xfce4-whiskermenu-plugin_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
+PDEB="$(find "$ROOT/packages/panel-systray-gap" -maxdepth 1 -name "xfce4-panel_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
+if [ -n "$PDEB" ]; then
+    apt-mark unhold xfce4-panel >/dev/null 2>&1 || true
+    apt-get install -y --reinstall "$PDEB"
+    apt-mark hold xfce4-panel >/dev/null 2>&1 || true
+    if [ -f "$ROOT/contents/xfce/scripts/xfce4-panel" ]; then
+        install -m 755 "$ROOT/contents/xfce/scripts/xfce4-panel" /usr/bin/xfce4-panel
+    fi
+fi
 if [ -n "$WDEB" ]; then
     apt-mark unhold xfce4-whiskermenu-plugin >/dev/null 2>&1 || true
     apt-get install -y --reinstall "$WDEB"
@@ -83,6 +92,9 @@ if [ -f "$ROOT/contents/xfce/scripts/dapeos-installer" ]; then
 fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-appimage-run" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-appimage-run" /usr/local/bin/dapeos-appimage-run
+fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-tray-settings" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-tray-settings" /usr/local/bin/dapeos-tray-settings
 fi
 if [ -f "$ROOT/contents/xfce/scripts/app-uninstaller" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/app-uninstaller" /usr/local/bin/app-uninstaller
