@@ -20,7 +20,7 @@ except Exception:  # noqa: BLE001
 from PyQt5.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
                              QLineEdit, QPushButton, QListWidget, QListWidgetItem,
                              QLabel, QFrame)
-from PyQt5.QtCore import Qt, QRectF, QSize, QThread, QTimer, pyqtSignal
+from PyQt5.QtCore import Qt, QRectF, QSize, QThread, QTimer, QFileSystemWatcher, pyqtSignal
 from PyQt5.QtGui import QColor, QIcon, QPainter, QPen, QPixmap
 
 def desktop_directories():
@@ -235,9 +235,16 @@ class AppUninstaller(QWidget):
         self.load_apps()
         self.select_preselected()
         self._snapshot = self.desktop_snapshot()
-        self.refresh_timer = QTimer(self)
-        self.refresh_timer.timeout.connect(self.refresh_if_changed)
-        self.refresh_timer.start(2500)
+        self._refresh_pending = False
+        self.watcher = QFileSystemWatcher(self)
+        self.watcher.directoryChanged.connect(self.on_filesystem_event)
+        self.watcher.fileChanged.connect(self.on_filesystem_event)
+        self.watch_paths = [
+            "/usr/share/applications",
+            os.path.expanduser("~/.local/share/applications"),
+            self.unremovable_file,
+        ]
+        self.ensure_watched_paths()
 
     def select_preselected(self):
         if self.preselected:
@@ -254,6 +261,31 @@ class AppUninstaller(QWidget):
                 self.app_list.scrollToItem(item)
                 self.app_list.setFocus()
                 return
+
+    def ensure_watched_paths(self):
+        for path in self.watch_paths:
+            if not os.path.exists(path):
+                continue
+            if path not in self.watcher.directories() and path not in self.watcher.files():
+                self.watcher.addPath(path)
+
+    def on_filesystem_event(self, path):
+        self.ensure_watched_paths()
+        if self.confirm_box.isVisible():
+            self._refresh_pending = True
+            return
+        if self.worker is not None and self.worker.isRunning():
+            self._refresh_pending = True
+            return
+        if self._spin_item is not None:
+            self._refresh_pending = True
+            return
+        self.refresh_if_changed()
+
+    def apply_pending_refresh(self):
+        if self._refresh_pending:
+            self._refresh_pending = False
+            self.refresh_if_changed()
 
     def desktop_snapshot(self):
         snapshot = []
@@ -569,6 +601,7 @@ class AppUninstaller(QWidget):
         self.btn_uninstall.show()
         self.btn_uninstall.setEnabled(True)
         self.app_list.setEnabled(True)
+        self.apply_pending_refresh()
 
     def on_uninstall_finished(self, returncode, filepath, app_name, filename, is_wine):
         self._stop_row_spin()
@@ -589,6 +622,8 @@ class AppUninstaller(QWidget):
         elif returncode == 2 and is_wine:
             self.set_status(_("Uninstallation was cancelled."))
         self.load_apps()
+        self._snapshot = self.desktop_snapshot()
+        self.apply_pending_refresh()
 
     def _desktop_files(self):
         home = os.path.expanduser("~")
