@@ -5,6 +5,7 @@ import re
 import subprocess
 import glob
 import math
+import shlex
 import shutil
 try:
     from dapeos_i18n import _
@@ -130,6 +131,69 @@ def load_app_icon(icon_str, is_wine=False, size=32):
     return QIcon(canvas)
 
 
+def valid_package_name(name):
+    return bool(re.match(r"^[a-z0-9][a-z0-9+._-]*$", name or ""))
+
+
+def dpkg_owner_candidates(path):
+    """Return package names owning a path, including comma-separated owners."""
+    if not path:
+        return []
+    try:
+        result = subprocess.run(["dpkg", "-S", path], capture_output=True, text=True)
+    except OSError:
+        return []
+    if result.returncode != 0:
+        return []
+    names = []
+    for line in result.stdout.splitlines():
+        if ":" not in line:
+            continue
+        part = line.split(":", 1)[0].strip()
+        for name in part.split(","):
+            name = name.strip()
+            if valid_package_name(name) and name not in names:
+                names.append(name)
+    return names
+
+
+def desktop_exec_paths(filepath):
+    """Resolve Exec= commands from a .desktop file to existing files."""
+    paths = []
+    try:
+        with open(filepath, encoding="utf-8", errors="ignore") as handle:
+            lines = handle.read().splitlines()
+    except OSError:
+        return paths
+    for line in lines:
+        if not line.startswith("Exec="):
+            continue
+        try:
+            tokens = shlex.split(line.split("=", 1)[1])
+        except ValueError:
+            tokens = line.split("=", 1)[1].split()
+        for token in tokens:
+            if not token or token.startswith("%") or token.startswith("-") or "=" in token:
+                continue
+            if token in ("env", "sh", "bash", "exec"):
+                continue
+            candidate = token if os.path.isabs(token) else shutil.which(token)
+            if candidate and os.path.exists(candidate):
+                paths.extend([candidate, os.path.realpath(candidate)])
+            break
+        break
+    return paths
+
+
+def package_owner_for_desktop(filepath):
+    """Find the package owning a desktop file, even when postinst created it."""
+    for candidate in [filepath] + desktop_exec_paths(filepath):
+        owners = dpkg_owner_candidates(candidate)
+        if owners:
+            return owners[0]
+    return None
+
+
 # --- VLÁKNO PRO ODINSTALACI NA POZADÍ ---
 class Spinner(QWidget):
     def __init__(self, size=18, parent=None):
@@ -191,21 +255,23 @@ class UninstallWorker(QThread):
             else: self.finished.emit(0, self.filepath, self.app_name, self.filename, True)
             
         elif self.filepath.startswith("/usr/share/applications"):
-            dpkg_result = subprocess.run(["dpkg", "-S", self.filepath], capture_output=True, text=True)
-            if dpkg_result.returncode == 0:
-                pkg_name = dpkg_result.stdout.split(":")[0].strip()
-                cmd = f"apt-get remove --purge -y {pkg_name} && apt-get autoremove -y"
-                
+            pkg_name = package_owner_for_desktop(self.filepath)
+            if pkg_name:
+                # Remove the package; autoremove is best-effort and must not
+                # turn a successful removal into an error.
+                cmd = ("DEBIAN_FRONTEND=noninteractive apt-get remove --purge -y "
+                       f"{shlex.quote(pkg_name)}; rc=$?; apt-get autoremove -y; exit $rc")
+
                 # Zjištění dostupného nástroje pro práva roota (primárně pkexec)
                 sudo_bin = "pkexec" if shutil.which("pkexec") else "lxqt-sudo"
-                
+
                 result = subprocess.run([sudo_bin, "bash", "-c", cmd])
                 if result.returncode == 0:
                     remove_desktop_shortcut(self.filename)
                 self.finished.emit(result.returncode, self.filepath, self.app_name, self.filename, False)
-
             else:
-                self.remove_local()
+                # Never try to delete an unowned /usr file as the user.
+                self.finished.emit(1, self.filepath, self.app_name, self.filename, False)
         else:
             self.remove_local()
 
@@ -617,7 +683,7 @@ class AppUninstaller(QWidget):
             self.remove_stale_shortcuts()
             self.set_status(f"{_('Program')} {app_name} {_('was successfully removed.')}")
             self.search_bar.clear()
-        elif returncode == 1 and not is_wine:
+        elif returncode != 0 and not is_wine:
             self.set_status(_("An error occurred during uninstallation."), error=True)
         elif returncode == 2 and is_wine:
             self.set_status(_("Uninstallation was cancelled."))
