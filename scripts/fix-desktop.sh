@@ -22,6 +22,7 @@ apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
     pkill -u "$SUDO_USER" -x lxpolkit 2>/dev/null || true
     pkill -u "$SUDO_USER" -x inotifywait 2>/dev/null || true
+    pkill -u "$SUDO_USER" -f "[a]pp-uninstaller" 2>/dev/null || true
     lxhome="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
     rm -f "$lxhome/.config/autostart/lxpolkit.desktop"
 fi
@@ -74,6 +75,12 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-installer" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-installer" /usr/local/bin/dapeos-installer
 fi
+if [ -f "$ROOT/contents/xfce/scripts/app-uninstaller" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/app-uninstaller" /usr/local/bin/app-uninstaller
+fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-mime-defaults" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-mime-defaults" /usr/local/bin/dapeos-mime-defaults
+fi
 if [ -f "$ROOT/contents/xfce/config/dapeos-installer.desktop" ]; then
     install -m 644 "$ROOT/contents/xfce/config/dapeos-installer.desktop" /usr/share/applications/dapeos-installer.desktop
 fi
@@ -117,6 +124,17 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program >/dev/null 2>&1 || true; xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip >/dev/null 2>&1 || true
+    rm -f "$USER_HOME/.local/share/applications/gdebi.desktop"
+    runuser -u "$SUDO_USER" -- env HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        /usr/local/bin/dapeos-mime-defaults >/dev/null 2>&1 || true
+    runuser -u "$SUDO_USER" -- env HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip >/dev/null 2>&1 || true
     # Keep WhiskerMenu on colored app icons, not symbolic monochrome ones.
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \

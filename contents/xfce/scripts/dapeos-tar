@@ -21,7 +21,6 @@ for suffix in .tar.gz .tgz .tar.xz .txz .tar.bz2 .tbz2 .tar; do
 done
 SLUG="$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/^-//; s/-$//')"
 [ -n "$SLUG" ] || SLUG="archive"
-PORTABLE="$HOME/.local/share/dapeos/portable/$SLUG"
 APPS="$HOME/.local/share/dapeos/apps/$SLUG"
 
 if [ "$MODE" = "ask" ]; then
@@ -52,11 +51,17 @@ set -- "$TMP"/*
 if [ "$#" -eq 1 ] && [ -d "$1" ]; then SRC="$1"; fi
 
 if [ "$MODE" = "portable" ]; then
-    rm -rf "$PORTABLE"
-    mkdir -p "$PORTABLE"
-    cp -a "$SRC"/. "$PORTABLE"/
-    NOTIFY "$(T 'Portable archive extracted')" "$PORTABLE"
-    command -v xdg-open >/dev/null 2>&1 && xdg-open "$PORTABLE" >/dev/null 2>&1 &
+    PARENT="$(dirname "$FILE")"
+    DEST="$PARENT/$NAME"
+    N=2
+    while [ -e "$DEST" ]; do
+        DEST="$PARENT/$NAME ($N)"
+        N=$((N + 1))
+    done
+    mkdir -p "$DEST"
+    cp -a "$SRC"/. "$DEST"/
+    NOTIFY "$(T 'Portable archive extracted')" "$DEST"
+    command -v xdg-open >/dev/null 2>&1 && xdg-open "$DEST" >/dev/null 2>&1 &
     exit 0
 fi
 

@@ -920,3 +920,6 @@ msgstr "Opravdu chceš trvale odstranit {name}?"
 
 msgid "Uninstallation was cancelled."
 msgstr "Odinstalace byla zrušena."
+
+msgid "Add icon to desktop"
+msgstr "Přidat ikonu na plochu"

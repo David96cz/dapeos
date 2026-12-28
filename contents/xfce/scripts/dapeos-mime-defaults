@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Remove dead GDebi associations and keep DapeOS handlers as defaults."""
+import os
+from pathlib import Path
+
+TYPES = [
+    "application/vnd.debian.binary-package",
+    "application/x-dapeos-appimage",
+    "application/x-pie-executable",
+    "application/x-appimage",
+    "application/x-compressed-tar",
+    "application/gzip",
+]
+DEFAULT = "dapeos-installer.desktop"
+
+
+def process(path):
+    if not path.exists():
+        return
+    sections = {}
+    current = None
+    for raw in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw.strip()
+        if line.startswith("[") and line.endswith("]"):
+            current = line[1:-1]
+            sections.setdefault(current, [])
+            continue
+        if "gdebi.desktop" in line:
+            continue
+        if current is None:
+            continue
+        if current == "Default Applications":
+            if any(line.startswith(t + "=") for t in TYPES):
+                continue
+        sections[current].append(line)
+    defaults = sections.setdefault("Default Applications", [])
+    defaults.extend(f"{t}={DEFAULT}" for t in TYPES)
+    out = []
+    for name, lines in sections.items():
+        out.append(f"[{name}]")
+        out.extend(line for line in lines if line)
+        out.append("")
+    path.write_text("\n".join(out).rstrip() + "\n", encoding="utf-8")
+
+
+for f in (Path.home() / ".config/mimeapps.list",
+          Path.home() / ".local/share/applications/mimeapps.list"):
+    process(f)

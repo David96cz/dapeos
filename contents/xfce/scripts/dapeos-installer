@@ -11,7 +11,7 @@ from pathlib import Path
 from PyQt5.QtCore import QProcess, QProcessEnvironment, QSize, Qt
 from PyQt5.QtGui import QIcon, QPixmap
 from PyQt5.QtWidgets import (
-    QApplication, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
+    QApplication, QCheckBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel,
     QProgressBar, QPushButton, QStackedWidget, QVBoxLayout,
 )
 
@@ -176,6 +176,68 @@ def make_preview(path, kind):
     return name, icon
 
 
+def my_tar_portable(path, proc):
+    return ("tar" in path.name.lower() and proc.arguments() and
+            proc.arguments()[-1] == "portable")
+
+
+def desktop_directory():
+    candidates = []
+    if shutil.which("xdg-user-dir"):
+        try:
+            value = subprocess.check_output(["xdg-user-dir", "DESKTOP"], text=True).strip()
+            if value:
+                candidates.append(Path(value))
+        except Exception:
+            pass
+    home = Path.home()
+    candidates.extend([home / "Plocha", home / "Desktop"])
+    for path in candidates:
+        if path.is_dir():
+            return path
+    path = candidates[0] if candidates else home / "Desktop"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def desktop_sources(path, kind):
+    home = Path.home()
+    if kind == "appimage":
+        slug = re.sub(r"[^A-Za-z0-9._-]+", "-", path.stem).strip("-") or "appimage"
+        return [home / ".local/share/applications" / f"dapeos-appimage-{slug}.desktop"]
+    if kind == "tar":
+        name = path.name
+        for ext in (".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tar"):
+            if name.lower().endswith(ext):
+                name = name[:-len(ext)]
+                break
+        slug = re.sub(r"[^a-z0-9._-]+", "-", name.lower()).strip("-") or "archive"
+        return [home / ".local/share/applications" / f"dapeos-tar-{slug}.desktop"]
+    if kind == "deb":
+        try:
+            package = subprocess.check_output(
+                ["dpkg-deb", "-f", str(path), "Package"], text=True).strip()
+            files = subprocess.check_output(["dpkg", "-L", package], text=True).splitlines()
+            return [Path(item) for item in files
+                    if item.startswith("/usr/share/applications/") and item.endswith(".desktop")]
+        except Exception:
+            return []
+    return []
+
+
+def add_desktop_shortcut(path, kind):
+    target = desktop_directory()
+    for source in desktop_sources(path, kind):
+        if not source.is_file():
+            continue
+        try:
+            destination = target / source.name
+            shutil.copy2(source, destination)
+            destination.chmod(destination.stat().st_mode | 0o111)
+        except OSError:
+            pass
+
+
 class Installer(QDialog):
     def __init__(self, path):
         super().__init__()
@@ -185,7 +247,8 @@ class Installer(QDialog):
         self.dark = is_dark()
         self.apply_style()
         self.setWindowTitle(_("Application Installer"))
-        self.setFixedSize(560, 420)
+        self.setWindowIcon(QIcon.fromTheme("dapeos-logo"))
+        self.setFixedSize(560, 360 if self.kind == "tar" else 320)
 
         self.pages = QStackedWidget(self)
         self.action_page = QFrame()
@@ -227,13 +290,13 @@ class Installer(QDialog):
         return frame
 
     def build_action_page(self):
-        name, icon = make_preview(self.path, self.kind)
+        try:
+            name, icon = make_preview(self.path, self.kind)
+        except Exception:
+            name, icon = clean_name(self.path.name), QIcon.fromTheme("application-x-executable")
         layout = QVBoxLayout(self.action_page)
         layout.setContentsMargins(32, 28, 32, 28)
         layout.setSpacing(10)
-        kicker = QLabel(_("Application Installer"))
-        kicker.setObjectName("kicker")
-        layout.addWidget(kicker)
 
         row = QHBoxLayout()
         row.setSpacing(18)
@@ -253,7 +316,11 @@ class Installer(QDialog):
         text.addStretch(1)
         row.addLayout(text, 1)
         layout.addLayout(row)
-        layout.addSpacing(14)
+        layout.addSpacing(6)
+        self.desktop_check = QCheckBox(_("Add icon to desktop"))
+        self.desktop_check.setChecked(True)
+        layout.addWidget(self.desktop_check)
+        layout.addSpacing(6)
 
         primary = QPushButton(_("Install"))
         primary.setObjectName("primary")
@@ -268,7 +335,6 @@ class Installer(QDialog):
         cancel.setObjectName("secondary")
         cancel.clicked.connect(self.reject)
         layout.addWidget(cancel)
-        layout.addStretch(1)
 
     def build_progress_page(self):
         layout = QVBoxLayout(self.progress_page)
@@ -308,6 +374,9 @@ class Installer(QDialog):
         layout.addStretch(1)
         layout.addWidget(close)
 
+    def add_desktop_shortcut(self):
+        add_desktop_shortcut(self.path, self.kind)
+
     def start(self, command):
         self.pages.setCurrentWidget(self.progress_page)
         self.proc = QProcess(self)
@@ -325,9 +394,10 @@ class Installer(QDialog):
             self.result_title.setText(_("Done"))
             self.result_text.setText(_("The application was installed."))
             self.result_detail.setText("")
-            if self.path.name.lower().endswith((".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2")):
-                if self.proc.arguments() and self.proc.arguments()[-1] == "portable":
-                    self.result_text.setText(_("The folder was extracted."))
+            if my_tar_portable(self.path, self.proc):
+                self.result_text.setText(_("The folder was extracted."))
+            elif self.desktop_check.isChecked():
+                self.add_desktop_shortcut()
         else:
             self.result_title.setText(_("Installation failed"))
             self.result_text.setText(_("Nothing was changed."))
@@ -371,7 +441,11 @@ def main():
         return 0
     if not kind_of(path):
         return 1
-    dialog = Installer(path)
+    try:
+        dialog = Installer(path)
+    except Exception as exc:
+        print(f"Installer error: {exc}", file=sys.stderr)
+        return 1
     dialog.exec_()
     return 0
 
