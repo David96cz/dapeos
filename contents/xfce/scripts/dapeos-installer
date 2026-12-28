@@ -271,7 +271,7 @@ class Installer(QDialog):
         self.dark = is_dark()
         self.apply_style()
         self.setWindowTitle(_("Application Installer"))
-        self.setWindowIcon(QIcon.fromTheme("dapeos-installer"))
+        self.setWindowIcon(QIcon.fromTheme("system-software-install"))
         self.setFixedSize(560, 360 if self.kind == "tar" else 320)
 
         self.pages = QStackedWidget(self)

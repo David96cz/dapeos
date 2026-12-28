@@ -290,9 +290,10 @@ build_svg (DapeosStatus *st)
         g_string_append_printf (s,
             "<g transform=\"translate(%d,0) scale(%s)\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">",
             x, scale_str, color);
-        g_string_append (s, "<path d=\"M8 2.5v4M14 2.5v4\"/>");
-        g_string_append (s, "<path d=\"M5 6.5h12v3.2a6 6 0 0 1-6 6 6 6 0 0 1-6-6z\"/>");
-        g_string_append (s, "<path d=\"M11 15.7v2.3a3 3 0 0 0 3 3h3.5\"/>");
+        /* Keep the AC plug inside the same visual box as the battery and speaker. */
+        g_string_append (s, "<path d=\"M8 4.5v3M14 4.5v3\"/>");
+        g_string_append (s, "<path d=\"M5 7.5h12v2a6 6 0 0 1-6 6 6 6 0 0 1-6-6z\"/>");
+        g_string_append (s, "<path d=\"M11 15.5v1.2h6\"/>");
         g_string_append (s, "</g>");
     } else {
         gint fillw = MAX (2, MIN (10, 10 * st->cap / 100));
