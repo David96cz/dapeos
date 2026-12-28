@@ -57,6 +57,16 @@ def sudo_needs_password():
         return True
 
 
+def verify_sudo_password(password):
+    try:
+        result = subprocess.run(
+            ["sudo", "-S", "-p", "", "-k", "true"],
+            input=password + "\n", capture_output=True, text=True)
+        return result.returncode == 0
+    except OSError:
+        return False
+
+
 def password_failed(output):
     text = (output or "").lower()
     return "incorrect password" in text or "sorry, try again" in text
@@ -556,9 +566,6 @@ class Installer(QDialog):
         self.auth_box = QFrame()
         auth_layout = QVBoxLayout(self.auth_box)
         auth_layout.setContentsMargins(0, 18, 0, 0)
-        auth_label = QLabel(_("Enter the administrator password to continue."))
-        auth_label.setObjectName("status")
-        auth_label.setAlignment(Qt.AlignCenter)
         self.password_edit = QLineEdit()
         self.password_edit.setEchoMode(QLineEdit.Password)
         self.password_edit.setPlaceholderText(_("Password"))
@@ -569,7 +576,6 @@ class Installer(QDialog):
         self.auth_error = QLabel("")
         self.auth_error.setObjectName("error")
         self.auth_error.setAlignment(Qt.AlignCenter)
-        auth_layout.addWidget(auth_label)
         auth_layout.addWidget(self.password_edit)
         auth_layout.addWidget(self.auth_button)
         auth_layout.addWidget(self.auth_error)
@@ -614,7 +620,8 @@ class Installer(QDialog):
         for source in desktop_sources(self.path, self.kind):
             if source.is_file():
                 QProcess.startDetached("gtk-launch", [source.stem])
-                return
+                break
+        self.accept()
 
     def confirm_reinstall(self):
         self.reinstall_confirmed = True
@@ -644,7 +651,12 @@ class Installer(QDialog):
         if not password:
             self.auth_error.setText(_("Enter the administrator password."))
             return
-        self.auth_attempt = True
+        if not verify_sudo_password(password):
+            self.auth_error.setText(_("Wrong password. Try again."))
+            self.password_edit.clear()
+            self.password_edit.setFocus()
+            return
+        self.auth_attempt = False
         self.auth_error.setText("")
         self.auth_box.hide()
         self.password_edit.clear()
@@ -864,6 +876,7 @@ class PackageInstaller(QDialog):
         layout = QVBoxLayout(self.progress_page)
         layout.setContentsMargins(48, 70, 48, 48)
         label = QLabel(_("Installing…"))
+        self.progress_label = label
         label.setObjectName("status")
         label.setAlignment(Qt.AlignCenter)
         bar = QProgressBar()
@@ -874,9 +887,6 @@ class PackageInstaller(QDialog):
         self.auth_box = QFrame()
         auth_layout = QVBoxLayout(self.auth_box)
         auth_layout.setContentsMargins(0, 18, 0, 0)
-        auth_label = QLabel(_("Enter the administrator password to continue."))
-        auth_label.setObjectName("status")
-        auth_label.setAlignment(Qt.AlignCenter)
         self.password_edit = QLineEdit()
         self.password_edit.setEchoMode(QLineEdit.Password)
         self.password_edit.setPlaceholderText(_("Password"))
@@ -887,7 +897,6 @@ class PackageInstaller(QDialog):
         self.auth_error = QLabel("")
         self.auth_error.setObjectName("error")
         self.auth_error.setAlignment(Qt.AlignCenter)
-        auth_layout.addWidget(auth_label)
         auth_layout.addWidget(self.password_edit)
         auth_layout.addWidget(self.auth_button)
         auth_layout.addWidget(self.auth_error)
@@ -924,6 +933,7 @@ class PackageInstaller(QDialog):
         self.pending_command = command
         if sudo_needs_password():
             self.pages.setCurrentWidget(self.progress_page)
+            self.progress_label.setText(_("Administrator password required"))
             self.auth_error.setText("")
             self.password_edit.clear()
             self.auth_box.show()
@@ -936,10 +946,16 @@ class PackageInstaller(QDialog):
         if not password:
             self.auth_error.setText(_("Enter the administrator password."))
             return
-        self.auth_attempt = True
+        if not verify_sudo_password(password):
+            self.auth_error.setText(_("Wrong password. Try again."))
+            self.password_edit.clear()
+            self.password_edit.setFocus()
+            return
+        self.auth_attempt = False
         self.auth_error.setText("")
         self.auth_box.hide()
         self.password_edit.clear()
+        self.progress_label.setText(_("Installing…"))
         self.start(["sudo", "-S", "-p", "", "-k"] + self.pending_command, password)
 
     def start(self, command, password=None):
