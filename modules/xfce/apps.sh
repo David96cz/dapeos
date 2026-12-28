@@ -160,10 +160,10 @@ xfce_default_apps() {
     command -v gthumb >/dev/null 2>&1 || return 0
     local mimes="image/png image/jpeg image/gif image/webp image/bmp image/tiff image/x-icon image/svg+xml image/heic image/avif"
     sudo -u "$REAL_USER" xdg-mime default gthumb.desktop $mimes 2>/dev/null || true
-    sudo -u "$REAL_USER" xdg-mime default gdebi.desktop application/vnd.debian.binary-package 2>/dev/null || true
+    sudo -u "$REAL_USER" xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package 2>/dev/null || true
     sudo -u "$REAL_USER" xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program 2>/dev/null || true
-    sudo -u "$REAL_USER" xdg-mime default dapeos-appimage.desktop application/x-pie-executable application/x-appimage application/x-dapeos-appimage 2>/dev/null || true
-    sudo -u "$REAL_USER" xdg-mime default dapeos-tar.desktop application/x-compressed-tar application/gzip 2>/dev/null || true
+    sudo -u "$REAL_USER" xdg-mime default dapeos-installer.desktop application/x-dapeos-appimage application/x-pie-executable application/x-appimage 2>/dev/null || true
+    sudo -u "$REAL_USER" xdg-mime default dapeos-installer.desktop application/x-compressed-tar application/gzip 2>/dev/null || true
     sudo -u "$REAL_USER" dconf write /org/gnome/file-roller/dialogs/new/default-extension "'zip'" 2>/dev/null || true
 }
 

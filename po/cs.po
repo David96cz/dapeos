@@ -857,3 +857,42 @@ msgstr "Minecraft Launcher"
 
 msgid "Official Minecraft launcher"
 msgstr "Oficiální launcher Minecraftu"
+
+msgid "Application Installer"
+msgstr "Instalátor aplikací"
+
+msgid "Debian package: %s"
+msgstr "Balík Debian: %s"
+
+msgid "AppImage application: %s"
+msgstr "Aplikace AppImage: %s"
+
+msgid "Application archive: %s"
+msgstr "Archiv aplikace: %s"
+
+msgid "Unsupported file type: %s"
+msgstr "Nepodporovaný typ souboru: %s"
+
+msgid "Install package"
+msgstr "Nainstalovat balík"
+
+msgid "Installing…"
+msgstr "Instaluji…"
+
+msgid "Installation finished."
+msgstr "Instalace dokončena."
+
+msgid "Installation failed."
+msgstr "Instalace se nezdařila."
+
+msgid "Could not start the installer."
+msgstr "Instalátor se nepodařilo spustit."
+
+msgid "Choose an application package"
+msgstr "Vyber balík aplikace"
+
+msgid "Applications (*.deb *.AppImage *.tar.gz *.tgz *.tar.xz *.txz *.tar.bz2 *.tbz2)"
+msgstr "Aplikace (*.deb *.AppImage *.tar.gz *.tgz *.tar.xz *.txz *.tar.bz2 *.tbz2)"
+
+msgid "Install .deb packets, AppImage applications and tar archives."
+msgstr "Instalace balíků .deb, aplikací AppImage a archivů tar."

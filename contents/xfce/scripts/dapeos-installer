@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""DapeOS application installer for .deb, AppImage and tar archives."""
+import os
+import sys
+from pathlib import Path
+
+from PyQt5.QtCore import QProcess, QProcessEnvironment, Qt
+from PyQt5.QtWidgets import (
+    QApplication, QDialog, QFileDialog, QLabel, QMessageBox,
+    QPushButton, QVBoxLayout,
+)
+
+try:
+    from dapeos_i18n import _
+except Exception:
+    _ = lambda s: s
+
+
+def kind_of(path):
+    name = path.name.lower()
+    if name.endswith(".deb"):
+        return "deb"
+    if name.endswith(".appimage"):
+        return "appimage"
+    for ext in (".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tar"):
+        if name.endswith(ext):
+            return "tar"
+    return ""
+
+
+class Installer(QDialog):
+    def __init__(self, path):
+        super().__init__()
+        self.path = path
+        self.kind = kind_of(path)
+        self.proc = None
+        self.setWindowTitle(_("Application Installer"))
+        self.setMinimumWidth(520)
+
+        layout = QVBoxLayout(self)
+        title = QLabel(_("Application Installer"))
+        title.setStyleSheet("font-size: 18px; font-weight: bold;")
+        self.info = QLabel(self.describe())
+        self.info.setWordWrap(True)
+        self.status = QLabel(_("Choose an action."))
+        self.status.setWordWrap(True)
+        layout.addWidget(title)
+        layout.addWidget(self.info)
+        layout.addWidget(self.status)
+
+        if self.kind == "tar":
+            self.add(_("Install to Start menu"), self.install_tar)
+            self.add(_("Extract as portable folder"), self.portable_tar)
+        elif self.kind == "deb":
+            self.add(_("Install package"), self.install_deb)
+        elif self.kind == "appimage":
+            self.add(_("Install AppImage"), self.install_appimage)
+        self.add(_("Cancel"), self.reject)
+
+    def describe(self):
+        if self.kind == "deb":
+            return _("Debian package: %s") % self.path.name
+        if self.kind == "appimage":
+            return _("AppImage application: %s") % self.path.name
+        if self.kind == "tar":
+            return _("Application archive: %s") % self.path.name
+        return _("Unsupported file type: %s") % self.path.name
+
+    def add(self, text, slot):
+        button = QPushButton(text)
+        button.clicked.connect(slot)
+        self.layout().addWidget(button)
+        return button
+
+    def start(self, command, env_extra=None):
+        self.setEnabled(False)
+        self.status.setText(_("Installing…"))
+        self.proc = QProcess(self)
+        environment = QProcessEnvironment.systemEnvironment()
+        environment.insert("DAPEOS_INSTALLER_QUIET", "1")
+        for key, value in (env_extra or {}).items():
+            environment.insert(key, value)
+        self.proc.setProcessEnvironment(environment)
+        self.proc.finished.connect(self.finished)
+        self.proc.errorOccurred.connect(self.failed)
+        self.proc.start(command[0], command[1:])
+
+    def finished(self, code, status):
+        self.setEnabled(True)
+        output = bytes(self.proc.readAllStandardError()).decode("utf-8", "replace")
+        output += bytes(self.proc.readAllStandardOutput()).decode("utf-8", "replace")
+        if code == 0:
+            QMessageBox.information(self, _("Application Installer"), _("Installation finished."))
+            self.accept()
+        else:
+            QMessageBox.critical(self, _("Application Installer"),
+                                 _("Installation failed.") + "\n\n" + output.strip()[-2000:])
+            self.status.setText(_("Installation failed."))
+
+    def failed(self, error):
+        self.setEnabled(True)
+        self.status.setText(_("Installation failed."))
+        QMessageBox.critical(self, _("Application Installer"), _("Could not start the installer."))
+
+    def install_deb(self):
+        self.start(["pkexec", "env", "DEBIAN_FRONTEND=noninteractive",
+                    "apt-get", "install", "-y", str(self.path)])
+
+    def install_appimage(self):
+        self.start(["/usr/local/bin/dapeos-appimage", "--install", str(self.path)])
+
+    def portable_tar(self):
+        self.start(["/usr/local/bin/dapeos-tar", str(self.path), "portable"])
+
+    def install_tar(self):
+        self.start(["/usr/local/bin/dapeos-tar", str(self.path), "install"])
+
+
+def choose_file():
+    path, _selected = QFileDialog.getOpenFileName(
+        None, _("Choose an application package"), str(Path.home()),
+        _("Applications (*.deb *.AppImage *.tar.gz *.tgz *.tar.xz *.txz *.tar.bz2 *.tbz2)"))
+    return Path(path) if path else None
+
+
+def main():
+    app = QApplication(sys.argv)
+    path = Path(sys.argv[1]).expanduser().resolve() if len(sys.argv) > 1 else None
+    if path is None or not path.is_file():
+        path = choose_file()
+    if path is None or not path.is_file():
+        return 0
+    if not kind_of(path):
+        QMessageBox.warning(None, _("Application Installer"),
+                            _("Unsupported file type: %s") % path.name)
+        return 1
+    dialog = Installer(path)
+    dialog.exec_()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

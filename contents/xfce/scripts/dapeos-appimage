@@ -14,6 +14,8 @@ except Exception:
     _ = lambda s: s
 
 def notify(summary, body=""):
+    if os.environ.get("DAPEOS_INSTALLER_QUIET"):
+        return
     try:
         subprocess.run(["notify-send", "-a", "DapeOS", summary, body],
                        check=False, stdout=subprocess.DEVNULL,
@@ -40,7 +42,16 @@ def read_desktop(path):
         text = path.read_text(encoding="utf-8", errors="ignore")
     except OSError:
         return values
+    in_main = False
     for line in text.splitlines():
+        if line.startswith("["):
+            if line.strip() == "[Desktop Entry]":
+                in_main = True
+                continue
+            if in_main:
+                break
+        if not in_main:
+            continue
         match = re.match(r"^([A-Za-z][A-Za-z0-9_-]*(?:\[[^]]+\])?)=(.*)$", line)
         if match:
             values[match.group(1)] = match.group(2).strip()
@@ -77,9 +88,14 @@ def find_icon(root, icon):
     return ""
 
 def main():
-    if len(sys.argv) < 2:
+    args = sys.argv[1:]
+    prompt = True
+    if args and args[0] == "--install":
+        prompt = False
+        args = args[1:]
+    if not args:
         return 1
-    source = Path(sys.argv[1]).expanduser().resolve()
+    source = Path(args[0]).expanduser().resolve()
     if not source.is_file():
         notify(_("AppImage not found"), str(source))
         return 1
@@ -89,7 +105,7 @@ def main():
     dest = home / ".local/share/dapeos/apps" / slug
     apps = home / ".local/share/applications"
     apps.mkdir(parents=True, exist_ok=True)
-    if not ask_install(source.stem):
+    if prompt and not ask_install(source.stem):
         return 0
     notify(_("Installing AppImage"), source.name)
 
@@ -136,6 +152,7 @@ def main():
             f"Name={name}\n"
             f"Comment={comment}\n"
             f"Exec=\"{launcher}\" %U\n"
+            f"Path={dest}\n"
             f"Icon={icon or 'application-x-executable'}\n"
             f"Categories={categories}\n"
             "Terminal=false\n"

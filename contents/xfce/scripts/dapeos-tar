@@ -106,11 +106,20 @@ if [ "$ICON" = "application-x-executable" ]; then
     FOUND="$(find "$APPS" -maxdepth 10 -type f \( -name '*.png' -o -name '*.svg' \) 2>/dev/null | head -n1)"
     [ -n "$FOUND" ] && ICON="$FOUND"
 fi
+if [ "$ICON" = "application-x-executable" ]; then
+    for CAND in "$(basename "$EXE")" "$SLUG" "$NAME"; do
+        [ -n "$CAND" ] || continue
+        FOUND="$(find /usr/share/icons "$HOME/.local/share/icons" /usr/share/pixmaps -maxdepth 8 -type f \( -name "$CAND.png" -o -name "$CAND.svg" -o -name "$CAND.xpm" \) 2>/dev/null | head -n1)"
+        if [ -n "$FOUND" ]; then
+            ICON="$CAND"
+            break
+        fi
+    done
+fi
 LOWER="$(printf '%s %s' "$NAME" "$SLUG" | tr '[:upper:]' '[:lower:]')"
 case "$LOWER" in
     *minecraft*)
         [ -n "$DESKTOP_SRC" ] || APPNAME="$(T 'Minecraft Launcher')"
-        [ "$ICON" = "application-x-executable" ] && ICON="minecraft-launcher"
         [ "$CATEGORIES" = "Utility;" ] && CATEGORIES="Game;"
         [ -n "$COMMENT" ] || COMMENT="$(T 'Official Minecraft launcher')"
         ;;

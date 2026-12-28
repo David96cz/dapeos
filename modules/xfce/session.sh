@@ -98,11 +98,8 @@ dapeos_session_setup() {
     if [ -f "$CONTENTS_DIR/xfce/config/dapeos-settings.desktop" ]; then
         install -m 644 "$CONTENTS_DIR/xfce/config/dapeos-settings.desktop" /usr/share/applications/dapeos-settings.desktop
     fi
-    if [ -f "$CONTENTS_DIR/xfce/config/dapeos-appimage.desktop" ]; then
-        install -m 644 "$CONTENTS_DIR/xfce/config/dapeos-appimage.desktop" /usr/share/applications/dapeos-appimage.desktop
-    fi
-    if [ -f "$CONTENTS_DIR/xfce/config/dapeos-tar.desktop" ]; then
-        install -m 644 "$CONTENTS_DIR/xfce/config/dapeos-tar.desktop" /usr/share/applications/dapeos-tar.desktop
+    if [ -f "$CONTENTS_DIR/xfce/config/dapeos-installer.desktop" ]; then
+        install -m 644 "$CONTENTS_DIR/xfce/config/dapeos-installer.desktop" /usr/share/applications/dapeos-installer.desktop
     fi
     if [ -f "$CONTENTS_DIR/xfce/config/mime/dapeos-appimage.xml" ]; then
         install -d -m 755 /usr/share/mime/packages

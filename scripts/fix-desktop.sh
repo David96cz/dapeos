@@ -71,12 +71,13 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-tar" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-tar" /usr/local/bin/dapeos-tar
 fi
-if [ -f "$ROOT/contents/xfce/config/dapeos-tar.desktop" ]; then
-    install -m 644 "$ROOT/contents/xfce/config/dapeos-tar.desktop" /usr/share/applications/dapeos-tar.desktop
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-installer" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-installer" /usr/local/bin/dapeos-installer
 fi
-if [ -f "$ROOT/contents/xfce/config/dapeos-appimage.desktop" ]; then
-    install -m 644 "$ROOT/contents/xfce/config/dapeos-appimage.desktop" /usr/share/applications/dapeos-appimage.desktop
+if [ -f "$ROOT/contents/xfce/config/dapeos-installer.desktop" ]; then
+    install -m 644 "$ROOT/contents/xfce/config/dapeos-installer.desktop" /usr/share/applications/dapeos-installer.desktop
 fi
+rm -f /usr/share/applications/dapeos-appimage.desktop /usr/share/applications/dapeos-tar.desktop
 if [ -f "$ROOT/contents/xfce/config/mime/dapeos-appimage.xml" ]; then
     install -d -m 755 /usr/share/mime/packages
     install -m 644 "$ROOT/contents/xfce/config/mime/dapeos-appimage.xml" /usr/share/mime/packages/90-dapeos-appimage.xml
@@ -115,7 +116,7 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program >/dev/null 2>&1 || true; xdg-mime default dapeos-appimage.desktop application/x-pie-executable application/x-appimage application/x-dapeos-appimage >/dev/null 2>&1 || true; xdg-mime default dapeos-tar.desktop application/x-compressed-tar application/gzip >/dev/null 2>&1 || true
+        xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program >/dev/null 2>&1 || true; xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip >/dev/null 2>&1 || true
     # Keep WhiskerMenu on colored app icons, not symbolic monochrome ones.
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \
@@ -144,6 +145,7 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
     done
     install -d -m 755 "$USER_HOME/.config/autostart"
     rm -f "$USER_HOME/.config/autostart/lxpolkit.desktop"
+    rm -f "$USER_HOME/.local/share/applications/dapeos-appimage.desktop" "$USER_HOME/.local/share/applications/dapeos-tar.desktop"
     cat > "$USER_HOME/.config/autostart/dapeos-superkey.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
