@@ -10,3 +10,4 @@ Terminal=false
 Categories=System;
 MimeType=application/vnd.debian.binary-package;application/x-dapeos-appimage;application/x-pie-executable;application/x-appimage;application/x-compressed-tar;application/gzip;
 StartupNotify=true
+NoDisplay=true

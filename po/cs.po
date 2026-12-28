@@ -923,3 +923,18 @@ msgstr "Odinstalace byla zrušena."
 
 msgid "Add icon to desktop"
 msgstr "Přidat ikonu na plochu"
+
+msgid "Uninstall"
+msgstr "Odinstalovat"
+
+msgid "Reinstall"
+msgstr "Přeinstalovat"
+
+msgid "This application is already installed."
+msgstr "Tato aplikace je již nainstalována."
+
+msgid "Do you want to reinstall it?"
+msgstr "Chceš ji přeinstalovat?"
+
+msgid "Open application"
+msgstr "Otevřít aplikaci"
