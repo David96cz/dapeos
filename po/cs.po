@@ -216,8 +216,8 @@ msgstr "Zkontrolovat aktualizace"
 msgid "Quit"
 msgstr "Ukončit"
 
-msgid "Uninstall Programs"
-msgstr "Odinstalovat programy"
+msgid "Uninstall Applications"
+msgstr "Odinstalovat aplikace"
 
 msgid "<b>Application Manager</b><br>Select an application to remove permanently."
 msgstr "<b>Správce aplikací</b><br>Vyberte aplikaci pro trvalé odstranění."

@@ -119,7 +119,11 @@ class AppUninstaller(QWidget):
         return blacklist
 
     def initUI(self):
-        self.setWindowTitle('Odinstalovat programy')
+        self.setWindowTitle('Odinstalovat aplikace')
+        icon = QIcon.fromTheme('user-trash')
+        if icon.isNull():
+            icon = QIcon.fromTheme('edit-delete')
+        self.setWindowIcon(icon)
         self.setFixedSize(550, 600)
         self.setWindowFlags(Qt.Window | Qt.WindowTitleHint | Qt.WindowCloseButtonHint)
         
