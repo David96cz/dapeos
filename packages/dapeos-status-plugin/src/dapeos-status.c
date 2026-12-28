@@ -258,6 +258,8 @@ build_svg (DapeosStatus *st)
     g_string_append_printf (s,
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">",
         total, H, total, H);
+    /* Center the 22-unit glyph box vertically inside the rendered panel image. */
+    g_string_append (s, "<g transform=\"translate(0,1)\">");
 
     if (st->net_type == 1) {
         g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%s)\" fill=\"%s\">", x, scale_str, color);
@@ -286,8 +288,7 @@ build_svg (DapeosStatus *st)
 
     x = PADL + W + GAP;
     if (st->cap < 0) {
-        /* Desktop / AC-only machine: a plug with a cable, not an empty battery. */
-        /* Outline AC plug (no cable tail), compact enough to match the other glyphs. */
+        /* Desktop / AC-only machine: an outline AC plug (no cable tail). */
         g_string_append_printf (s,
             "<g transform=\"translate(%d,0) scale(%s)\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">",
             x, scale_str, color);
