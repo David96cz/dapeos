@@ -316,7 +316,7 @@ build_svg (DapeosStatus *st)
         if (st->vol > 0) g_string_append_printf (s, "<path d=\"M13.5 8a4.2 4.2 0 0 1 0 6\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>", color);
         if (st->vol > 50) g_string_append_printf (s, "<path d=\"M15.8 5.8a8 8 0 0 1 0 10.4\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>", color);
     }
-    g_string_append (s, "</g></svg>");
+    g_string_append (s, "</g></g></svg>");
     return s;
 }
 
