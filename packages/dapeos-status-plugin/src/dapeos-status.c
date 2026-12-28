@@ -258,9 +258,6 @@ build_svg (DapeosStatus *st)
     g_string_append_printf (s,
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">",
         total, H, total, H);
-    /* Center the 22-unit glyph box vertically inside the rendered panel image. */
-    g_string_append (s, "<g transform=\"translate(0,1)\">");
-
     if (st->net_type == 1) {
         g_string_append_printf (s, "<g transform=\"translate(%d,0) scale(%s)\" fill=\"%s\">", x, scale_str, color);
         /* Ethernet glyph is 1 icon unit higher than the battery baseline. */
@@ -290,7 +287,7 @@ build_svg (DapeosStatus *st)
     if (st->cap < 0) {
         /* Desktop / AC-only machine: an outline AC plug (no cable tail). */
         g_string_append_printf (s,
-            "<g transform=\"translate(%d,0) scale(%s)\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">",
+            "<g transform=\"translate(%d,1) scale(%s)\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">",
             x, scale_str, color);
         g_string_append (s, "<path d=\"M8 4.5v3M14 4.5v3\"/>");
         g_string_append (s, "<path d=\"M5 7.5h12v2a6 6 0 0 1-6 6 6 6 0 0 1-6-6z\"/>");
@@ -316,7 +313,7 @@ build_svg (DapeosStatus *st)
         if (st->vol > 0) g_string_append_printf (s, "<path d=\"M13.5 8a4.2 4.2 0 0 1 0 6\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>", color);
         if (st->vol > 50) g_string_append_printf (s, "<path d=\"M15.8 5.8a8 8 0 0 1 0 10.4\" fill=\"none\" stroke=\"%s\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>", color);
     }
-    g_string_append (s, "</g></g></svg>");
+    g_string_append (s, "</g></svg>");
     return s;
 }
 
