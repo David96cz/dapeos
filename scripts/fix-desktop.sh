@@ -41,6 +41,12 @@ if [ -f "$ROOT/contents/firmware/brcm/BCM20702A1-0b05-17cb.hcd" ]; then
 fi
 ( cd "$ROOT/packages/dapeos-greeter-c" && ./build.sh )
 apt-get install -y --reinstall "$ROOT/packages/dapeos-greeter-c/dapeos-greeter-c_1.0_${ARCH}.deb"
+WDEB="$(find "$ROOT/packages/whiskermenu-no-run" -maxdepth 1 -name "xfce4-whiskermenu-plugin_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
+if [ -n "$WDEB" ]; then
+    apt-mark unhold xfce4-whiskermenu-plugin >/dev/null 2>&1 || true
+    apt-get install -y --reinstall "$WDEB"
+    apt-mark hold xfce4-whiskermenu-plugin >/dev/null 2>&1 || true
+fi
 
 # Install and refresh the corrected icon theme if present in this tree.
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-theme-sync" ]; then

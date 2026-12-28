@@ -10,6 +10,7 @@ fi
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd -- "$HERE/../.." && pwd)"
 PATCH="$HERE/no-run.patch"
+PATCH2="$HERE/context-menu.patch"
 WORK="${WORK:-/tmp/dapeos-whiskermenu-build}"
 ARCH="$(dpkg --print-architecture)"
 OUT="$HERE"
@@ -45,13 +46,14 @@ SRCDIR="$(find "$WORK" -maxdepth 1 -type d -name 'xfce4-whiskermenu-plugin-*' | 
 cd "$SRCDIR"
 
 patch -p1 --forward < "$PATCH"
+patch -p1 --forward < "$PATCH2"
 
 BASEVER="$(dpkg-parsechangelog -SVersion)"
-NEWVER="${BASEVER}+dapeos1"
+NEWVER="${BASEVER}+dapeos2"
 export DEBEMAIL="dapeos@localhost"
 export DEBFULLNAME="DapeOS"
 dch --newversion "$NEWVER" --distribution trixie \
-    "Remove Run action from WhiskerMenu search results."
+    "Remove Run action; add Uninstall application action."
 
 dpkg-buildpackage -b -uc -us -j"$(nproc)"
 

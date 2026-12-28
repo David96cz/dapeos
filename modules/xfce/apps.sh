@@ -356,8 +356,7 @@ xfce_actions_config() {
 whiskermenu_no_run_setup() {
     local arch deb
     arch="$(dpkg --print-architecture)"
-    deb="$(find "$BASE_DIR/packages/whiskermenu-no-run" -maxdepth 1 \
-        -name "xfce4-whiskermenu-plugin_*_${arch}.deb" 2>/dev/null | head -n1)"
+    deb="$(latest_prebuilt "$BASE_DIR/packages/whiskermenu-no-run" "xfce4-whiskermenu-plugin_*_${arch}.deb")"
     if [ -z "$deb" ]; then
         log "Patched WhiskerMenu for %s is not available; keeping stock." "$arch"
         return 0

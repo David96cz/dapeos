@@ -182,16 +182,32 @@ class UninstallWorker(QThread):
 
 
 class AppUninstaller(QWidget):
-    def __init__(self):
+    def __init__(self, preselected=None):
         super().__init__()
         self.unremovable_file = "/etc/dapeos-unremovable.txt"
         self.unremovable_list = self.load_blacklist()
+        self.preselected = preselected
         self.worker = None
         self._spin_item = None
         self._spin_name = ""
         self._spin_widget = None
         self.initUI()
         self.load_apps()
+        self.select_preselected()
+
+    def select_preselected(self):
+        if not self.preselected:
+            return
+        target = os.path.basename(self.preselected).lower()
+        for i in range(self.app_list.count()):
+            item = self.app_list.item(i)
+            filename = str(item.data(Qt.UserRole + 1) or "").lower()
+            filepath = os.path.basename(str(item.data(Qt.UserRole) or "")).lower()
+            if target == filename or target == filepath:
+                self.app_list.setCurrentItem(item)
+                self.app_list.scrollToItem(item)
+                self.app_list.setFocus()
+                return
 
     def load_blacklist(self):
         blacklist = []

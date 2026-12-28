@@ -1,0 +1,169 @@
+--- a/panel-plugin/page.cpp
++++ b/panel-plugin/page.cpp
+@@ -32,10 +32,90 @@
+ 
+ #include <glib/gstdio.h>
+ 
++#include <cstring>
++
+ using namespace WhiskerMenu;
+ 
+ //-----------------------------------------------------------------------------
+ 
++static bool launcher_can_uninstall(Launcher* launcher)
++{
++	if (!launcher)
++	{
++		return false;
++	}
++
++	GFile* file = launcher->get_file();
++	if (!file)
++	{
++		return false;
++	}
++	gchar* path = g_file_get_path(file);
++	g_object_unref(file);
++	if (!path)
++	{
++		return false;
++	}
++
++	gchar* basename = g_path_get_basename(path);
++	gchar* lower = g_ascii_strdown(basename, -1);
++	bool allowed = true;
++
++	gchar* unremovable = nullptr;
++	if (g_file_get_contents("/etc/dapeos-unremovable.txt", &unremovable, nullptr, nullptr))
++	{
++		gchar** lines = g_strsplit(unremovable, "\n", -1);
++		for (gchar** line = lines; *line && allowed; ++line)
++		{
++			gchar* entry = g_ascii_strdown(g_strstrip(*line), -1);
++			if (g_strcmp0(entry, lower) == 0)
++			{
++				allowed = false;
++			}
++			g_free(entry);
++		}
++		g_strfreev(lines);
++		g_free(unremovable);
++	}
++
++	if (allowed)
++	{
++		GKeyFile* keyfile = g_key_file_new();
++		if (g_key_file_load_from_file(keyfile, path, G_KEY_FILE_NONE, nullptr))
++		{
++			if (g_key_file_get_boolean(keyfile, "Desktop Entry", "NoDisplay", nullptr))
++			{
++				allowed = false;
++			}
++			gchar* custom = g_key_file_get_value(keyfile, "Desktop Entry", "X-dapeos-Custom", nullptr);
++			if (g_strcmp0(custom, "true") == 0)
++			{
++				allowed = false;
++			}
++			g_free(custom);
++			gchar* categories = g_key_file_get_string(keyfile, "Desktop Entry", "Categories", nullptr);
++			if (categories)
++			{
++				gchar* lower_categories = g_ascii_strdown(categories, -1);
++				if (strstr(lower_categories, "settings") || strstr(lower_categories, "system") || strstr(lower_categories, "desktopsettings"))
++				{
++					allowed = false;
++				}
++				g_free(lower_categories);
++			}
++			g_free(categories);
++		}
++		g_key_file_free(keyfile);
++	}
++
++	g_free(lower);
++	g_free(basename);
++	g_free(path);
++	return allowed;
++}
++
++//-----------------------------------------------------------------------------
++
+ Page::Page(Window* window, const gchar* icon, const gchar* text) :
+ 	m_window(window),
+ 	m_button(nullptr),
+@@ -508,26 +588,43 @@
+ 		gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
+ 	}
+ 
+-	menuitem = gtk_separator_menu_item_new();
+-	gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
+-
+-	menuitem = whiskermenu_image_menu_item_new("gtk-edit", _("Edit Application..."));
+-	connect(menuitem, "activate",
+-		[this](GtkMenuItem*)
+-		{
+-			edit_selected();
+-		});
+-	gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
++	if (launcher_can_uninstall(m_selected_launcher))
++	{
++		menuitem = gtk_separator_menu_item_new();
++		gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
+ 
+-	menuitem = whiskermenu_image_menu_item_new("edit-delete", _("Hide Application"));
+-	connect(menuitem, "activate",
+-		[this](GtkMenuItem*)
+-		{
+-			g_assert(m_selected_launcher);
+-			m_window->hide();
+-			m_selected_launcher->hide();
+-		});
+-	gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
++		menuitem = whiskermenu_image_menu_item_new("edit-delete", _("Uninstall Application"));
++		connect(menuitem, "activate",
++			[this](GtkMenuItem*)
++			{
++				g_assert(m_selected_launcher);
++				GFile* file = m_selected_launcher->get_file();
++				gchar* path = g_file_get_path(file);
++				g_object_unref(file);
++				if (!path)
++				{
++					return;
++				}
++				gchar* basename = g_path_get_basename(path);
++				gchar* quoted = g_shell_quote(basename);
++				gchar* command = g_strdup_printf("app-uninstaller --select %s", quoted);
++				m_window->hide();
++				GError* error = nullptr;
++				if (!g_spawn_command_line_async(command, &error))
++				{
++					g_warning("Unable to start app-uninstaller: %s", error ? error->message : "unknown error");
++					if (error)
++					{
++						g_error_free(error);
++					}
++				}
++				g_free(command);
++				g_free(quoted);
++				g_free(basename);
++				g_free(path);
++			});
++		gtk_menu_shell_append(GTK_MENU_SHELL(menu), menuitem);
++	}
+ 
+ 	extend_context_menu(menu);
+ 
+--- a/po/cs.po
++++ b/po/cs.po
+@@ -613,6 +613,10 @@
+ #: ../panel-plugin/settings-dialog.cpp:734
+ msgid "_Title:"
+ msgstr "Náz_ev:"
++
++#: ../panel-plugin/plugin.cpp:423
++msgid "Uninstall Application"
++msgstr "Odinstalovat aplikaci"
+ 
+ #: ../panel-plugin/plugin.cpp:423
+ msgid "translator-credits"
