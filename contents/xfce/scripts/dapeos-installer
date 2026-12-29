@@ -13,7 +13,7 @@ from urllib.parse import unquote, urlparse
 from pathlib import Path
 
 from PyQt5.QtCore import QProcess, QProcessEnvironment, QSize, Qt
-from PyQt5.QtGui import QIcon, QPixmap
+from PyQt5.QtGui import QIcon, QPainter, QPixmap
 from PyQt5.QtWidgets import (
     QApplication, QCheckBox, QDialog, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QProgressBar, QPushButton, QStackedWidget, QVBoxLayout,
@@ -70,6 +70,21 @@ def verify_sudo_password(password):
 def password_failed(output):
     text = (output or "").lower()
     return "incorrect password" in text or "sorry, try again" in text
+
+
+def fit_icon(icon, size):
+    pix = icon.pixmap(QSize(size, size))
+    if pix.isNull():
+        return pix
+    if pix.width() == size and pix.height() == size:
+        return pix
+    scaled = pix.scaled(size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    canvas = QPixmap(size, size)
+    canvas.fill(Qt.transparent)
+    painter = QPainter(canvas)
+    painter.drawPixmap((size - scaled.width()) // 2, (size - scaled.height()) // 2, scaled)
+    painter.end()
+    return canvas
 
 
 def kind_of(path):
@@ -132,9 +147,9 @@ def find_icon(root, icon):
         if not folder.is_dir():
             continue
         for suffix in (".png", ".svg", ".svgz", ".xpm"):
-            found = next(folder.rglob(base + suffix), None)
-            if found:
-                return str(found)
+            matches = list(folder.rglob(base + suffix))
+            if matches:
+                return str(max(matches, key=lambda item: item.stat().st_size))
     return ""
 
 
@@ -482,7 +497,7 @@ class Installer(QDialog):
         row = QHBoxLayout()
         row.setSpacing(18)
         image = QLabel()
-        image.setPixmap(icon.pixmap(QSize(80, 80)))
+        image.setPixmap(fit_icon(icon, 80))
         image.setFixedSize(80, 80)
         image.setAlignment(Qt.AlignCenter)
         row.addWidget(image)
@@ -526,7 +541,7 @@ class Installer(QDialog):
         layout.setSpacing(12)
         row = QHBoxLayout()
         image = QLabel()
-        image.setPixmap(self.app_icon.pixmap(QSize(64, 64)))
+        image.setPixmap(fit_icon(self.app_icon, 64))
         image.setFixedSize(64, 64)
         image.setAlignment(Qt.AlignCenter)
         row.addWidget(image)
@@ -845,7 +860,7 @@ class PackageInstaller(QDialog):
         icon = QIcon.fromTheme(self.package)
         if icon.isNull():
             icon = QIcon.fromTheme("system-software-install")
-        image.setPixmap(icon.pixmap(QSize(80, 80)))
+        image.setPixmap(fit_icon(icon, 80))
         image.setFixedSize(80, 80)
         image.setAlignment(Qt.AlignCenter)
         row.addWidget(image)

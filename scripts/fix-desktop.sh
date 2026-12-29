@@ -69,6 +69,9 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-panel-watch" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-panel-watch" /usr/local/bin/dapeos-panel-watch
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-network-watch" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-network-watch" /usr/local/bin/dapeos-network-watch
+fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-panel-restart" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-panel-restart" /usr/local/bin/dapeos-panel-restart
 fi
@@ -185,6 +188,8 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
     pkill -u "$SUDO_USER" -f '[x]fconf-query -c xfce4-panel -m' 2>/dev/null || true
     pkill -u "$SUDO_USER" -f '[x]fconf-query -c xsettings -m' 2>/dev/null || true
     sleep 0.3
+    pkill -u "$SUDO_USER" -f '[d]apeos-network-watch' 2>/dev/null || true
+    sleep 0.3
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" \
         DISPLAY="$DISPLAY" \
@@ -192,12 +197,35 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         setsid /usr/local/bin/dapeos-panel-watch >/dev/null 2>&1 < /dev/null &
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" \
+        DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        setsid /usr/local/bin/dapeos-network-watch >/dev/null 2>&1 < /dev/null &
     for d in "$USER_HOME/Stažené" "$USER_HOME/Downloads"; do
         for f in "$d"/*.AppImage; do
             [ -f "$f" ] && chmod -x "$f" || true
         done
     done
-    install -d -m 755 "$USER_HOME/.config/autostart"
+    # Hide xterm/uxterm even when they are pulled in later by Steam.
+    for app in xterm.desktop uxterm.desktop; do
+        target="$USER_HOME/.local/share/applications/$app"
+        if [ ! -f "$target" ]; then
+            install -d -m 755 "$USER_HOME/.local/share/applications"
+            cat > "$target" <<EOF
+[Desktop Entry]
+Type=Application
+Name=${app%.desktop}
+Exec=${app%.desktop}
+Icon=utilities-terminal
+NoDisplay=true
+X-DapeOS-Custom=true
+EOF
+            chown "$SUDO_USER:$SUDO_USER" "$target" 2>/dev/null || true
+        fi
+    done
     rm -f "$USER_HOME/.config/autostart/lxpolkit.desktop"
     rm -f "$USER_HOME/.local/share/applications/dapeos-appimage.desktop" "$USER_HOME/.local/share/applications/dapeos-tar.desktop"
     for _f in "$USER_HOME"/.local/share/applications/dapeos-appimage-*.desktop; do

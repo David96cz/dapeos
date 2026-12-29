@@ -7,9 +7,22 @@ mkdir -p "$DIR" 2>/dev/null || exit 0
 command -v nmcli >/dev/null 2>&1 || exit 0
 
 write_state() {
-    nmcli -t -f TYPE,STATE,CONNECTION device status 2>/dev/null > "$TMP" || return
-    printf '%s\n' "$(nmcli networking connectivity 2>/dev/null)" >> "$TMP"
-    printf 'wifi:%s\n' "$(nmcli -t -f WIFI radio 2>/dev/null)" >> "$TMP"
+    {
+        nmcli -t -f TYPE,STATE,CONNECTION device status 2>/dev/null | while IFS=: read -r type state connection; do
+            # The connection profile created by Debian installer is named
+            # dapeos-wifi; the UI should show the real SSID instead.
+            if [ "$type" = "wifi" ] && [ "$state" = "connected" ]; then
+                ssid="$(nmcli -t -f ACTIVE,SSID device wifi list 2>/dev/null | awk -F: '$1 == "yes" { print $2; exit }')"
+                if [ -z "$ssid" ]; then
+                    ssid="$(nmcli -g 802-11-wireless.ssid connection show id "$connection" 2>/dev/null)"
+                fi
+                [ -n "$ssid" ] && connection="$ssid"
+            fi
+            printf '%s:%s:%s\n' "$type" "$state" "$connection"
+        done
+        printf '%s\n' "$(nmcli networking connectivity 2>/dev/null)"
+        printf 'wifi:%s\n' "$(nmcli -t -f WIFI radio 2>/dev/null)"
+    } > "$TMP" || return
     mv -f "$TMP" "$FILE" 2>/dev/null || true
 }
 

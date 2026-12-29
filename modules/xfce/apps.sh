@@ -226,6 +226,23 @@ EOF
         fi
     done
 
+    # Some apps (Steam) pull in xterm/uxterm after DapeOS setup.  Keep hidden
+    # local stubs so those entries can never show up in the menu.
+    for app in xterm.desktop uxterm.desktop; do
+        if [ ! -f "$LOCAL_APPS/$app" ]; then
+            cat > "$LOCAL_APPS/$app" <<EOF
+[Desktop Entry]
+Type=Application
+Name=${app%.desktop}
+Exec=${app%.desktop}
+Icon=utilities-terminal
+NoDisplay=true
+X-DapeOS-Custom=true
+EOF
+            chown "$REAL_USER:$REAL_USER" "$LOCAL_APPS/$app" 2>/dev/null || true
+        fi
+    done
+
     # 3. Autostart podle sekce [AUTORUN] v config.txt
     autostart_sync "$DESKTOP_CONFIG"
 
