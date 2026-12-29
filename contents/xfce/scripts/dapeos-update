@@ -209,9 +209,14 @@ class Updater(QWidget):
         self.btn_appimage.clicked.connect(self.start_appimage_update)
         self.btn_later = QPushButton(_("Remind me tomorrow"))
         self.btn_later.clicked.connect(self.snooze)
-        for b in (self.btn_all, self.btn_sel, self.btn_reload, self.btn_appimage, self.btn_later):
+        for b in (self.btn_all, self.btn_sel, self.btn_reload, self.btn_later):
             buttons.addWidget(b)
         layout.addLayout(buttons)
+
+        appimage_row = QHBoxLayout()
+        appimage_row.addStretch(1)
+        appimage_row.addWidget(self.btn_appimage)
+        layout.addLayout(appimage_row)
 
     def init_tray(self):
         self.tray = QSystemTrayIcon(QIcon.fromTheme(PKG_ICON), self)

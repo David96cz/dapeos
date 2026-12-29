@@ -128,6 +128,19 @@ def main():
 
         name = meta.get("Name[cs]" if os.environ.get("LANG", "").startswith("cs") else "Name", "")
         name = name or meta.get("Name") or source.stem
+        # A newer AppImage usually has a different filename. If an app with
+        # the same desktop name is already installed, update that install
+        # instead of creating a duplicate menu entry.
+        for existing in apps.glob("dapeos-appimage-*.desktop"):
+            existing_meta = read_desktop(existing)
+            if existing_meta.get("X-DapeOS-AppImage") == "true" and (
+                    existing_meta.get("Name") == name or
+                    existing_meta.get("Name[cs]") == name):
+                existing_slug = existing.stem[len("dapeos-appimage-"):]
+                if existing_slug:
+                    slug = existing_slug
+                break
+        dest = home / ".local/share/dapeos/apps" / slug
         icon = find_icon(root, meta.get("Icon", ""))
         comment = meta.get("Comment[cs]" if os.environ.get("LANG", "").startswith("cs") else "Comment", "")
         comment = comment or meta.get("Comment", "") or _("AppImage application")
