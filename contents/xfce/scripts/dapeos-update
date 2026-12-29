@@ -122,6 +122,7 @@ class Updater(QWidget):
         self.tray_mode = tray_mode
         self.lister = None
         self.refresh_proc = None
+        self.appimage_proc = None
         self.tray = None
         self.init_ui()
         self.init_tray()
@@ -204,9 +205,11 @@ class Updater(QWidget):
         self.btn_sel.clicked.connect(self.install_selected)
         self.btn_reload = QPushButton(_("Refresh list"))
         self.btn_reload.clicked.connect(lambda: self.reload(force=True))
+        self.btn_appimage = QPushButton(_("Update AppImages"))
+        self.btn_appimage.clicked.connect(self.start_appimage_update)
         self.btn_later = QPushButton(_("Remind me tomorrow"))
         self.btn_later.clicked.connect(self.snooze)
-        for b in (self.btn_all, self.btn_sel, self.btn_reload, self.btn_later):
+        for b in (self.btn_all, self.btn_sel, self.btn_reload, self.btn_appimage, self.btn_later):
             buttons.addWidget(b)
         layout.addLayout(buttons)
 
@@ -443,6 +446,7 @@ class Updater(QWidget):
         self.btn_all.setEnabled(False)
         self.btn_sel.setEnabled(False)
         self.btn_reload.setEnabled(False)
+        self.btn_appimage.setEnabled(False)
         self.bar.setVisible(True)
         self.bar.setRange(0, 0)
         self.status.setText(_("Starting update…"))
@@ -489,6 +493,7 @@ class Updater(QWidget):
         self.btn_all.setEnabled(True)
         self.btn_sel.setEnabled(True)
         self.btn_reload.setEnabled(True)
+        self.btn_appimage.setEnabled(True)
         self.proc = None
 
         if code == 0:
@@ -510,6 +515,54 @@ class Updater(QWidget):
                 self, "Chyba",
                 message or _("Update could not finish. Check your connection and try again."),
             )
+
+    def start_appimage_update(self):
+        if self.busy:
+            return
+        helper = "/usr/local/bin/dapeos-appimage-update"
+        if not os.path.exists(helper):
+            self.status.setText(_("AppImage update helper is not installed."))
+            return
+        self.busy = True
+        self.btn_all.setEnabled(False)
+        self.btn_sel.setEnabled(False)
+        self.btn_reload.setEnabled(False)
+        self.btn_appimage.setEnabled(False)
+        self.bar.setVisible(True)
+        self.bar.setRange(0, 0)
+        self.status.setText(_("Checking AppImages…"))
+        self.appimage_proc = QProcess(self)
+        self.appimage_proc.setProcessChannelMode(QProcess.MergedChannels)
+        self.appimage_proc.readyReadStandardOutput.connect(self.read_appimage_output)
+        self.appimage_proc.finished.connect(self.appimage_finished)
+        self.appimage_proc.errorOccurred.connect(self.appimage_error)
+        self.appimage_proc.start(helper, [])
+
+    def read_appimage_output(self):
+        if not self.appimage_proc:
+            return
+        data = bytes(self.appimage_proc.readAllStandardOutput()).decode("utf-8", "replace")
+        lines = [line.strip() for line in data.splitlines() if line.strip()]
+        if lines:
+            self.status.setText(lines[-1])
+
+    def appimage_error(self, _error):
+        self.appimage_finished(1, None)
+
+    def appimage_finished(self, code, _status):
+        self.busy = False
+        self.bar.setVisible(False)
+        self.bar.setRange(0, 100)
+        self.bar.setValue(0)
+        self.btn_all.setEnabled(bool(self.packages))
+        self.btn_sel.setEnabled(bool(self.packages))
+        self.btn_reload.setEnabled(True)
+        self.btn_appimage.setEnabled(True)
+        self.appimage_proc = None
+        if code == 0:
+            self.status.setText(_("AppImage check finished."))
+        else:
+            self.status.setText(_("AppImage update failed."))
 
     def closeEvent(self, event):
         event.ignore()

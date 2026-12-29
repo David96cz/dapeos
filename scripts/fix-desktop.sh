@@ -87,6 +87,12 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-appimage" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-appimage" /usr/local/bin/dapeos-appimage
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-appimage-update" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-appimage-update" /usr/local/bin/dapeos-appimage-update
+fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-update" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-update" /usr/local/bin/dapeos-update
+fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-tar" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-tar" /usr/local/bin/dapeos-tar
 fi
@@ -210,7 +216,7 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         done
     done
     # Hide xterm/uxterm even when they are pulled in later by Steam.
-    for app in xterm.desktop uxterm.desktop; do
+    for app in debian-xterm.desktop debian-uxterm.desktop xterm.desktop uxterm.desktop; do
         target="$USER_HOME/.local/share/applications/$app"
         if [ ! -f "$target" ]; then
             install -d -m 755 "$USER_HOME/.local/share/applications"
@@ -221,6 +227,7 @@ Name=${app%.desktop}
 Exec=${app%.desktop}
 Icon=utilities-terminal
 NoDisplay=true
+Hidden=true
 X-DapeOS-Custom=true
 EOF
             chown "$SUDO_USER:$SUDO_USER" "$target" 2>/dev/null || true

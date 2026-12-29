@@ -228,7 +228,7 @@ EOF
 
     # Some apps (Steam) pull in xterm/uxterm after DapeOS setup.  Keep hidden
     # local stubs so those entries can never show up in the menu.
-    for app in xterm.desktop uxterm.desktop; do
+    for app in debian-xterm.desktop debian-uxterm.desktop xterm.desktop uxterm.desktop; do
         if [ ! -f "$LOCAL_APPS/$app" ]; then
             cat > "$LOCAL_APPS/$app" <<EOF
 [Desktop Entry]
@@ -237,6 +237,7 @@ Name=${app%.desktop}
 Exec=${app%.desktop}
 Icon=utilities-terminal
 NoDisplay=true
+Hidden=true
 X-DapeOS-Custom=true
 EOF
             chown "$REAL_USER:$REAL_USER" "$LOCAL_APPS/$app" 2>/dev/null || true

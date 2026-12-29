@@ -151,6 +151,9 @@ update_manager_setup() {
     else
         log "WARNING: %s not found." "$HELPER_SRC"
     fi
+    if [ -f "$CONTENTS_DIR/xfce/scripts/dapeos-appimage-update" ]; then
+        install -m 755 -o root -g root "$CONTENTS_DIR/xfce/scripts/dapeos-appimage-update" /usr/local/bin/dapeos-appimage-update
+    fi
 
     if [ -f "$POLICY_SRC" ]; then
         install -d -m 755 /usr/share/polkit-1/actions

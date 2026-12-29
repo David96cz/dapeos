@@ -144,6 +144,16 @@ def main():
                 pass
         launcher = dest / "AppRun"
         launcher.chmod(launcher.stat().st_mode | 0o111)
+        # Keep the original AppImage so AppImageUpdate can calculate deltas
+        # later. The extracted directory is what the launcher runs.
+        try:
+            keep = dest / "source.AppImage"
+            if source.resolve() != keep.resolve() and not keep.exists():
+                shutil.copy2(source, keep)
+                keep.chmod(0o755)
+        except OSError:
+            pass
+
 
         desktop = apps / f"dapeos-appimage-{slug}.desktop"
         desktop.write_text(

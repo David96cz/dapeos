@@ -976,3 +976,18 @@ msgstr "Nesprávné heslo. Zkus to znovu."
 
 msgid "Enter the administrator password."
 msgstr "Zadej heslo správce."
+
+msgid "Update AppImages"
+msgstr "Aktualizovat AppImage"
+
+msgid "Checking AppImages…"
+msgstr "Kontroluji AppImage…"
+
+msgid "AppImage update helper is not installed."
+msgstr "Pomocník pro aktualizace AppImage není nainstalovaný."
+
+msgid "AppImage check finished."
+msgstr "Kontrola AppImage dokončena."
+
+msgid "AppImage update failed."
+msgstr "Aktualizace AppImage selhala."
