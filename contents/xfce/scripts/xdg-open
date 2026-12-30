@@ -3,7 +3,7 @@
 # letting browsers/terminal-less launchers fall back to apt or an unrelated app.
 for arg in "$@"; do
     case "$arg" in
-        apt://*|apt:*|snap://*|snap:*|ppa:*)
+        apt://*|apt:*|snap://*|snap:*|ppa:*|flatpak+https://*|flatpak+http://*|flatpak://*)
             exec /usr/local/bin/dapeos-installer "$arg"
             ;;
     esac
@@ -14,7 +14,7 @@ for arg in "$@"; do
             ;;
     esac
     case "$path" in
-        *.deb|*.DEB|*.AppImage|*.appimage|*.tar.gz|*.tgz|*.tar.xz|*.txz|*.tar.bz2|*.tbz2|*.tar)
+        *.deb|*.DEB|*.AppImage|*.appimage|*.tar.gz|*.tgz|*.tar.xz|*.txz|*.tar.bz2|*.tbz2|*.tar|*.flatpakref)
             if [ -f "$path" ]; then
                 exec /usr/local/bin/dapeos-installer "$path"
             fi

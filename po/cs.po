@@ -994,3 +994,6 @@ msgstr "Aktualizace AppImage selhala."
 
 msgid "This archive does not contain a runnable application. It can only be extracted."
 msgstr "Tento archiv neobsahuje spustitelnou aplikaci. Lze ho pouze rozbalit."
+
+msgid "This Flatpak application has no native package in DapeOS. Flatpak is not installed."
+msgstr "Tato Flatpak aplikace nemá v DapeOS nativní balíček. Flatpak není nainstalovaný."

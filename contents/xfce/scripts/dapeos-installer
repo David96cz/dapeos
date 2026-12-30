@@ -819,9 +819,60 @@ PACKAGE_NAMES = {
 }
 
 
+def flatpak_map():
+    result = {}
+    try:
+        lines = Path("/usr/share/dapeos/flatpak-map.conf").read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return result
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        app_id, value = line.split("=", 1)
+        package, _, name = value.partition("|")
+        if app_id and package:
+            result[app_id] = (package.strip(), name.strip() or package.strip())
+    return result
+
+
+def flatpak_ref_id(path):
+    try:
+        for line in Path(path).read_text(encoding="utf-8", errors="ignore").splitlines():
+            if line.strip().startswith("Name="):
+                value = line.split("=", 1)[1].strip()
+                if value:
+                    return value
+    except OSError:
+        pass
+    return flatpak_app_id(path)
+
+
+def flatpak_app_id(value):
+    try:
+        parsed = urlparse(value)
+        if parsed.scheme.lower().startswith("flatpak"):
+            name = Path(parsed.path).name
+        else:
+            name = Path(value).name
+    except Exception:
+        name = Path(value).name
+    if name.endswith(".flatpakref"):
+        name = name[:-len(".flatpakref")]
+    return name or ""
+
+
+def flatpak_package(app_id):
+    return flatpak_map().get(app_id, ("", ""))
+
+
 def parse_uri(uri):
     parsed = urlparse(uri)
     scheme = parsed.scheme.lower()
+    if scheme.startswith("flatpak"):
+        app_id = flatpak_app_id(uri)
+        package, _name = flatpak_package(app_id)
+        return app_id, "flatpak" if package else "flatpak-missing"
     if scheme not in ("apt", "snap", "ppa"):
         return None
     raw = parsed.netloc or parsed.path.lstrip("/")
@@ -851,10 +902,12 @@ def package_is_installed(package):
 
 
 class PackageInstaller(QDialog):
-    def __init__(self, package, source):
+    def __init__(self, package, source, display_name=""):
         super().__init__()
         self.package = package
         self.source = source
+        self.display_name = display_name
+        self.unsupported = source == "flatpak-missing"
         self.dark = is_dark()
         self.proc = None
         self.pending_command = None
@@ -911,7 +964,7 @@ class PackageInstaller(QDialog):
         image.setAlignment(Qt.AlignCenter)
         row.addWidget(image)
         text = QVBoxLayout()
-        title = QLabel(PACKAGE_NAMES.get(self.package, self.package))
+        title = QLabel(self.display_name or PACKAGE_NAMES.get(self.package, self.package))
         title.setObjectName("title")
         title.setWordWrap(True)
         subtitle = QLabel(_("Application"))
@@ -924,10 +977,16 @@ class PackageInstaller(QDialog):
         self.desktop_check.stateChanged.connect(
             lambda: save_desktop_icon_preference(self.desktop_check.isChecked()))
         layout.addWidget(self.desktop_check)
-        self.primary = QPushButton(_("Reinstall") if package_is_installed(self.package) else _("Install"))
-        self.primary.setObjectName("primary")
-        self.primary.clicked.connect(self.start_install)
-        layout.addWidget(self.primary)
+        if self.unsupported:
+            notice = QLabel(_("This Flatpak application has no native package in DapeOS. Flatpak is not installed."))
+            notice.setObjectName("subtitle")
+            notice.setWordWrap(True)
+            layout.addWidget(notice)
+        else:
+            self.primary = QPushButton(_("Reinstall") if package_is_installed(self.package) else _("Install"))
+            self.primary.setObjectName("primary")
+            self.primary.clicked.connect(self.start_install)
+            layout.addWidget(self.primary)
         cancel = QPushButton(_("Cancel"))
         cancel.setObjectName("secondary")
         cancel.clicked.connect(self.reject)
@@ -1080,11 +1139,22 @@ def main():
     app = QApplication(sys.argv)
     apply_theme(app)
     install_theme_watch(app)
+    if len(sys.argv) > 1 and sys.argv[1].lower().endswith(".flatpakref"):
+        app_id = flatpak_ref_id(sys.argv[1])
+        package, name = flatpak_package(app_id)
+        dialog = PackageInstaller(package or app_id, "flatpak" if package else "flatpak-missing", name)
+        dialog.exec_()
+        return 0
     if len(sys.argv) > 1:
         parsed = parse_uri(sys.argv[1])
         if parsed:
             package, source = parsed
-            dialog = PackageInstaller(package, source)
+            if source.startswith("flatpak"):
+                package, name = flatpak_package(package)
+                dialog = PackageInstaller(package or flatpak_app_id(sys.argv[1]),
+                                           "flatpak" if package else "flatpak-missing", name)
+            else:
+                dialog = PackageInstaller(package, source)
             dialog.exec_()
             return 0
     path = Path(sys.argv[1]).expanduser().resolve() if len(sys.argv) > 1 else None

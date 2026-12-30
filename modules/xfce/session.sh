@@ -138,6 +138,9 @@ dapeos_session_setup() {
     if [ -f "$CONTENTS_DIR/xfce/config/app-names.conf" ]; then
         install -m 644 "$CONTENTS_DIR/xfce/config/app-names.conf" /usr/share/dapeos/app-names.conf
     fi
+    if [ -f "$CONTENTS_DIR/xfce/config/flatpak-map.conf" ]; then
+        install -m 644 "$CONTENTS_DIR/xfce/config/flatpak-map.conf" /usr/share/dapeos/flatpak-map.conf
+    fi
 
     systemctl disable NetworkManager-wait-online.service 2>/dev/null || true
 }

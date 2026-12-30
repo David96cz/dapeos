@@ -168,7 +168,7 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program >/dev/null 2>&1 || true; xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip application/x-xz application/x-lzma application/x-bzip2 application/x-zstd application/zstd application/x-tar >/dev/null 2>&1 || true
+        xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program >/dev/null 2>&1 || true; xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip application/x-xz application/x-lzma application/x-bzip2 application/x-zstd application/zstd application/x-tar application/vnd.flatpak.ref >/dev/null 2>&1 || true
     rm -f "$USER_HOME/.local/share/applications/gdebi.desktop"
     runuser -u "$SUDO_USER" -- env HOME="$USER_HOME" DISPLAY="$DISPLAY" \
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
@@ -179,7 +179,7 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip application/x-xz application/x-lzma application/x-bzip2 application/x-zstd application/zstd application/x-tar >/dev/null 2>&1 || true
+        xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip application/x-xz application/x-lzma application/x-bzip2 application/x-zstd application/zstd application/x-tar application/vnd.flatpak.ref >/dev/null 2>&1 || true
     # Keep WhiskerMenu on colored app icons, not symbolic monochrome ones.
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \
@@ -292,6 +292,9 @@ DESK
         sh -c 'pgrep -f "^/usr/libexec/polkit-mate-authentication-agent-1" >/dev/null 2>&1 || setsid /usr/libexec/polkit-mate-authentication-agent-1 >/dev/null 2>&1 < /dev/null &'
     if [ -f "$ROOT/contents/xfce/config/app-names.conf" ]; then
         install -m 644 "$ROOT/contents/xfce/config/app-names.conf" /usr/share/dapeos/app-names.conf
+    if [ -f "$ROOT/contents/xfce/config/flatpak-map.conf" ]; then
+        install -m 644 "$ROOT/contents/xfce/config/flatpak-map.conf" /usr/share/dapeos/flatpak-map.conf
+    fi
         runuser -u "$SUDO_USER" -- env HOME="$USER_HOME" DISPLAY="$DISPLAY" \
             XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
             XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
