@@ -27,6 +27,7 @@
 	<description xml:lang="cs">Otevřít archiv v instalátoru aplikací DapeOS</description>
 	<range></range>
 	<patterns>*.zip</patterns>
+	<other-files/>
 	<audio-files/>
 	<image-files/>
 	<text-files/>

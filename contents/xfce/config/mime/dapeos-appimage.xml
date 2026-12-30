@@ -52,6 +52,21 @@
     <glob pattern="*.tbz2" weight="95"/>
     <glob pattern="*.tar.zst" weight="95"/>
   </mime-type>
+  <mime-type type="application/x-xz-compressed-tar">
+    <icon name="system-software-install"/>
+  </mime-type>
+  <mime-type type="application/x-gzip-compressed-tar">
+    <icon name="system-software-install"/>
+  </mime-type>
+  <mime-type type="application/x-bzip-compressed-tar">
+    <icon name="system-software-install"/>
+  </mime-type>
+  <mime-type type="application/x-lzma-compressed-tar">
+    <icon name="system-software-install"/>
+  </mime-type>
+  <mime-type type="application/x-zstd-compressed-tar">
+    <icon name="system-software-install"/>
+  </mime-type>
   <mime-type type="application/x-tar">
     <icon name="system-software-install"/>
   </mime-type>

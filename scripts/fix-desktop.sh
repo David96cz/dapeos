@@ -171,7 +171,7 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program >/dev/null 2>&1 || true; xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip application/x-xz application/x-lzma application/x-bzip2 application/x-zstd application/zstd application/x-tar application/x-dapeos-tar application/vnd.flatpak.ref >/dev/null 2>&1 || true
+        xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program >/dev/null 2>&1 || true; xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip application/x-xz application/x-lzma application/x-bzip2 application/x-zstd application/zstd application/x-tar application/x-dapeos-tar application/x-xz-compressed-tar application/x-gzip-compressed-tar application/x-bzip-compressed-tar application/x-lzma-compressed-tar application/x-zstd-compressed-tar application/vnd.flatpak.ref >/dev/null 2>&1 || true
     rm -f "$USER_HOME/.local/share/applications/gdebi.desktop"
     runuser -u "$SUDO_USER" -- env HOME="$USER_HOME" DISPLAY="$DISPLAY" \
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
@@ -182,7 +182,7 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
-        xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip application/x-xz application/x-lzma application/x-bzip2 application/x-zstd application/zstd application/x-tar application/x-dapeos-tar application/vnd.flatpak.ref >/dev/null 2>&1 || true
+        xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package application/x-dapeos-appimage application/x-pie-executable application/x-appimage application/x-compressed-tar application/gzip application/x-xz application/x-lzma application/x-bzip2 application/x-zstd application/zstd application/x-tar application/x-dapeos-tar application/x-xz-compressed-tar application/x-gzip-compressed-tar application/x-bzip-compressed-tar application/x-lzma-compressed-tar application/x-zstd-compressed-tar application/vnd.flatpak.ref >/dev/null 2>&1 || true
     # Keep WhiskerMenu on colored app icons, not symbolic monochrome ones.
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \
@@ -230,9 +230,15 @@ target, template = sys.argv[1], sys.argv[2]
 try:
     tree = ET.parse(target)
     root = tree.getroot()
-    have = {a.findtext("unique-id") for a in root.findall("action")}
+    by_id = {a.findtext("unique-id"): a for a in root.findall("action")}
     for action in ET.parse(template).getroot().findall("action"):
-        if action.findtext("unique-id") not in have:
+        uid = action.findtext("unique-id")
+        old = by_id.get(uid)
+        if old is not None:
+            index = list(root).index(old)
+            root.remove(old)
+            root.insert(index, action)
+        else:
             root.append(action)
     tree.write(target, encoding="UTF-8", xml_declaration=True)
 except Exception:

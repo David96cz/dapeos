@@ -163,7 +163,7 @@ xfce_default_apps() {
     sudo -u "$REAL_USER" xdg-mime default dapeos-installer.desktop application/vnd.debian.binary-package 2>/dev/null || true
     sudo -u "$REAL_USER" xdg-mime default wine.desktop application/vnd.microsoft.portable-executable application/x-msdownload application/x-ms-dos-executable application/x-msdos-program 2>/dev/null || true
     sudo -u "$REAL_USER" xdg-mime default dapeos-installer.desktop application/x-dapeos-appimage application/x-pie-executable application/x-appimage 2>/dev/null || true
-    sudo -u "$REAL_USER" xdg-mime default dapeos-installer.desktop application/x-compressed-tar application/gzip application/x-xz application/x-lzma application/x-bzip2 application/x-zstd application/zstd application/x-tar application/x-dapeos-tar application/vnd.flatpak.ref 2>/dev/null || true
+    sudo -u "$REAL_USER" xdg-mime default dapeos-installer.desktop application/x-compressed-tar application/gzip application/x-xz application/x-lzma application/x-bzip2 application/x-zstd application/zstd application/x-tar application/x-dapeos-tar application/x-xz-compressed-tar application/x-gzip-compressed-tar application/x-bzip-compressed-tar application/x-lzma-compressed-tar application/x-zstd-compressed-tar application/vnd.flatpak.ref 2>/dev/null || true
     sudo -u "$REAL_USER" dconf write /org/gnome/file-roller/dialogs/new/default-extension "'zip'" 2>/dev/null || true
 }
 
