@@ -99,6 +99,7 @@ def replace_app(source):
 
 
 def main():
+    check_only = "--check" in sys.argv[1:]
     sources = sorted(path for path in APPS.glob("*/source.AppImage") if path.is_file())
     if not sources:
         print("Žádné AppImage aplikace s uloženým originálem. Nainstaluj je znovu, aby šly aktualizovat.", flush=True)
@@ -120,6 +121,9 @@ def main():
                 detail = (check.stderr or check.stdout).strip().splitlines()
                 reason = detail[-1] if detail else "bez update informací"
                 print(f"{name}: nelze zkontrolovat ({reason})", flush=True)
+                continue
+            if check_only:
+                print(f"{name}: aktualizace k dispozici", flush=True)
                 continue
             print(f"{name}: aktualizace nalezena, stahuji…", flush=True)
             update = run_tool(tool, ["-O", "-r", str(source)])
