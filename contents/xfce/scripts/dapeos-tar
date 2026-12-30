@@ -10,13 +10,13 @@ MODE="${2:-ask}"
 [ -f "$FILE" ] || exit 1
 
 case "$FILE" in
-    *.tar.gz|*.tgz|*.tar.xz|*.txz|*.tar.bz2|*.tbz2|*.tar) ;;
+    *.tar.gz|*.tgz|*.tar.xz|*.txz|*.tar.bz2|*.tbz2|*.tar|*.zip) ;;
     *) command -v file-roller >/dev/null 2>&1 && exec file-roller "$FILE"; exit 1 ;;
 esac
 
 BASE="$(basename "$FILE")"
 NAME="$BASE"
-for suffix in .tar.gz .tgz .tar.xz .txz .tar.bz2 .tbz2 .tar; do
+for suffix in .tar.gz .tgz .tar.xz .txz .tar.bz2 .tbz2 .tar .zip; do
     case "$NAME" in *"$suffix") NAME="${NAME%"$suffix"}"; break ;; esac
 done
 SLUG="$(printf '%s' "$NAME" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/^-//; s/-$//')"
@@ -40,7 +40,9 @@ fi
 
 TMP="$(mktemp -d 2>/dev/null)" || exit 1
 trap 'rm -rf "$TMP"' EXIT
-if ! tar -xf "$FILE" -C "$TMP" 2>/dev/null; then
+if ! { case "$FILE" in *.zip)
+        if command -v unzip >/dev/null 2>&1; then unzip -q "$FILE" -d "$TMP"; else python3 -m zipfile -e "$FILE" "$TMP"; fi ;;
+    *) tar -xf "$FILE" -C "$TMP" ;; esac; } 2>/dev/null; then
     NOTIFY "$(T 'Could not extract the archive')" "$BASE"
     exit 1
 fi
