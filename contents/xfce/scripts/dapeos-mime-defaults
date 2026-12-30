@@ -16,6 +16,7 @@ TYPES = [
     "application/x-zstd",
     "application/zstd",
     "application/x-tar",
+    "application/x-dapeos-tar",
     "application/vnd.flatpak.ref",
 ]
 DEFAULT = "dapeos-installer.desktop"
