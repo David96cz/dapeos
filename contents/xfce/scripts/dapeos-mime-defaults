@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Remove dead GDebi associations and keep DapeOS handlers as defaults."""
 import os
+import subprocess
 from pathlib import Path
 
 TYPES = [
@@ -25,6 +26,49 @@ TYPES = [
     "application/vnd.flatpak.ref",
 ]
 DEFAULT = "dapeos-installer.desktop"
+
+
+USER_ICON_TYPES = [
+    "application/x-dapeos-appimage",
+    "application/x-appimage",
+    "application/x-pie-executable",
+    "application/vnd.debian.binary-package",
+    "application/x-dapeos-tar",
+    "application/x-xz-compressed-tar",
+    "application/x-gzip-compressed-tar",
+    "application/x-bzip-compressed-tar",
+    "application/x-lzma-compressed-tar",
+    "application/x-zstd-compressed-tar",
+    "application/x-compressed-tar",
+    "application/gzip",
+    "application/x-xz",
+    "application/x-lzma",
+    "application/x-bzip2",
+    "application/x-zstd",
+    "application/zstd",
+    "application/x-tar",
+    "application/vnd.flatpak.ref",
+]
+
+
+def write_user_icons():
+    root = Path.home() / ".local/share/mime"
+    packages = root / "packages"
+    packages.mkdir(parents=True, exist_ok=True)
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">',
+    ]
+    for mime in USER_ICON_TYPES:
+        lines += [
+            f'  <mime-type type="{mime}">',
+            '    <icon name="system-software-install"/>',
+            '  </mime-type>',
+        ]
+    lines.append('</mime-info>')
+    (packages / "90-dapeos-icons.xml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    subprocess.run(["update-mime-database", str(root)], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def process(path):
@@ -61,3 +105,5 @@ def process(path):
 for f in (Path.home() / ".config/mimeapps.list",
           Path.home() / ".local/share/applications/mimeapps.list"):
     process(f)
+
+write_user_icons()

@@ -256,6 +256,8 @@ EOF
     done
     log "Added StartupNotify=true where it was missing."
     
+    command -v dapeos-mime-defaults >/dev/null 2>&1 && dapeos-mime-defaults >/dev/null 2>&1 || true
+
     # 4. Aktualizace desktopové databáze, aby menu (Whisker) okamžitě reflektovalo změny
     chown -R "$REAL_USER:$REAL_USER" "$LOCAL_APPS" 2>/dev/null || true
     su - "$REAL_USER" -c "update-desktop-database ~/.local/share/applications" || true
@@ -402,10 +404,11 @@ whiskermenu_no_run_setup() {
 
 
 thunar_no_root_setup() {
-    local arch tdeb ddeb
+    local arch tdeb ddeb ldeb
     arch="$(dpkg --print-architecture)"
     tdeb="$(latest_prebuilt "$BASE_DIR/packages/thunar-no-root" "thunar_*_${arch}.deb")"
     ddeb="$(latest_prebuilt "$BASE_DIR/packages/thunar-no-root" "thunar-data_*_all.deb")"
+    ldeb="$(latest_prebuilt "$BASE_DIR/packages/thunar-no-root" "libthunarx-3-0_*_${arch}.deb")"
     if [ -z "$ddeb" ]; then
         ddeb="$(latest_prebuilt "$BASE_DIR/packages/thunar-no-root" "thunar-data_*_${arch}.deb")"
     fi
@@ -415,7 +418,7 @@ thunar_no_root_setup() {
     fi
     log "Installing Thunar without the File System entry: %s" "$(basename "$tdeb")"
     apt-mark unhold thunar thunar-data >/dev/null 2>&1 || true
-    apt-get install -y "$tdeb" "$ddeb" || return 0
+    apt-get install -y "$tdeb" "$ddeb" ${ldeb:+"$ldeb"} || return 0
     apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
 }
 

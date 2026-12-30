@@ -8,7 +8,6 @@ apply() {
         xinput set-prop "$id" 'libinput Tapping Enabled' 1 2>>"$LOG"
         xinput set-prop "$id" 'libinput Click Method Enabled' 0 1 2>>"$LOG"
         xinput set-prop "$id" 'libinput Tapping Drag Enabled' 1 2>>"$LOG"
-        xinput set-prop "$id" 'libinput Natural Scrolling Enabled' 0 2>>"$LOG"
         echo "$(date +%H:%M:%S) touchpad $id nastaven" >> "$LOG"
     done
 }

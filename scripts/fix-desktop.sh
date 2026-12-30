@@ -9,13 +9,14 @@ ARCH="$(dpkg --print-architecture)"
 TROOT="$ROOT/packages/thunar-no-root"
 TDEB="$(find "$TROOT" -maxdepth 1 -name "thunar_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
 DDEB="$(find "$TROOT" -maxdepth 1 -name "thunar-data_*_all.deb" -print 2>/dev/null | sort -V | tail -n1)"
+LDEB="$(find "$TROOT" -maxdepth 1 -name "libthunarx-3-0_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
 if [ -z "$TDEB" ] || [ -z "$DDEB" ]; then
     echo "Thunar packages not found for $ARCH." >&2
     exit 1
 fi
 
 apt-mark unhold thunar thunar-data >/dev/null 2>&1 || true
-apt-get install -y "$TDEB" "$DDEB"
+apt-get install -y "$TDEB" "$DDEB" ${LDEB:+"$LDEB"}
 apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
 
 apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64
