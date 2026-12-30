@@ -76,7 +76,10 @@ EXE=""
 if [ -x "$SRC/AppRun" ]; then
     EXE="AppRun"
 else
-    EXE="$(find "$SRC" -maxdepth 4 -type f -perm -u+x ! -name '*.so' ! -name '*.so.*' ! -name '*.sh' 2>/dev/null | head -n1)"
+    EXE="$(find "$SRC" -maxdepth 1 -type f -perm -u+x ! -name '*.so' ! -name '*.so.*' ! -name '*.sh' -printf '%s %p\n' 2>/dev/null | sort -nr | head -n1 | cut -d' ' -f2-)"
+    if [ -z "$EXE" ]; then
+        EXE="$(find "$SRC" -maxdepth 4 -type f -perm -u+x ! -name '*.so' ! -name '*.so.*' ! -name '*.sh' -printf '%s %p\n' 2>/dev/null | sort -nr | head -n1 | cut -d' ' -f2-)"
+    fi
     EXE="${EXE#"$SRC"/}"
 fi
 rm -rf "$APPS"
@@ -114,6 +117,20 @@ fi
 case "$APPNAME" in
     *" Setup") APPNAME="${APPNAME% Setup}" ;;
 esac
+if [ -z "$DESKTOP_SRC" ]; then
+    # Electron ZIPs often ship resources/app/package.json without a .desktop.
+    for pj in "$APPS/resources/app/package.json"; do
+        if [ -f "$pj" ]; then
+            V="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("productName") or d.get("build",{}).get("productName") or "")' "$pj" 2>/dev/null || true)"
+            [ -n "$V" ] && APPNAME="$V"
+            break
+        fi
+    done
+    if [ "$APPNAME" = "$NAME" ]; then
+        CLEAN="$(printf '%s' "$NAME" | sed -E 's/[vV]?[0-9]+([._-][0-9]+)+.*$//; s/[._-](linux|amd64|x86_64|arm64|64bit).*$//I; s/[._-]+/ /g; s/^ +| +$//g')"
+        [ -n "$CLEAN" ] && APPNAME="$CLEAN"
+    fi
+fi
 ICON="application-x-executable"
 GENERIC_ICON=no
 case "$ICON_NAME" in

@@ -14,7 +14,7 @@ for arg in "$@"; do
             ;;
     esac
     case "$path" in
-        *.deb|*.DEB|*.AppImage|*.appimage|*.tar.gz|*.tgz|*.tar.xz|*.txz|*.tar.bz2|*.tbz2|*.tar|*.zip|*.ZIP)
+        *.deb|*.DEB|*.AppImage|*.appimage|*.tar.gz|*.tgz|*.tar.xz|*.txz|*.tar.bz2|*.tbz2|*.tar)
             if [ -f "$path" ]; then
                 exec /usr/local/bin/dapeos-installer "$path"
             fi

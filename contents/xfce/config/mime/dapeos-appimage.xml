@@ -37,9 +37,6 @@
   <mime-type type="application/zstd">
     <icon name="system-software-install"/>
   </mime-type>
-  <mime-type type="application/zip">
-    <icon name="system-software-install"/>
-  </mime-type>
   <mime-type type="application/x-tar">
     <icon name="system-software-install"/>
   </mime-type>

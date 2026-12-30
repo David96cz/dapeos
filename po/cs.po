@@ -991,3 +991,6 @@ msgstr "Kontrola AppImage dokončena."
 
 msgid "AppImage update failed."
 msgstr "Aktualizace AppImage selhala."
+
+msgid "This archive does not contain a runnable application. It can only be extracted."
+msgstr "Tento archiv neobsahuje spustitelnou aplikaci. Lze ho pouze rozbalit."

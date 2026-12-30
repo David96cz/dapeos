@@ -7,8 +7,10 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
+import zipfile
 from urllib.parse import unquote, urlparse
 from pathlib import Path
 
@@ -97,6 +99,36 @@ def kind_of(path):
         if name.endswith(ext):
             return "tar"
     return ""
+
+
+def archive_looks_installable(path):
+    """Only offer Install for archives that actually contain a runnable app."""
+    try:
+        if path.name.lower().endswith(".zip"):
+            with zipfile.ZipFile(path) as archive:
+                names = [item.filename for item in archive.infolist() if not item.is_dir()]
+                for item in archive.infolist():
+                    if item.is_dir():
+                        continue
+                    mode = item.external_attr >> 16
+                    name = item.filename.lower()
+                    if name.endswith("/apprun") or name == "apprun" or name.endswith(".desktop"):
+                        return True
+                    if mode & 0o111:
+                        return True
+                return False
+        with tarfile.open(path) as archive:
+            for item in archive.getmembers():
+                if not item.isfile():
+                    continue
+                name = item.name.lower()
+                if name.endswith("/apprun") or name == "apprun" or name.endswith(".desktop"):
+                    return True
+                if item.mode & 0o111:
+                    return True
+        return False
+    except Exception:
+        return False
 
 
 def read_main_desktop(path):
@@ -430,6 +462,7 @@ class Installer(QDialog):
         self.path = path
         self.kind = kind_of(path)
         self.installed = is_installed(path, self.kind)
+        self.installable = archive_looks_installable(path) if self.kind == "tar" else True
         self.reinstall_confirmed = False
         self.start_time = None
         self.proc = None
@@ -524,11 +557,17 @@ class Installer(QDialog):
         layout.addWidget(self.desktop_check)
         layout.addSpacing(6)
 
-        primary = QPushButton(_("Reinstall") if self.installed else _("Install"))
-        primary.setObjectName("primary")
-        primary.clicked.connect(self.start_install)
-        self.primary_button = primary
-        layout.addWidget(primary)
+        if self.installable:
+            primary = QPushButton(_("Reinstall") if self.installed else _("Install"))
+            primary.setObjectName("primary")
+            primary.clicked.connect(self.start_install)
+            self.primary_button = primary
+            layout.addWidget(primary)
+        else:
+            notice = QLabel(_("This archive does not contain a runnable application. It can only be extracted."))
+            notice.setObjectName("subtitle")
+            notice.setWordWrap(True)
+            layout.addWidget(notice)
         if self.kind == "tar":
             folder = QPushButton(_("Extract as folder"))
             folder.setObjectName("secondary")

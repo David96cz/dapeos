@@ -16,4 +16,20 @@
 	<text-files/>
 	<video-files/>
 </action>
+<action>
+	<icon>system-software-install</icon>
+	<name>Open in Application Installer</name>
+	<name xml:lang="cs">Otevřít v instalátoru aplikací</name>
+	<submenu></submenu>
+	<unique-id>dapeos-installer-archive</unique-id>
+	<command>dapeos-installer %f</command>
+	<description>Install or inspect an archive with DapeOS</description>
+	<description xml:lang="cs">Otevřít archiv v instalátoru aplikací DapeOS</description>
+	<range></range>
+	<patterns>*.zip</patterns>
+	<audio-files/>
+	<image-files/>
+	<text-files/>
+	<video-files/>
+</action>
 </actions>

@@ -16,7 +16,6 @@ TYPES = [
     "application/x-zstd",
     "application/zstd",
     "application/x-tar",
-    "application/zip",
 ]
 DEFAULT = "dapeos-installer.desktop"
 
@@ -33,6 +32,8 @@ def process(path):
             sections.setdefault(current, [])
             continue
         if "gdebi.desktop" in line:
+            continue
+        if line.startswith("application/zip=") and "dapeos-installer.desktop" in line:
             continue
         if current is None:
             continue
