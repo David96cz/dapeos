@@ -57,6 +57,17 @@ def read_desktop(path):
             values[match.group(1)] = match.group(2).strip()
     return values
 
+def short_name(filename):
+    name = filename
+    for ext in (".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tar", ".appimage", ".deb"):
+        if name.lower().endswith(ext):
+            name = name[:-len(ext)]
+            break
+    name = re.sub(r"[-_ ]v?\d+(?:[._-]\d+)*.*$", "", name, flags=re.I)
+    name = re.sub(r"[-_ ](?:linux|x86_64|amd64|arm64|64bit).*$", "", name, flags=re.I)
+    return name.replace("-", " ").replace("_", " ").strip()
+
+
 def find_desktop(root):
     candidates = []
     for path in root.rglob("*.desktop"):
@@ -128,6 +139,9 @@ def main():
 
         name = meta.get("Name[cs]" if os.environ.get("LANG", "").startswith("cs") else "Name", "")
         name = name or meta.get("Name") or source.stem
+        short = short_name(source.name)
+        if short and len(short) < len(name):
+            name = short
         # A newer AppImage usually has a different filename. If an app with
         # the same desktop name is already installed, update that install
         # instead of creating a duplicate menu entry.

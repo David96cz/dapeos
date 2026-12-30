@@ -35,6 +35,10 @@ NO_MENU = {
     "xfce4-settings-manager.desktop",
     "xfce-settings-manager.desktop",
     "user-manager.desktop",
+    "debian-xterm.desktop",
+    "debian-uxterm.desktop",
+    "xterm.desktop",
+    "uxterm.desktop",
 }
 MOVE_TO_SYSTEM = {
     "dapeos-update.desktop",

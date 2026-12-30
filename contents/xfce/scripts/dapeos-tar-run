@@ -1,0 +1,10 @@
+#!/bin/sh
+# Run an installed tar/zip application from its own directory.
+slug="${1:-}"
+exe="${2:-}"
+[ -n "$slug" ] && [ -n "$exe" ] || exit 1
+shift 2
+dir="${HOME:-/home/$(id -un)}/.local/share/dapeos/apps/$slug"
+[ -e "$dir/$exe" ] || exit 1
+cd "$dir" || exit 1
+exec "./$exe" "$@"

@@ -96,6 +96,9 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-tar" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-tar" /usr/local/bin/dapeos-tar
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-tar-run" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-tar-run" /usr/local/bin/dapeos-tar-run
+fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-installer" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-installer" /usr/local/bin/dapeos-installer
 fi
@@ -241,7 +244,10 @@ PYMERGE
     # Hide xterm/uxterm even when they are pulled in later by Steam.
     for app in debian-xterm.desktop debian-uxterm.desktop xterm.desktop uxterm.desktop; do
         target="$USER_HOME/.local/share/applications/$app"
-        if [ ! -f "$target" ]; then
+        if [ -f "$target" ]; then
+            grep -q '^NoDisplay=' "$target" || echo 'NoDisplay=true' >> "$target"
+            grep -q '^Hidden=' "$target" || echo 'Hidden=true' >> "$target"
+        else
             install -d -m 755 "$USER_HOME/.local/share/applications"
             cat > "$target" <<EOF
 [Desktop Entry]

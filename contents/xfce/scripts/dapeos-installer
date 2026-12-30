@@ -211,6 +211,11 @@ def find_executable(root):
     return None
 
 
+def short_app_name(filename):
+    name = clean_name(filename)
+    return name if name != filename else ""
+
+
 def clean_name(filename):
     name = filename
     for ext in (".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tar",
@@ -278,8 +283,25 @@ def make_preview(path, kind):
                         icon = QIcon(pix)
         if name and name.endswith(" Setup"):
             name = name[:-6]
+        if not name and (root / "application.ini").is_file():
+            try:
+                ini = {}
+                for line in (root / "application.ini").read_text(encoding="utf-8", errors="ignore").splitlines():
+                    if "=" in line:
+                        key, value = line.split("=", 1)
+                        ini[key.strip()] = value.strip()
+                ini_name = ini.get("Name", "")
+                ini_vendor = ini.get("Vendor", "")
+                if ini_name:
+                    name = ini_name if (not ini_vendor or ini_vendor in ini_name) else f"{ini_vendor} {ini_name}"
+            except OSError:
+                pass
         if not name:
             name = clean_name(path.name)
+        if meta and kind in ("appimage", "tar") and name:
+            short = short_app_name(path.name)
+            if short and len(short) < len(name):
+                name = short
         if icon.isNull():
             exe = find_executable(root)
             candidates = []
@@ -971,6 +993,7 @@ class PackageInstaller(QDialog):
         subtitle.setObjectName("subtitle")
         text.addWidget(title)
         text.addWidget(subtitle)
+        row.addLayout(text, 1)
         layout.addLayout(row)
         self.desktop_check = QCheckBox(_("Add icon to desktop"))
         self.desktop_check.setChecked(desktop_icon_preference())
@@ -1040,6 +1063,10 @@ class PackageInstaller(QDialog):
         self.result_detail.setAlignment(Qt.AlignCenter)
         self.result_detail.setWordWrap(True)
         self.result_detail.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.open_button = QPushButton(_("Open application"))
+        self.open_button.setObjectName("primary")
+        self.open_button.clicked.connect(self.open_application)
+        self.open_button.hide()
         close = QPushButton(_("Close"))
         close.setObjectName("primary")
         close.clicked.connect(self.accept)
@@ -1047,6 +1074,7 @@ class PackageInstaller(QDialog):
         layout.addWidget(self.result_text)
         layout.addWidget(self.result_detail)
         layout.addStretch(1)
+        layout.addWidget(self.open_button)
         layout.addWidget(close)
 
     def run_command(self, command):
@@ -1091,6 +1119,13 @@ class PackageInstaller(QDialog):
             self.proc.write((password + "\n").encode("utf-8"))
             self.proc.closeWriteChannel()
 
+    def open_application(self):
+        for source in package_desktop_sources(package_name(self.package)):
+            if source.is_file():
+                QProcess.startDetached("gtk-launch", [source.stem])
+                break
+        self.accept()
+
     def start_install(self):
         if self.package == "spotify":
             self.run_command(["/usr/local/bin/dapeos-install-spotify"])
@@ -1115,6 +1150,8 @@ class PackageInstaller(QDialog):
             self.result_title.setText(_("Done"))
             self.result_text.setText(_("The application was installed."))
             self.result_detail.setText("")
+            if package_desktop_sources(package_name(self.package)):
+                self.open_button.show()
         else:
             self.result_title.setText(_("Installation failed"))
             self.result_text.setText(_("Nothing was changed."))

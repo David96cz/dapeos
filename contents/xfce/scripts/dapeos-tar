@@ -76,7 +76,13 @@ EXE=""
 if [ -x "$SRC/AppRun" ]; then
     EXE="AppRun"
 else
-    EXE="$(find "$SRC" -maxdepth 1 -type f -perm -u+x ! -name '*.so' ! -name '*.so.*' ! -name '*.sh' -printf '%s %p\n' 2>/dev/null | sort -nr | head -n1 | cut -d' ' -f2-)"
+    PREF="$(printf '%s' "$NAME" | sed -E 's/[vV]?[0-9]+([._-][0-9]+)+.*$//; s/[._-]+$//')"
+    for CAND in "$SRC/$NAME" "$SRC/$PREF" "$SRC/$(printf '%s' "$PREF" | tr '[:upper:]' '[:lower:]')"; do
+        if [ -x "$CAND" ]; then EXE="$CAND"; break; fi
+    done
+    if [ -z "$EXE" ]; then
+        EXE="$(find "$SRC" -maxdepth 1 -type f -perm -u+x ! -name '*.so' ! -name '*.so.*' ! -name '*.sh' -printf '%s %p\n' 2>/dev/null | sort -nr | head -n1 | cut -d' ' -f2-)"
+    fi
     if [ -z "$EXE" ]; then
         EXE="$(find "$SRC" -maxdepth 4 -type f -perm -u+x ! -name '*.so' ! -name '*.so.*' ! -name '*.sh' -printf '%s %p\n' 2>/dev/null | sort -nr | head -n1 | cut -d' ' -f2-)"
     fi
@@ -131,6 +137,17 @@ if [ -z "$DESKTOP_SRC" ]; then
         [ -n "$CLEAN" ] && APPNAME="$CLEAN"
     fi
 fi
+INI="$APPS/application.ini"
+if [ -z "$DESKTOP_SRC" ] && [ -f "$INI" ]; then
+    INI_NAME="$(grep -m1 '^Name=' "$INI" | cut -d= -f2- | tr -d '\r')"
+    INI_VENDOR="$(grep -m1 '^Vendor=' "$INI" | cut -d= -f2- | tr -d '\r')"
+    if [ -n "$INI_NAME" ]; then
+        case "$INI_NAME" in
+            *"$INI_VENDOR"*) APPNAME="$INI_NAME" ;;
+            *) [ -n "$INI_VENDOR" ] && APPNAME="$INI_VENDOR $INI_NAME" || APPNAME="$INI_NAME" ;;
+        esac
+    fi
+fi
 ICON="application-x-executable"
 GENERIC_ICON=no
 case "$ICON_NAME" in
@@ -172,7 +189,7 @@ cat > "$DESKTOP" <<DESK
 Type=Application
 Name=$APPNAME
 Comment=$COMMENT
-Exec="$APPS/$EXE" %U
+Exec=/usr/local/bin/dapeos-tar-run "$SLUG" "$EXE" %U
 Path=$APPS
 Icon=$ICON
 Categories=$CATEGORIES
