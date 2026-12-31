@@ -19,7 +19,7 @@ apt-mark unhold thunar thunar-data >/dev/null 2>&1 || true
 apt-get install -y "$TDEB" "$DDEB" ${LDEB:+"$LDEB"}
 apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
 
-apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64 xautolock
+apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
     pkill -u "$SUDO_USER" -x lxpolkit 2>/dev/null || true
     pkill -u "$SUDO_USER" -x inotifywait 2>/dev/null || true
@@ -76,6 +76,9 @@ if [ -f "$ROOT/contents/xfce/scripts/dapeos-touchpad" ]; then
 fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-lockscreen" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-lockscreen" /usr/local/bin/dapeos-lockscreen
+fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-lock-idle" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-lock-idle" /usr/local/bin/dapeos-lock-idle
 fi
 if [ -f "$ROOT/contents/xfce/scripts/lightdm-settings" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/lightdm-settings" /usr/local/bin/lightdm-settings

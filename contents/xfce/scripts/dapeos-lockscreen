@@ -2,8 +2,8 @@
 """Apply DapeOS lock-screen behavior and start the session locker.
 
 The settings are stored per user in ~/.config/dapeos-lockscreen.conf.
-Power timers are applied to xfce4-power-manager; idle locking uses xautolock
-because light-locker 1.8 has no independent idle timer.
+Power timers are applied to xfce4-power-manager; idle locking uses the
+DapeOS X11 idle monitor because light-locker 1.8 has no idle timer.
 """
 import configparser
 import os
@@ -107,7 +107,7 @@ def apply_power(values):
 
 
 def stop_session_lockers(user):
-    for name in ("xautolock", "light-locker"):
+    for name in ("dapeos-lock-idle", "light-locker"):
         subprocess.run(["pkill", "-u", user, "-x", name],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.4)
@@ -128,9 +128,8 @@ def main():
     stop_session_lockers(os.environ.get("USER", ""))
 
     if values["LockAfterIdle"]:
-        if shutil.which("xautolock") and shutil.which("light-locker-command"):
-            spawn(["xautolock", "-time", str(values["LockMinutes"]),
-                   "-locker", "light-locker-command -l"])
+        if shutil.which("dapeos-lock-idle") and shutil.which("light-locker-command"):
+            spawn(["dapeos-lock-idle", str(values["LockMinutes"])])
 
     if shutil.which("light-locker"):
         args = ["light-locker",
