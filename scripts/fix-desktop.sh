@@ -71,6 +71,9 @@ if [ -x /usr/bin/xfce4-panel.distrib ] && [ -f "$ROOT/contents/xfce/scripts/xfce
     install -d -m 755 /usr/local/bin
     install -m 755 "$ROOT/contents/xfce/scripts/xfce4-panel" /usr/local/bin/xfce4-panel
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-touchpad" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-touchpad" /usr/local/bin/dapeos-touchpad
+fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-panel-watch" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-panel-watch" /usr/local/bin/dapeos-panel-watch
 fi
