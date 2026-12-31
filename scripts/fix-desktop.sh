@@ -214,6 +214,12 @@ if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ] && [ -n "${DISPLAY:-}" 
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         setsid /usr/local/bin/dapeos-network-watch >/dev/null 2>&1 < /dev/null &
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        /usr/local/bin/dapeos-touchpad >/dev/null 2>&1 || true
     for d in "$USER_HOME/Stažené" "$USER_HOME/Downloads"; do
         for f in "$d"/*.AppImage; do
             [ -f "$f" ] && chmod -x "$f" || true

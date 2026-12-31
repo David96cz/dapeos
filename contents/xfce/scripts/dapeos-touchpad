@@ -1,5 +1,5 @@
 #!/bin/sh
-# Windows/Mac-like touchpad: tap-to-click, clickfinger (1 finger = left, 2 = right).
+# Windows/Mac-like touchpad defaults; honor XFCE's saved ReverseScrolling.
 LOG="/tmp/dapeos-touchpad.log"
 
 apply() {
@@ -8,7 +8,14 @@ apply() {
         xinput set-prop "$id" 'libinput Tapping Enabled' 1 2>>"$LOG"
         xinput set-prop "$id" 'libinput Click Method Enabled' 0 1 2>>"$LOG"
         xinput set-prop "$id" 'libinput Tapping Drag Enabled' 1 2>>"$LOG"
-        echo "$(date +%H:%M:%S) touchpad $id nastaven" >> "$LOG"
+        name="$(xinput list --long "$id" 2>/dev/null | head -n1 | sed 's/[[:space:]]*id=.*//')"
+        key="$(printf '%s' "$name" | sed 's#/##g; s/ /_/g')"
+        reverse="$(xfconf-query -c pointers -p "/$key/ReverseScrolling" -v 2>/dev/null || true)"
+        case "$reverse" in
+            true)  xinput set-prop "$id" 'libinput Natural Scrolling Enabled' 1 2>>"$LOG" ;;
+            false) xinput set-prop "$id" 'libinput Natural Scrolling Enabled' 0 2>>"$LOG" ;;
+        esac
+        echo "$(date +%H:%M:%S) touchpad $id nastaven (natural=${reverse:-unset})" >> "$LOG"
     done
 }
 
