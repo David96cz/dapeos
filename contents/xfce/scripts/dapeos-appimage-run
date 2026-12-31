@@ -7,4 +7,5 @@ shift
 dir="${HOME:-/home/$(id -un)}/.local/share/dapeos/apps/$slug"
 [ -x "$dir/AppRun" ] || exit 1
 cd "$dir" || exit 1
+export SSL_CERT_FILE="${SSL_CERT_FILE:-/etc/ssl/certs/ca-certificates.crt}"
 exec ./AppRun "$@"

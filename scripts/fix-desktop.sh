@@ -45,7 +45,11 @@ apt-get install -y --reinstall "$ROOT/packages/dapeos-greeter-c/dapeos-greeter-c
 WDEB="$(find "$ROOT/packages/whiskermenu-no-run" -maxdepth 1 -name "xfce4-whiskermenu-plugin_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
 PDEB="$(find "$ROOT/packages/panel-systray-gap" -maxdepth 1 -name "xfce4-panel_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
 if [ -n "$PDEB" ]; then
-    apt-mark unhold xfce4-panel >/dev/null 2>&1 || true
+    # Applications such as Bambu Studio request en_GB even when the session is Czech.
+if command -v localedef >/dev/null 2>&1 && [ ! -d /usr/lib/locale/en_GB.utf8 ]; then
+    localedef -i en_GB -f UTF-8 en_GB.UTF-8 2>/dev/null || true
+fi
+apt-mark unhold xfce4-panel >/dev/null 2>&1 || true
     apt-get install -y --reinstall "$PDEB"
     apt-mark hold xfce4-panel >/dev/null 2>&1 || true
     if [ -f "$ROOT/contents/xfce/scripts/xfce4-panel" ]; then

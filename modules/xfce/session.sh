@@ -128,6 +128,9 @@ dapeos_session_setup() {
     fi
 
     install -d -m 755 /usr/share/dapeos
+    if command -v localedef >/dev/null 2>&1; then
+        localedef -i en_GB -f UTF-8 en_GB.UTF-8 2>/dev/null || true
+    fi
     install -d -m 755 /usr/share/locale/cs/LC_MESSAGES
     if [ -f "$CONTENTS_DIR/locale/cs/LC_MESSAGES/dapeos.mo" ]; then
         install -m 644 "$CONTENTS_DIR/locale/cs/LC_MESSAGES/dapeos.mo" \
