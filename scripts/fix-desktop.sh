@@ -19,7 +19,7 @@ apt-mark unhold thunar thunar-data >/dev/null 2>&1 || true
 apt-get install -y "$TDEB" "$DDEB" ${LDEB:+"$LDEB"}
 apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
 
-apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64
+apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64 xautolock
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
     pkill -u "$SUDO_USER" -x lxpolkit 2>/dev/null || true
     pkill -u "$SUDO_USER" -x inotifywait 2>/dev/null || true
@@ -73,6 +73,12 @@ if [ -x /usr/bin/xfce4-panel.distrib ] && [ -f "$ROOT/contents/xfce/scripts/xfce
 fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-touchpad" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-touchpad" /usr/local/bin/dapeos-touchpad
+fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-lockscreen" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-lockscreen" /usr/local/bin/dapeos-lockscreen
+fi
+if [ -f "$ROOT/contents/xfce/scripts/lightdm-settings" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/lightdm-settings" /usr/local/bin/lightdm-settings
 fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-panel-watch" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-panel-watch" /usr/local/bin/dapeos-panel-watch
@@ -300,6 +306,22 @@ EOF
         fi
         chown -R "$SUDO_USER:$SUDO_USER" "$USER_HOME/.config/gtk-3.0" 2>/dev/null || true
     fi
+    mkdir -p "$USER_HOME/.config/autostart"
+    cat > "$USER_HOME/.config/autostart/light-locker.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=Screen Locker
+Hidden=true
+DESK
+    cat > "$USER_HOME/.config/autostart/dapeos-lockscreen.desktop" <<'DESK'
+[Desktop Entry]
+Type=Application
+Name=DapeOS Screen Locker
+Exec=/usr/local/bin/dapeos-lockscreen
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+DESK
     cat > "$USER_HOME/.config/autostart/dapeos-superkey.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application

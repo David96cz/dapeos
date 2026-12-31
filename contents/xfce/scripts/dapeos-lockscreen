@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Apply DapeOS lock-screen behavior and start the session locker.
+
+The settings are stored per user in ~/.config/dapeos-lockscreen.conf.
+Power timers are applied to xfce4-power-manager; idle locking uses xautolock
+because light-locker 1.8 has no independent idle timer.
+"""
+import configparser
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+CONFIG = os.path.expanduser("~/.config/dapeos-lockscreen.conf")
+
+DEFAULTS = {
+    "LockAfterIdle": True,
+    "LockMinutes": 10,
+    "LockOnSuspend": True,
+    "LockOnLid": True,
+    "DisplayOffAfterIdle": True,
+    "DisplayOffMinutes": 6,
+    "SuspendAfterIdle": False,
+    "SuspendMinutes": 30,
+}
+
+
+def xf_get(path, default):
+    try:
+        return subprocess.check_output(
+            ["xfconf-query", "-c", "xfce4-power-manager", "-p", path],
+            stderr=subprocess.DEVNULL, text=True,
+        ).strip()
+    except Exception:
+        return default
+
+
+def load():
+    values = dict(DEFAULTS)
+    cp = configparser.ConfigParser()
+    if os.path.exists(CONFIG):
+        try:
+            cp.read(CONFIG, encoding="utf-8")
+        except Exception:
+            pass
+        for section in ("ScreenLock", "Power"):
+            if cp.has_section(section):
+                for key, value in cp.items(section):
+                    if key in values:
+                        if isinstance(values[key], bool):
+                            values[key] = value.strip().lower() in ("1", "true", "yes", "on")
+                        else:
+                            try:
+                                values[key] = int(value)
+                            except ValueError:
+                                pass
+    else:
+        # Preserve values already chosen in the XFCE power manager.
+        off = xf_get("/xfce4-power-manager/dpms-on-ac-off", "6")
+        suspend = xf_get("/xfce4-power-manager/inactivity-on-ac", "0")
+        try:
+            values["DisplayOffMinutes"] = int(off) or 6
+            values["DisplayOffAfterIdle"] = int(off) > 0
+        except ValueError:
+            pass
+        try:
+            values["SuspendMinutes"] = int(suspend) or 30
+            values["SuspendAfterIdle"] = int(suspend) > 0
+        except ValueError:
+            pass
+    values["LockMinutes"] = max(1, values["LockMinutes"])
+    values["DisplayOffMinutes"] = max(1, values["DisplayOffMinutes"])
+    values["SuspendMinutes"] = max(1, values["SuspendMinutes"])
+    return values
+
+
+def xf_set(path, typ, value):
+    subprocess.run(
+        ["xfconf-query", "-c", "xfce4-power-manager", "-p", path,
+         "-n", "-t", typ, "-s", str(value)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+
+
+def apply_power(values):
+    if values["DisplayOffAfterIdle"]:
+        minutes = max(1, values["DisplayOffMinutes"])
+        sleep = max(1, minutes - 1)
+        xf_set("/xfce4-power-manager/dpms-enabled", "bool", "true")
+        for suffix in ("ac", "battery"):
+            xf_set(f"/xfce4-power-manager/dpms-on-{suffix}-sleep", "uint", sleep)
+            xf_set(f"/xfce4-power-manager/dpms-on-{suffix}-off", "uint", minutes)
+    else:
+        xf_set("/xfce4-power-manager/dpms-enabled", "bool", "false")
+        for suffix in ("ac", "battery"):
+            xf_set(f"/xfce4-power-manager/dpms-on-{suffix}-sleep", "uint", 0)
+            xf_set(f"/xfce4-power-manager/dpms-on-{suffix}-off", "uint", 0)
+
+    if values["SuspendAfterIdle"]:
+        minutes = max(1, values["SuspendMinutes"])
+        for suffix in ("ac", "battery"):
+            xf_set(f"/xfce4-power-manager/inactivity-on-{suffix}", "uint", minutes)
+    else:
+        for suffix in ("ac", "battery"):
+            xf_set(f"/xfce4-power-manager/inactivity-on-{suffix}", "uint", 0)
+
+
+def stop_session_lockers(user):
+    for name in ("xautolock", "light-locker"):
+        subprocess.run(["pkill", "-u", user, "-x", name],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    time.sleep(0.4)
+
+
+def spawn(args):
+    try:
+        subprocess.Popen(args, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+    except OSError:
+        pass
+
+
+def main():
+    values = load()
+    apply_power(values)
+    stop_session_lockers(os.environ.get("USER", ""))
+
+    if values["LockAfterIdle"]:
+        if shutil.which("xautolock") and shutil.which("light-locker-command"):
+            spawn(["xautolock", "-time", str(values["LockMinutes"]),
+                   "-locker", "light-locker-command -l"])
+
+    if shutil.which("light-locker"):
+        args = ["light-locker",
+                "--lock-on-suspend" if values["LockOnSuspend"] else "--no-lock-on-suspend",
+                "--lock-on-lid" if values["LockOnLid"] else "--no-lock-on-lid"]
+        spawn(args)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

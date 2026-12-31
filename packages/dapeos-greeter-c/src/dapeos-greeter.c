@@ -22,6 +22,8 @@ typedef struct {
     GtkWidget *prompt;
     GtkWidget *message;
     gboolean auth_in_progress;
+    gboolean prompt_active;
+    gboolean response_sent;
     gint clock_format;
     GtkWidget *card;
     GtkWidget *user_label;
@@ -154,7 +156,12 @@ on_login (GtkButton *button, gpointer data)
 {
     (void) button;
     App *app = data;
-    if (app->auth_in_progress) { on_response (NULL, app); return; }
+    if (app->auth_in_progress) {
+        /* Ignore extra Enters until PAM asks for input, and only answer once. */
+        if (app->prompt_active && !app->response_sent)
+            on_response (NULL, app);
+        return;
+    }
     gchar *user = selected_user (app);
     if (!user || !*user) { show_error (app, _("Enter a username.")); g_free (user); return; }
     if (!user_is_nopasswd (user) && gtk_entry_get_text_length (GTK_ENTRY (app->password)) == 0) {
@@ -163,6 +170,8 @@ on_login (GtkButton *button, gpointer data)
         return;
     }
     show_error (app, "");
+    app->prompt_active = FALSE;
+    app->response_sent = FALSE;
     GError *error = NULL;
     if (!lightdm_greeter_authenticate (app->greeter, user, &error)) {
         show_error (app, error ? error->message : _("Authentication failed."));
@@ -186,6 +195,8 @@ on_prompt (LightDMGreeter *greeter, const gchar *text, LightDMPromptType type, g
     (void) greeter;
     App *app = data;
     app->auth_in_progress = TRUE;
+    app->prompt_active = TRUE;
+    app->response_sent = FALSE;
     gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), _("Password"));
     gtk_entry_set_visibility (GTK_ENTRY (app->password), type != LIGHTDM_PROMPT_TYPE_SECRET);
     gchar *user = selected_user (app);
@@ -210,6 +221,8 @@ on_auth_complete (LightDMGreeter *greeter, gpointer data)
 {
     App *app = data;
     app->auth_in_progress = FALSE;
+    app->prompt_active = FALSE;
+    app->response_sent = FALSE;
     gtk_entry_set_placeholder_text (GTK_ENTRY (app->password), _("Password"));
     if (lightdm_greeter_get_is_authenticated (greeter)) {
         gchar *logged = selected_user (app);
@@ -247,11 +260,19 @@ on_response (GtkButton *button, gpointer data)
 {
     (void) button;
     App *app = data;
+    if (!app->auth_in_progress || !app->prompt_active || app->response_sent)
+        return;
     const gchar *text = gtk_entry_get_text (GTK_ENTRY (app->password));
     GError *error = NULL;
+    app->response_sent = TRUE;
     if (!lightdm_greeter_respond (app->greeter, text, &error)) {
         show_error (app, error ? error->message : _("Response failed."));
         if (error) g_error_free (error);
+        /* Keep the prompt usable if the daemon rejected the response. */
+        app->response_sent = FALSE;
+        app->prompt_active = TRUE;
+    } else {
+        app->prompt_active = FALSE;
     }
     gtk_entry_set_text (GTK_ENTRY (app->password), "");
 }

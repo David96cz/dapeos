@@ -997,3 +997,43 @@ msgstr "Tento archiv neobsahuje spustitelnou aplikaci. Lze ho pouze rozbalit."
 
 msgid "This Flatpak application has no native package in DapeOS. Flatpak is not installed."
 msgstr "Tato Flatpak aplikace nemá v DapeOS nativní balíček. Flatpak není nainstalovaný."
+
+
+msgid "Lock screen behavior"
+msgstr "Chování zamykací obrazovky"
+
+
+msgid "Lock screen after inactivity"
+msgstr "Zamknout obrazovku po nečinnosti"
+
+
+msgid "minutes"
+msgstr "minut"
+
+
+msgid "Turn off display after inactivity"
+msgstr "Vypnout displej po nečinnosti"
+
+
+msgid "Suspend after inactivity"
+msgstr "Uspat po nečinnosti"
+
+
+msgid "Lock screen when suspending"
+msgstr "Zamknout obrazovku při uspání"
+
+
+msgid "Lock screen when the lid is closed"
+msgstr "Zamknout obrazovku při zavření víka"
+
+
+msgid "Could not write screen lock settings."
+msgstr "Nepodařilo se zapsat nastavení zamykání."
+
+
+msgid "Screen lock helper is missing."
+msgstr "Chybí pomocník pro zamykání obrazovky."
+
+
+msgid "Could not apply screen lock settings."
+msgstr "Nepodařilo se použít nastavení zamykání."
