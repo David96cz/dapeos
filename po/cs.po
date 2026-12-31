@@ -1037,3 +1037,19 @@ msgstr "Chybí pomocník pro zamykání obrazovky."
 
 msgid "Could not apply screen lock settings."
 msgstr "Nepodařilo se použít nastavení zamykání."
+
+
+msgid "After locking the screen"
+msgstr "Po zamčení obrazovky"
+
+
+msgid "Turn off monitors after"
+msgstr "Vypnout monitory po"
+
+
+msgid "Suspend computer after"
+msgstr "Uspat počítač po"
+
+
+msgid "Timers start when the screen is locked."
+msgstr "Časovače běží od zamčení obrazovky."

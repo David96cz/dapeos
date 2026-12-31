@@ -19,7 +19,7 @@ apt-mark unhold thunar thunar-data >/dev/null 2>&1 || true
 apt-get install -y "$TDEB" "$DDEB" ${LDEB:+"$LDEB"}
 apt-mark hold thunar thunar-data >/dev/null 2>&1 || true
 
-apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64
+apt-get install -y xcape rfkill firmware-brcm80211 mate-polkit libfuse2t64 x11-xserver-utils
 if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
     pkill -u "$SUDO_USER" -x lxpolkit 2>/dev/null || true
     pkill -u "$SUDO_USER" -x inotifywait 2>/dev/null || true
@@ -77,9 +77,10 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-lockscreen" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-lockscreen" /usr/local/bin/dapeos-lockscreen
 fi
-if [ -f "$ROOT/contents/xfce/scripts/dapeos-lock-idle" ]; then
-    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-lock-idle" /usr/local/bin/dapeos-lock-idle
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-lock-timers" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-lock-timers" /usr/local/bin/dapeos-lock-timers
 fi
+rm -f /usr/local/bin/dapeos-lock-idle
 if [ -f "$ROOT/contents/xfce/scripts/lightdm-settings" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/lightdm-settings" /usr/local/bin/lightdm-settings
 fi
@@ -334,6 +335,13 @@ OnlyShowIn=XFCE;
 NoDisplay=true
 X-GNOME-Autostart-enabled=true
 DESK
+    pkill -u "$SUDO_USER" -x dapeos-lock-idle 2>/dev/null || true
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        /usr/local/bin/dapeos-lockscreen >/dev/null 2>&1 || true
     chown -R "$SUDO_USER:$SUDO_USER" "$USER_HOME/.config/autostart"
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \

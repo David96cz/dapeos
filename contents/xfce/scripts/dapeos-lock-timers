@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Run display-off and suspend timers while the screen is locked.
+
+The timers start only when the session is already locked.  Locking after
+inactivity remains the job of the XFCE power manager; this helper never
+changes xfce4-power-manager settings or tries to create another lock timer.
+"""
+import configparser
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+CONFIG = os.path.expanduser("~/.config/dapeos-lockscreen.conf")
+LOG = "/tmp/dapeos-lock-timers.log"
+
+DEFAULTS = {
+    "DisplayOff": True,
+    "DisplayOffMinutes": 5,
+    "Suspend": False,
+    "SuspendMinutes": 30,
+}
+
+RUNNING = True
+
+
+def log(text):
+    try:
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(f"{time.strftime('%H:%M:%S')} {text}\n")
+    except OSError:
+        pass
+
+
+def stop(_signum, _frame):
+    global RUNNING
+    RUNNING = False
+
+
+def load():
+    values = dict(DEFAULTS)
+    cp = configparser.ConfigParser()
+    if os.path.exists(CONFIG):
+        try:
+            cp.read(CONFIG, encoding="utf-8")
+        except Exception:
+            pass
+        if cp.has_section("AfterLock"):
+            for key in ("DisplayOff", "DisplayOffMinutes", "Suspend", "SuspendMinutes"):
+                try:
+                    if key in ("DisplayOff", "Suspend"):
+                        values[key] = cp.getboolean("AfterLock", key)
+                    else:
+                        values[key] = cp.getint("AfterLock", key)
+                except Exception:
+                    pass
+        elif cp.has_section("Power"):
+            # Migrate the previous settings so existing users keep their times.
+            for old, new in (("DisplayOffAfterIdle", "DisplayOff"),
+                             ("SuspendAfterIdle", "Suspend")):
+                try:
+                    values[new] = cp.getboolean("Power", old)
+                except Exception:
+                    pass
+            for key in ("DisplayOffMinutes", "SuspendMinutes"):
+                try:
+                    values[key] = cp.getint("Power", key)
+                except Exception:
+                    pass
+    values["DisplayOffMinutes"] = max(1, values["DisplayOffMinutes"])
+    values["SuspendMinutes"] = max(1, values["SuspendMinutes"])
+    return values
+
+
+def output(args):
+    try:
+        return subprocess.check_output(args, stderr=subprocess.DEVNULL,
+                                       text=True, timeout=3).strip()
+    except Exception:
+        return ""
+
+
+def current_session():
+    sid = os.environ.get("XDG_SESSION_ID", "")
+    if sid:
+        return sid
+    out = output(["loginctl", "show-user", os.environ.get("USER", ""),
+                  "-p", "Sessions"])
+    if "=" in out:
+        sessions = out.split("=", 1)[1].strip()
+        if sessions:
+            return sessions.split()[0]
+    return ""
+
+
+def is_locked():
+    """Return True while the LightDM/DapeOS lock screen is showing."""
+    sid = current_session()
+    if sid:
+        hint = output(["loginctl", "show-session", sid, "-p", "LockedHint"])
+        if hint.endswith("=yes"):
+            return True
+        seat = os.environ.get("XDG_SEAT") or "seat0"
+        active = output(["loginctl", "show-seat", seat, "-p", "ActiveSession"])
+        if "=" in active:
+            active_sid = active.split("=", 1)[1].strip()
+            if active_sid and active_sid != sid:
+                return True
+    if shutil.which("gdbus"):
+        active = output([
+            "gdbus", "call", "--session",
+            "--dest", "org.freedesktop.ScreenSaver",
+            "--object-path", "/org/freedesktop/ScreenSaver",
+            "--method", "org.freedesktop.ScreenSaver.GetActive",
+        ])
+        if active.startswith("(true"):
+            return True
+    return False
+
+
+def turn_off_display():
+    try:
+        result = subprocess.run(["xset", "dpms", "force", "off"],
+                                stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL, timeout=10)
+        log(f"display off rc={result.returncode}")
+    except Exception as exc:
+        log(f"display off failed: {exc}")
+
+
+def suspend():
+    for command in (["systemctl", "suspend"], ["loginctl", "suspend"]):
+        if not shutil.which(command[0]):
+            continue
+        try:
+            result = subprocess.run(command, stdout=subprocess.DEVNULL,
+                                    stderr=subprocess.DEVNULL, timeout=15)
+            log(f"{command[0]} suspend rc={result.returncode}")
+            if result.returncode == 0:
+                return
+        except Exception as exc:
+            log(f"{command[0]} suspend failed: {exc}")
+
+
+def main():
+    values = load()
+    signal.signal(signal.SIGTERM, stop)
+    signal.signal(signal.SIGINT, stop)
+    locked = False
+    locked_at = 0.0
+    display_done = False
+    suspend_done = False
+    log(f"started display={values['DisplayOff']}/{values['DisplayOffMinutes']}min "
+        f"suspend={values['Suspend']}/{values['SuspendMinutes']}min")
+    while RUNNING:
+        now = time.monotonic()
+        if is_locked():
+            if not locked:
+                locked = True
+                locked_at = now
+                display_done = False
+                suspend_done = False
+                log("locked; timers started")
+            elapsed = now - locked_at
+            if (values["DisplayOff"] and not display_done
+                    and elapsed >= values["DisplayOffMinutes"] * 60):
+                turn_off_display()
+                display_done = True
+            if (values["Suspend"] and not suspend_done
+                    and elapsed >= values["SuspendMinutes"] * 60):
+                suspend()
+                suspend_done = True
+                # After resume, stay on the lock screen without immediately
+                # forcing the panel off again until the next lock cycle.
+                display_done = True
+        else:
+            if locked:
+                log("unlocked; timers stopped")
+            locked = False
+            locked_at = 0.0
+            display_done = False
+            suspend_done = False
+        time.sleep(2)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

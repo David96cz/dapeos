@@ -133,12 +133,8 @@ class LightDMWallpaperSetter(QWidget):
         self.clock_size_state = 112
         self.clock_weight_state = 500
         self.clock_format_state = "auto"
-        self.lock_idle_state = True
-        self.lock_minutes_state = 10
-        self.lock_suspend_state = True
-        self.lock_lid_state = True
         self.display_off_state = True
-        self.display_off_minutes_state = 6
+        self.display_off_minutes_state = 5
         self.suspend_state = False
         self.suspend_minutes_state = 30
         self.saved_path = DEFAULT_WALLPAPER
@@ -251,26 +247,14 @@ class LightDMWallpaperSetter(QWidget):
         row_format.addWidget(self.combo_format)
         layout.addLayout(row_format)
 
-        group = QGroupBox(_("Lock screen behavior"))
+        group = QGroupBox(_("After locking the screen"))
         behavior = QVBoxLayout(group)
 
-        self.chk_lock_idle = QCheckBox(_("Lock screen after inactivity"))
-        self.chk_lock_idle.setChecked(self.lock_idle_state)
-        self.spin_lock_idle = QSpinBox()
-        self.spin_lock_idle.setRange(1, 240)
-        self.spin_lock_idle.setValue(self.lock_minutes_state)
-        self.spin_lock_idle.setEnabled(self.lock_idle_state)
-        self.chk_lock_idle.toggled.connect(self.spin_lock_idle.setEnabled)
-        self.chk_lock_idle.toggled.connect(self.mark_dirty)
-        self.spin_lock_idle.valueChanged.connect(self.mark_dirty)
-        row = QHBoxLayout()
-        row.addWidget(self.chk_lock_idle)
-        row.addWidget(self.spin_lock_idle)
-        row.addWidget(QLabel(_("minutes")))
-        row.addStretch(1)
-        behavior.addLayout(row)
+        note = QLabel(_("Timers start when the screen is locked."))
+        note.setWordWrap(True)
+        behavior.addWidget(note)
 
-        self.chk_display_off = QCheckBox(_("Turn off display after inactivity"))
+        self.chk_display_off = QCheckBox(_("Turn off monitors after"))
         self.chk_display_off.setChecked(self.display_off_state)
         self.spin_display_off = QSpinBox()
         self.spin_display_off.setRange(1, 240)
@@ -286,7 +270,7 @@ class LightDMWallpaperSetter(QWidget):
         row.addStretch(1)
         behavior.addLayout(row)
 
-        self.chk_suspend = QCheckBox(_("Suspend after inactivity"))
+        self.chk_suspend = QCheckBox(_("Suspend computer after"))
         self.chk_suspend.setChecked(self.suspend_state)
         self.spin_suspend = QSpinBox()
         self.spin_suspend.setRange(1, 720)
@@ -299,22 +283,6 @@ class LightDMWallpaperSetter(QWidget):
         row.addWidget(self.chk_suspend)
         row.addWidget(self.spin_suspend)
         row.addWidget(QLabel(_("minutes")))
-        row.addStretch(1)
-        behavior.addLayout(row)
-
-        row = QHBoxLayout()
-        self.chk_lock_suspend = QCheckBox(_("Lock screen when suspending"))
-        self.chk_lock_suspend.setChecked(self.lock_suspend_state)
-        self.chk_lock_suspend.toggled.connect(self.mark_dirty)
-        row.addWidget(self.chk_lock_suspend)
-        row.addStretch(1)
-        behavior.addLayout(row)
-
-        row = QHBoxLayout()
-        self.chk_lock_lid = QCheckBox(_("Lock screen when the lid is closed"))
-        self.chk_lock_lid.setChecked(self.lock_lid_state)
-        self.chk_lock_lid.toggled.connect(self.mark_dirty)
-        row.addWidget(self.chk_lock_lid)
         row.addStretch(1)
         behavior.addLayout(row)
 
@@ -393,15 +361,6 @@ class LightDMWallpaperSetter(QWidget):
         except:
             pass
 
-    def _xf_get(self, path, default):
-        try:
-            return subprocess.check_output(
-                ["xfconf-query", "-c", "xfce4-power-manager", "-p", path],
-                stderr=subprocess.DEVNULL, text=True,
-            ).strip()
-        except Exception:
-            return default
-
     def load_lock_state(self):
         cp = configparser.ConfigParser()
         if os.path.exists(LOCK_CONFIG):
@@ -409,50 +368,38 @@ class LightDMWallpaperSetter(QWidget):
                 cp.read(LOCK_CONFIG, encoding="utf-8")
             except Exception:
                 pass
+
         def get_bool(section, key, default):
             try:
                 return cp.getboolean(section, key)
             except Exception:
                 return default
+
         def get_int(section, key, default):
             try:
                 return max(1, cp.getint(section, key))
             except Exception:
                 return default
-        self.lock_idle_state = get_bool("ScreenLock", "LockAfterIdle", self.lock_idle_state)
-        self.lock_minutes_state = get_int("ScreenLock", "LockMinutes", self.lock_minutes_state)
-        self.lock_suspend_state = get_bool("ScreenLock", "LockOnSuspend", self.lock_suspend_state)
-        self.lock_lid_state = get_bool("ScreenLock", "LockOnLid", self.lock_lid_state)
-        self.display_off_state = get_bool("Power", "DisplayOffAfterIdle", self.display_off_state)
-        self.display_off_minutes_state = get_int("Power", "DisplayOffMinutes", self.display_off_minutes_state)
-        self.suspend_state = get_bool("Power", "SuspendAfterIdle", self.suspend_state)
-        self.suspend_minutes_state = get_int("Power", "SuspendMinutes", self.suspend_minutes_state)
-        if not cp.has_section("Power"):
-            off = self._xf_get("/xfce4-power-manager/dpms-on-ac-off", "6")
-            suspend = self._xf_get("/xfce4-power-manager/inactivity-on-ac", "0")
-            try:
-                self.display_off_minutes_state = int(off) or 6
-                self.display_off_state = int(off) > 0
-            except ValueError:
-                pass
-            try:
-                self.suspend_minutes_state = int(suspend) or 30
-                self.suspend_state = int(suspend) > 0
-            except ValueError:
-                pass
+
+        if cp.has_section("AfterLock"):
+            self.display_off_state = get_bool("AfterLock", "DisplayOff", self.display_off_state)
+            self.display_off_minutes_state = get_int("AfterLock", "DisplayOffMinutes", self.display_off_minutes_state)
+            self.suspend_state = get_bool("AfterLock", "Suspend", self.suspend_state)
+            self.suspend_minutes_state = get_int("AfterLock", "SuspendMinutes", self.suspend_minutes_state)
+        elif cp.has_section("Power"):
+            # Migrate the previous timer settings; the lock-after-idle option
+            # is intentionally ignored because locking belongs to XFCE.
+            self.display_off_state = get_bool("Power", "DisplayOffAfterIdle", self.display_off_state)
+            self.display_off_minutes_state = get_int("Power", "DisplayOffMinutes", self.display_off_minutes_state)
+            self.suspend_state = get_bool("Power", "SuspendAfterIdle", self.suspend_state)
+            self.suspend_minutes_state = get_int("Power", "SuspendMinutes", self.suspend_minutes_state)
 
     def save_lock_state(self):
         cp = configparser.ConfigParser()
-        cp["ScreenLock"] = {
-            "LockAfterIdle": str(self.chk_lock_idle.isChecked()).lower(),
-            "LockMinutes": str(self.spin_lock_idle.value()),
-            "LockOnSuspend": str(self.chk_lock_suspend.isChecked()).lower(),
-            "LockOnLid": str(self.chk_lock_lid.isChecked()).lower(),
-        }
-        cp["Power"] = {
-            "DisplayOffAfterIdle": str(self.chk_display_off.isChecked()).lower(),
+        cp["AfterLock"] = {
+            "DisplayOff": str(self.chk_display_off.isChecked()).lower(),
             "DisplayOffMinutes": str(self.spin_display_off.value()),
-            "SuspendAfterIdle": str(self.chk_suspend.isChecked()).lower(),
+            "Suspend": str(self.chk_suspend.isChecked()).lower(),
             "SuspendMinutes": str(self.spin_suspend.value()),
         }
         try:
