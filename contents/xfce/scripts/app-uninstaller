@@ -249,6 +249,14 @@ def password_failed(output):
     return "incorrect password" in text or "sorry, try again" in text
 
 
+def wine_uninstall_log(text):
+    try:
+        with open("/tmp/dapeos-uninstaller.log", "a", encoding="utf-8") as f:
+            f.write(text + "\n")
+    except OSError:
+        pass
+
+
 def _wine_registry_values(key):
     values = {}
     for reg_file in ("system.reg", "user.reg"):
@@ -301,6 +309,17 @@ def wine_app_targets(key):
     return []
 
 
+def wine_target_exists(path):
+    if not os.path.exists(path):
+        return False
+    if os.path.isdir(path):
+        try:
+            return any(os.scandir(path))
+        except OSError:
+            return True
+    return True
+
+
 # --- VLÁKNO PRO ODINSTALACI NA POZADÍ ---
 class Spinner(QWidget):
     def __init__(self, size=18, parent=None):
@@ -345,14 +364,17 @@ class UninstallWorker(QThread):
     def run(self):
         if self.is_wine:
             targets = wine_app_targets(self.filepath)
-            subprocess.run(["wine", "uninstaller", "--remove", self.filepath])
+            wine_uninstall_log(f"before key={self.filepath} targets={targets}")
+            result = subprocess.run(["wine", "uninstaller", "--remove", self.filepath])
+            wine_uninstall_log(f"uninstaller rc={result.returncode}")
             subprocess.run(["wineserver", "-w"]) # Uloží registry
 
             # Wine may leave a stale registry key after removing the program.
             # Prefer the real executable/directory; use the key only as fallback.
             targets = wine_app_targets(self.filepath) or targets
+            wine_uninstall_log(f"after targets={targets}")
             if targets:
-                still_exists = any(os.path.exists(path) for path in targets)
+                still_exists = any(wine_target_exists(path) for path in targets)
             else:
                 still_exists = False
                 for reg_file in ["system.reg", "user.reg"]:
