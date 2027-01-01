@@ -45,6 +45,28 @@ apt-get install -y --reinstall "$ROOT/packages/dapeos-greeter-c/dapeos-greeter-c
 WDEB="$(find "$ROOT/packages/whiskermenu-no-run" -maxdepth 1 -name "xfce4-whiskermenu-plugin_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
 PDEB="$(find "$ROOT/packages/panel-systray-gap" -maxdepth 1 -name "xfce4-panel_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
 
+# Keep Wine's XDG integration working even when the session does not export
+# XDG_CURRENT_DESKTOP, and publish new .exe shortcuts after the installer exits.
+if [ -f /usr/local/bin/wine ]; then
+    python3 - <<'PYWRAP'
+from pathlib import Path
+p = Path("/usr/local/bin/wine")
+lines = p.read_text(encoding="utf-8").splitlines()
+if not any(line.startswith("export XDG_CURRENT_DESKTOP=") for line in lines):
+    lines.insert(1, 'export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-XFCE}"')
+if not any(line.startswith("export WINE_HOST_XDG_CURRENT_DESKTOP=") for line in lines):
+    idx = 2 if len(lines) > 1 and lines[1].startswith("export XDG_CURRENT_DESKTOP=") else 1
+    lines.insert(idx, 'export WINE_HOST_XDG_CURRENT_DESKTOP="${WINE_HOST_XDG_CURRENT_DESKTOP:-$XDG_CURRENT_DESKTOP}"')
+if not any("dapeos-wine-sync" in line for line in lines):
+    sync = "command -v dapeos-wine-sync >/dev/null 2>&1 && dapeos-wine-sync >/dev/null 2>&1 || true"
+    for i, line in enumerate(lines):
+        if line.strip() == '/usr/bin/wine "$@"':
+            lines.insert(i + 1, sync)
+            break
+p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PYWRAP
+fi
+
 # Older DapeOS installs disabled Wine's winemenubuilder. That suppressed both
 # menu entries and desktop shortcuts for Windows applications, so re-enable it.
 if [ -f /etc/environment ]; then

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Regenerate Linux menu/desktop entries for existing Wine shortcuts.
 
-DapeOS used to disable winemenubuilder via /etc/environment, so installers
-that ran while it was disabled left only Windows .lnk files behind.  This
-helper processes those shortcuts once with the real Wine binary (not the
-game-oriented /usr/local/bin/wine wrapper).
+Wine 11 only creates .desktop files when it sees an XDG desktop.  DapeOS used
+to disable winemenubuilder entirely too, so Windows installers could leave
+only .lnk files behind.  This helper processes those shortcuts and, for a
+shortcut that only exists on the Windows desktop, also publishes the resulting
+.desktop file in the applications menu.
 """
 import glob
 import os
@@ -22,6 +23,20 @@ def log(text):
         pass
 
 
+def desktop_dir():
+    try:
+        out = subprocess.check_output(["xdg-user-dir", "DESKTOP"],
+                                      text=True, stderr=subprocess.DEVNULL).strip()
+        if out and os.path.isdir(out):
+            return out
+    except Exception:
+        pass
+    for path in (os.path.expanduser("~/Plocha"), os.path.expanduser("~/Desktop")):
+        if os.path.isdir(path):
+            return path
+    return os.path.expanduser("~/Plocha")
+
+
 def main():
     # Prefer the real binary; the DapeOS wrapper resets displays for games.
     wine = "/usr/bin/wine" if os.path.exists("/usr/bin/wine") else shutil.which("wine")
@@ -29,6 +44,9 @@ def main():
         return 0
     env = dict(os.environ)
     env.pop("WINEDLLOVERRIDES", None)
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP") or "XFCE"
+    env["XDG_CURRENT_DESKTOP"] = desktop
+    env["WINE_HOST_XDG_CURRENT_DESKTOP"] = desktop
 
     patterns = [
         "~/.wine/drive_c/users/*/Desktop/*.lnk",
@@ -38,7 +56,10 @@ def main():
     for pattern in patterns:
         links.extend(glob.glob(os.path.expanduser(pattern), recursive=True))
     links = sorted(set(links))
-    log(f"shortcuts: {len(links)}")
+
+    desktop_path = desktop_dir()
+    before = set(glob.glob(os.path.join(desktop_path, "*.desktop")))
+    log(f"shortcuts: {len(links)} desktop={desktop_path} xdg={desktop}")
     for path in links:
         try:
             subprocess.run([wine, "winemenubuilder", path], env=env,
@@ -46,6 +67,23 @@ def main():
                            timeout=45)
         except Exception as exc:  # noqa: BLE001
             log(f"failed {path}: {exc}")
+
+    # Wine only creates a desktop .desktop for a Public/Desktop .lnk.  Publish
+    # the same entry in the applications menu so it also appears in Start.
+    applications = os.path.expanduser("~/.local/share/applications")
+    os.makedirs(applications, exist_ok=True)
+    for path in sorted(set(glob.glob(os.path.join(desktop_path, "*.desktop"))) - before):
+        name = os.path.basename(path)
+        target = os.path.join(applications, "wine-" + name)
+        try:
+            if not os.path.exists(target):
+                shutil.copy2(path, target)
+                os.chmod(target, os.stat(target).st_mode | 0o111)
+                log(f"menu entry {target}")
+        except OSError as exc:
+            log(f"menu entry failed {name}: {exc}")
+    subprocess.run(["update-desktop-database", applications],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return 0
 
 

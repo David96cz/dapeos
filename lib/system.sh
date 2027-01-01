@@ -247,6 +247,8 @@ install_packages() {
             
             # 1. Záhlaví a definice cest
             echo '#!/bin/bash' > "$WINE_WRAPPER"
+            echo 'export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-XFCE}"' >> "$WINE_WRAPPER"
+            echo 'export WINE_HOST_XDG_CURRENT_DESKTOP="${WINE_HOST_XDG_CURRENT_DESKTOP:-$XDG_CURRENT_DESKTOP}"' >> "$WINE_WRAPPER"
             echo 'CONF_FILE="$HOME/.config/pcmanfm-qt/lxqt/desktop-items.conf"' >> "$WINE_WRAPPER"
             echo '' >> "$WINE_WRAPPER"
 
@@ -262,6 +264,7 @@ install_packages() {
             # 3. Spuštění samotného Wine
             echo '/usr/bin/wine "$@"' >> "$WINE_WRAPPER"
             echo 'EXIT_CODE=$?' >> "$WINE_WRAPPER"
+            echo 'command -v dapeos-wine-sync >/dev/null 2>&1 && dapeos-wine-sync >/dev/null 2>&1 || true' >> "$WINE_WRAPPER"
             echo '' >> "$WINE_WRAPPER"
 
             # 4. Návrat rozlišení monitoru
