@@ -50,10 +50,15 @@ def main():
     for pattern in patterns:
         links.extend(glob.glob(os.path.expanduser(pattern), recursive=True))
     links = sorted(set(links))
+    desktop_links = [link for link in links
+                     if "/Start Menu/" not in link and "/Desktop/" in link]
+    link_stems = {os.path.splitext(os.path.basename(link))[0].casefold()
+                  for link in desktop_links}
 
     desktop_path = desktop_dir()
     before = set(glob.glob(os.path.join(desktop_path, "*.desktop")))
-    log(f"shortcuts: {len(links)} desktop={desktop_path} xdg={desktop}")
+    log(f"shortcuts: {len(links)} desktop_links: {len(desktop_links)} "
+        f"desktop={desktop_path} xdg={desktop}")
     for path in links:
         try:
             subprocess.run([wine, "winemenubuilder", path], env=env,
@@ -77,14 +82,24 @@ def main():
                 log(f"menu entry {target}")
         except OSError as exc:
             log(f"menu entry failed {name}: {exc}")
-    # A Windows installer may create only a Start-menu shortcut.  Wine then
-    # has a wine/Programs/*.desktop entry but no .lnk on the Windows desktop,
-    # so there is nothing to match against.  Publish every Wine Start-menu
-    # application to the desktop, like dragging the Start entry there.
+    # A Linux desktop shortcut is created only when the Windows installer
+    # actually made a desktop .lnk (the "create desktop shortcut" checkbox).
+    # Match those links against Wine's Start-menu application entries.
     menu_entries = []
     for pattern in ("wine/Programs/**/*.desktop", "wine/Programs/*.desktop"):
         menu_entries.extend(glob.glob(os.path.join(applications, pattern), recursive=True))
     for entry in sorted(set(menu_entries)):
+        try:
+            with open(entry, encoding="utf-8", errors="ignore") as f:
+                name = next((line.split("=", 1)[1].strip()
+                             for line in f if line.startswith("Name=")), "")
+        except OSError:
+            continue
+        folded = name.casefold()
+        if not folded or not any(folded == stem or folded.startswith(stem)
+                                 or stem.startswith(folded)
+                                 for stem in link_stems if stem):
+            continue
         target = os.path.join(desktop_path, os.path.basename(entry))
         try:
             if not os.path.exists(target):
