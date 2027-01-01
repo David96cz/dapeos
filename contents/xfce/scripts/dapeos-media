@@ -91,7 +91,13 @@ def devices():
 
 class MediaTray(QSystemTrayIcon):
     def __init__(self):
+        self.icon_theme = panel_icon_theme()
+        QIcon.setThemeName(self.icon_theme)
         super().__init__(QIcon.fromTheme(ICON))
+        log(f"icon theme -> {self.icon_theme}")
+        self.theme_timer = QTimer(self)
+        self.theme_timer.timeout.connect(self.refresh_theme)
+        self.theme_timer.start(2000)
         self.setToolTip(_("Removable media"))
         self.menu = QMenu()
         self.menu.setStyleSheet("""
@@ -113,6 +119,14 @@ class MediaTray(QSystemTrayIcon):
         self.timer.timeout.connect(self.scan)
         self.timer.start(800)
         self.scan()
+
+    def refresh_theme(self):
+        theme = panel_icon_theme()
+        if theme != self.icon_theme:
+            self.icon_theme = theme
+            QIcon.setThemeName(theme)
+            self.setIcon(QIcon.fromTheme(ICON))
+            log(f"icon theme -> {theme}")
 
     def run(self, args):
         subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -241,17 +255,40 @@ class MediaTray(QSystemTrayIcon):
             self.hide()
 
 
-def panel_icon_theme():
+def panel_dark():
+    """Read the panel's dark-mode property regardless of its exact path."""
+    props = subprocess.run(
+        ["xfconf-query", "-c", "xfce4-panel", "-l"],
+        capture_output=True, text=True, timeout=3,
+    ).stdout.splitlines()
+    found = False
+    for prop in props:
+        if not prop.endswith("/dark-mode"):
+            continue
+        found = True
+        value = subprocess.run(
+            ["xfconf-query", "-c", "xfce4-panel", "-p", prop],
+            capture_output=True, text=True, timeout=3,
+        ).stdout.strip()
+        if value == "true":
+            return True
+    if found:
+        return False
+    # xfconf may not be ready yet during session startup.
+    path = os.path.expanduser(
+        "~/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml")
     try:
-        out = subprocess.run(["xfconf-query", "-c", "xfce4-panel", "-p", "/panels/dark-mode"],
-                             capture_output=True, text=True, timeout=2).stdout.strip()
-        return "Papirus-Dark" if out == "true" else "Papirus-Light"
-    except Exception:
-        return "Papirus"
+        with open(path, encoding="utf-8", errors="ignore") as f:
+            if re.search(r'name="dark-mode"[^>]*value="true"', f.read()):
+                return True
+    except OSError:
+        pass
+    return True
 
 
+def panel_icon_theme():
+    return "Papirus-Dark" if panel_dark() else "Papirus-Light"
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    QIcon.setThemeName(panel_icon_theme())
     tray = MediaTray()
     sys.exit(app.exec_())
