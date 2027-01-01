@@ -430,25 +430,43 @@ class UninstallWorker(QThread):
 
     def run(self):
         if self.is_wine:
-            # Setup programs and browser helpers often leave a background EXE
-            # running; Wine uninstallers then wait forever for it to close.
-            subprocess.run(["wineserver", "-k"])
-            subprocess.run(["wineserver", "-w"])
-            wine_uninstall_log("wineserver -k before uninstall")
             fallback = self.filepath.startswith("wine-uninstaller:")
             if fallback:
                 payload = self.filepath[len("wine-uninstaller:"):]
                 uninstaller, target = (payload.split("|", 1) + [""])[:2]
                 targets = [target] if target else []
-                wine_uninstall_log(f"before fallback={uninstaller} targets={targets}")
-                result = subprocess.run(["wine", uninstaller])
-                wine_uninstall_log(f"fallback uninstaller rc={result.returncode}")
             else:
                 targets = wine_app_targets(self.filepath)
-                wine_uninstall_log(f"before key={self.filepath} targets={targets}")
-                result = subprocess.run(["wine", "uninstaller", "--remove", self.filepath])
-                wine_uninstall_log(f"uninstaller rc={result.returncode}")
-            subprocess.run(["wineserver", "-w"]) # Uloží registry
+
+            # Setup programs and browser helpers often leave a background EXE
+            # running.  Wine startup entries can also bring it back while the
+            # uninstaller starts, so keep killing it while the GUI runs.
+            subprocess.run(["wineserver", "-k"])
+            subprocess.run(["wineserver", "-w"])
+            wine_uninstall_log("wineserver -k before uninstall")
+            names = [os.path.basename(t) for t in targets
+                     if t and t.lower().endswith(".exe")]
+            killer = None
+            if names:
+                kill_commands = " ".join(
+                    f"wine taskkill /F /IM {shlex.quote(name)} >/dev/null 2>&1;"
+                    for name in names)
+                killer = subprocess.Popen(
+                    ["sh", "-c", f"for i in $(seq 1 180); do {kill_commands} sleep 1; done"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            try:
+                if fallback:
+                    wine_uninstall_log(f"before fallback={uninstaller} targets={targets}")
+                    result = subprocess.run(["wine", uninstaller])
+                    wine_uninstall_log(f"fallback uninstaller rc={result.returncode}")
+                else:
+                    wine_uninstall_log(f"before key={self.filepath} targets={targets}")
+                    result = subprocess.run(["wine", "uninstaller", "--remove", self.filepath])
+                    wine_uninstall_log(f"uninstaller rc={result.returncode}")
+                subprocess.run(["wineserver", "-w"]) # Uloží registry
+            finally:
+                if killer is not None:
+                    killer.terminate()
 
             # Wine may leave a stale registry key after removing the program.
             # Prefer the real executable/directory; use the key only as fallback.
