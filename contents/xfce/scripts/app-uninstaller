@@ -76,6 +76,17 @@ def remove_wine_shortcuts(app_name):
                 os.remove(path)
             except OSError:
                 pass
+    # Also remove the Windows .lnk files rendered by Wine.
+    for pattern in (
+        "~/.wine/drive_c/users/*/Desktop/*.lnk",
+        "~/.wine/drive_c/users/*/Start Menu/Programs/**/*.lnk",
+    ):
+        for path in glob.glob(os.path.expanduser(pattern), recursive=True):
+            if os.path.splitext(os.path.basename(path))[0].casefold() == name:
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
     subprocess.run(["update-desktop-database", apps],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
@@ -437,6 +448,34 @@ class UninstallWorker(QThread):
                 targets = [target] if target else []
             else:
                 targets = wine_app_targets(self.filepath)
+
+            if fallback:
+                # The vendor uninstaller may wait forever for a browser helper
+                # that Wine keeps restarting.  These apps are unregistered
+                # standalone installs; remove their dedicated install folder
+                # and all generated shortcuts directly.
+                subprocess.run(["wineserver", "-k"])
+                subprocess.run(["wineserver", "-w"])
+                wine_uninstall_log(f"force removing fallback targets={targets}")
+                drive = os.path.realpath(os.path.expanduser("~/.wine/drive_c"))
+                for target in targets:
+                    app_dir = os.path.realpath(os.path.dirname(target))
+                    if (os.path.commonpath([drive, app_dir]) == drive
+                            and app_dir != drive):
+                        shutil.rmtree(app_dir, ignore_errors=True)
+                        parent = os.path.dirname(app_dir)
+                        if (os.path.commonpath([drive, parent]) == drive
+                                and parent != drive):
+                            try:
+                                os.rmdir(parent)
+                            except OSError:
+                                pass
+                remove_wine_shortcuts(self.app_name)
+                still_exists = any(wine_target_exists(t) for t in targets)
+                self.finished.emit(2 if still_exists else 0,
+                                   self.filepath, self.app_name,
+                                   self.filename, True)
+                return
 
             # Setup programs and browser helpers often leave a background EXE
             # running.  Wine startup entries can also bring it back while the
