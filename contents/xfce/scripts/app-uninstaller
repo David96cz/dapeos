@@ -249,6 +249,58 @@ def password_failed(output):
     return "incorrect password" in text or "sorry, try again" in text
 
 
+def _wine_registry_values(key):
+    values = {}
+    for reg_file in ("system.reg", "user.reg"):
+        path = os.path.expanduser(f"~/.wine/{reg_file}")
+        try:
+            with open(path, encoding="utf-8", errors="ignore") as f:
+                active = False
+                for raw in f:
+                    line = raw.rstrip("\n")
+                    if line.startswith("["):
+                        active = bool(key) and key in line
+                        continue
+                    if not active or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    k = k.strip().strip('"')
+                    v = v.strip()
+                    if v.startswith('"') and v.endswith('"'):
+                        v = v[1:-1]
+                    values[k] = v.replace("\\\\", "\\")
+        except OSError:
+            continue
+    return values
+
+
+def _wine_linux_path(win_path):
+    if not win_path:
+        return None
+    win_path = win_path.split(",", 1)[0].strip().strip('"')
+    if not re.match(r"^[A-Za-z]:[\\/]", win_path):
+        return None
+    drive = win_path[0].lower()
+    rest = win_path[3:].replace("\\", "/")
+    if drive != "c":
+        return None
+    return os.path.expanduser(os.path.join("~/.wine/drive_c", rest.lstrip("/")))
+
+
+def wine_app_targets(key):
+    """Return the executable/directory that tells us if an app is still installed."""
+    values = _wine_registry_values(key)
+    icon = _wine_linux_path(values.get("DisplayIcon", ""))
+    if icon and icon.lower().endswith(".exe"):
+        return [icon]
+    location = _wine_linux_path(values.get("InstallLocation") or values.get("InstallDir") or "")
+    if location:
+        return [location]
+    if icon:
+        return [icon]
+    return []
+
+
 # --- VLÁKNO PRO ODINSTALACI NA POZADÍ ---
 class Spinner(QWidget):
     def __init__(self, size=18, parent=None):
@@ -292,23 +344,31 @@ class UninstallWorker(QThread):
 
     def run(self):
         if self.is_wine:
+            targets = wine_app_targets(self.filepath)
             subprocess.run(["wine", "uninstaller", "--remove", self.filepath])
             subprocess.run(["wineserver", "-w"]) # Uloží registry
-            
-            # Kontrola smazání
-            still_exists = False
-            for reg_file in ["system.reg", "user.reg"]:
-                reg_path = os.path.expanduser(f"~/.wine/{reg_file}")
-                if os.path.exists(reg_path):
-                    try:
-                        with open(reg_path, 'r', errors='ignore') as f:
-                            if self.filepath in f.read():
-                                still_exists = True
-                                break
-                    except: pass
-            
-            if still_exists: self.finished.emit(2, self.filepath, self.app_name, self.filename, True)
-            else: self.finished.emit(0, self.filepath, self.app_name, self.filename, True)
+
+            # Wine may leave a stale registry key after removing the program.
+            # Prefer the real executable/directory; use the key only as fallback.
+            targets = wine_app_targets(self.filepath) or targets
+            if targets:
+                still_exists = any(os.path.exists(path) for path in targets)
+            else:
+                still_exists = False
+                for reg_file in ["system.reg", "user.reg"]:
+                    reg_path = os.path.expanduser(f"~/.wine/{reg_file}")
+                    if os.path.exists(reg_path):
+                        try:
+                            with open(reg_path, 'r', errors='ignore') as f:
+                                if self.filepath in f.read():
+                                    still_exists = True
+                                    break
+                        except OSError:
+                            pass
+            if still_exists:
+                self.finished.emit(2, self.filepath, self.app_name, self.filename, True)
+            else:
+                self.finished.emit(0, self.filepath, self.app_name, self.filename, True)
             
         elif self.filepath.startswith("/usr/share/applications"):
             pkg_name = package_owner_for_desktop(self.filepath)

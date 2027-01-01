@@ -11,6 +11,8 @@ import glob
 import os
 import shutil
 import subprocess
+import sys
+import time
 
 LOG = "/tmp/dapeos-wine-sync.log"
 
@@ -29,6 +31,31 @@ def desktop_dir():
         if os.path.isdir(path):
             return path
     return os.path.expanduser("~/Plocha")
+
+
+def signatures():
+    paths = []
+    paths.extend(glob.glob(os.path.expanduser("~/.wine/drive_c/users/*/Desktop/*.lnk")))
+    paths.extend(glob.glob(os.path.expanduser("~/.wine/drive_c/users/*/Start Menu/Programs/**/*.lnk"), recursive=True))
+    paths.extend(glob.glob(os.path.expanduser("~/.local/share/applications/wine/**/*.desktop"), recursive=True))
+    result = []
+    for path in paths:
+        try:
+            st = os.stat(path)
+            result.append((path, st.st_mtime_ns, st.st_size))
+        except OSError:
+            pass
+    return tuple(sorted(result))
+
+
+def watch():
+    last = None
+    while True:
+        current = signatures()
+        if current != last:
+            main()
+            last = current
+        time.sleep(3)
 
 
 def main():
@@ -114,4 +141,4 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(watch() if "--watch" in sys.argv else main())

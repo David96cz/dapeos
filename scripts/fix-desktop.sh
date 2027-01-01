@@ -381,6 +381,13 @@ DESK
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         setsid /usr/local/bin/dapeos-media >/dev/null 2>&1 < /dev/null &
+    pkill -u "$SUDO_USER" -f '/usr/local/bin/dapeos-wine-sync --watch' 2>/dev/null || true
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        setsid /usr/local/bin/dapeos-wine-sync --watch >/dev/null 2>&1 < /dev/null &
     pkill -u "$SUDO_USER" -x dapeos-lock-idle 2>/dev/null || true
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \
