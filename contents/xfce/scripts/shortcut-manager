@@ -339,7 +339,7 @@ class ShortcutApp(QMainWindow):
         subprocess.run(["sh", "-c", "pkill -x xfce4-panel; pkill -x xfce4-panel.dis; sleep 0.5; setsid /usr/local/bin/xfce4-panel >/dev/null 2>&1 &"], capture_output=True)
 
     def pick_exec_file(self):
-        fname, _ = QFileDialog.getOpenFileName(self, _("Select file"), USER_HOME)
+        fname, _filter = QFileDialog.getOpenFileName(self, _("Select file"), USER_HOME)
         if fname: self.exec_input.setText(fname)
 
     def validate_exec_intelligence(self, text):
@@ -369,7 +369,7 @@ class ShortcutApp(QMainWindow):
         except: pass
 
     def pick_icon_file(self):
-        fname, _ = QFileDialog.getOpenFileName(self, _("Select icon"), "/usr/share/icons")
+        fname, _filter = QFileDialog.getOpenFileName(self, _("Select icon"), "/usr/share/icons")
         if fname: self.icon_input.setText(fname)
 
 if __name__ == "__main__":

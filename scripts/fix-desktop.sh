@@ -83,6 +83,9 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-media" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-media" /usr/local/bin/dapeos-media
 fi
+if [ -f "$ROOT/contents/xfce/scripts/shortcut-manager" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/shortcut-manager" /usr/local/bin/shortcut-manager
+fi
 rm -f /usr/local/bin/dapeos-lock-idle
 if [ -f "$ROOT/contents/xfce/scripts/lightdm-settings" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/lightdm-settings" /usr/local/bin/lightdm-settings
