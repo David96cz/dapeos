@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Regenerate Linux menu/desktop entries for existing Wine shortcuts.
+
+DapeOS used to disable winemenubuilder via /etc/environment, so installers
+that ran while it was disabled left only Windows .lnk files behind.  This
+helper processes those shortcuts once with the real Wine binary (not the
+game-oriented /usr/local/bin/wine wrapper).
+"""
+import glob
+import os
+import shutil
+import subprocess
+
+LOG = "/tmp/dapeos-wine-sync.log"
+
+
+def log(text):
+    try:
+        with open(LOG, "a", encoding="utf-8") as f:
+            f.write(text + "\n")
+    except OSError:
+        pass
+
+
+def main():
+    # Prefer the real binary; the DapeOS wrapper resets displays for games.
+    wine = "/usr/bin/wine" if os.path.exists("/usr/bin/wine") else shutil.which("wine")
+    if not wine:
+        return 0
+    env = dict(os.environ)
+    env.pop("WINEDLLOVERRIDES", None)
+
+    patterns = [
+        "~/.wine/drive_c/users/*/Desktop/*.lnk",
+        "~/.wine/drive_c/users/*/Start Menu/Programs/**/*.lnk",
+    ]
+    links = []
+    for pattern in patterns:
+        links.extend(glob.glob(os.path.expanduser(pattern), recursive=True))
+    links = sorted(set(links))
+    log(f"shortcuts: {len(links)}")
+    for path in links:
+        try:
+            subprocess.run([wine, "winemenubuilder", path], env=env,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=45)
+        except Exception as exc:  # noqa: BLE001
+            log(f"failed {path}: {exc}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

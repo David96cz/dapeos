@@ -44,12 +44,20 @@ fi
 apt-get install -y --reinstall "$ROOT/packages/dapeos-greeter-c/dapeos-greeter-c_1.0_${ARCH}.deb"
 WDEB="$(find "$ROOT/packages/whiskermenu-no-run" -maxdepth 1 -name "xfce4-whiskermenu-plugin_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
 PDEB="$(find "$ROOT/packages/panel-systray-gap" -maxdepth 1 -name "xfce4-panel_*_${ARCH}.deb" -print 2>/dev/null | sort -V | tail -n1)"
-if [ -n "$PDEB" ]; then
-    # Applications such as Bambu Studio request en_GB even when the session is Czech.
+
+# Older DapeOS installs disabled Wine's winemenubuilder. That suppressed both
+# menu entries and desktop shortcuts for Windows applications, so re-enable it.
+if [ -f /etc/environment ]; then
+    sed -i '/WINEDLLOVERRIDES=.*winemenubuilder.exe=d/d' /etc/environment
+fi
+
+# Applications such as Bambu Studio request en_GB even when the session is Czech.
 if command -v localedef >/dev/null 2>&1 && [ ! -d /usr/lib/locale/en_GB.utf8 ]; then
     localedef -i en_GB -f UTF-8 en_GB.UTF-8 2>/dev/null || true
 fi
-apt-mark unhold xfce4-panel >/dev/null 2>&1 || true
+
+if [ -n "$PDEB" ]; then
+    apt-mark unhold xfce4-panel >/dev/null 2>&1 || true
     apt-get install -y --reinstall "$PDEB"
     apt-mark hold xfce4-panel >/dev/null 2>&1 || true
     if [ -f "$ROOT/contents/xfce/scripts/xfce4-panel" ]; then
@@ -85,6 +93,9 @@ if [ -f "$ROOT/contents/xfce/scripts/dapeos-media" ]; then
 fi
 if [ -f "$ROOT/contents/xfce/scripts/shortcut-manager" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/shortcut-manager" /usr/local/bin/shortcut-manager
+fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-wine-sync" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-wine-sync" /usr/local/bin/dapeos-wine-sync
 fi
 rm -f /usr/local/bin/dapeos-lock-idle
 if [ -f "$ROOT/contents/xfce/scripts/lightdm-settings" ]; then
@@ -355,6 +366,12 @@ DESK
         XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
         DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
         /usr/local/bin/dapeos-lockscreen >/dev/null 2>&1 || true
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        /usr/local/bin/dapeos-wine-sync >/dev/null 2>&1 || true
     chown -R "$SUDO_USER:$SUDO_USER" "$USER_HOME/.config/autostart"
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \

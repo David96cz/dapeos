@@ -233,9 +233,6 @@ install_packages() {
             log "Enabling kernel support for .exe and clearing cache..."
             apt install -y binfmt-support wine-binfmt icoextract icoextract-thumbnailer || true
 
-            # Zákaz vytváření zástupců a asociací souborů pro Wine
-            echo "WINEDLLOVERRIDES=\"winemenubuilder.exe=d\"" >> /etc/environment
-            
             /usr/sbin/update-binfmts --enable wine || true
             systemctl restart systemd-binfmt || true
             
