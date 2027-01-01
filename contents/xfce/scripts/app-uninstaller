@@ -92,44 +92,45 @@ def local_app_dir(filepath):
 
 # --- POMOCNÁ FUNKCE PRO EXTRAKCI IKON Z WINDOWS EXE SOUBORŮ ---
 # Musí být ZDE nahoře, MIMO všechny třídy!
-def extract_wine_icon(win_path, app_name):
-    if not win_path: return None
-    # Odstraní uvozovky a index ikony (např. C:\hra.exe,0)
-    win_path = win_path.split(',')[0].strip('"\'') 
-    if not win_path.lower().startswith("c:\\"): return None
-    
-    # Převod Windows cesty na Linuxovou (C:\ -> ~/.wine/drive_c/)
-    linux_path = os.path.expanduser("~/.wine/drive_c/" + win_path[3:].replace("\\", "/"))
-    if not os.path.exists(linux_path): return None
-
-    # PyQt nativně podporuje .ico soubory
-    if linux_path.lower().endswith(".ico"): return linux_path
-
-    # Cache složka, aby to při dalším spuštění nelagovalo
+def extract_wine_icon_file(linux_path, app_name):
+    if not linux_path or not os.path.exists(linux_path):
+        return None
+    if linux_path.lower().endswith(".ico"):
+        return linux_path
     cache_dir = os.path.expanduser("~/.cache/wine-icons")
     os.makedirs(cache_dir, exist_ok=True)
     safe_name = "".join(c for c in app_name if c.isalnum()).lower()
     cached_icon = os.path.join(cache_dir, f"{safe_name}.png")
-    
-    if os.path.exists(cached_icon): return cached_icon
-
-    # Vytažení ikony z EXE souboru
+    if os.path.exists(cached_icon):
+        return cached_icon
     if linux_path.lower().endswith(".exe") and shutil.which("wrestool"):
         tmp_ico = f"/tmp/{safe_name}.ico"
         try:
             with open(tmp_ico, "wb") as f:
-                subprocess.run(["wrestool", "-x", "-t", "14", linux_path], stdout=f, stderr=subprocess.DEVNULL)
+                subprocess.run(["wrestool", "-x", "-t", "14", linux_path],
+                               stdout=f, stderr=subprocess.DEVNULL)
             if os.path.exists(tmp_ico) and os.path.getsize(tmp_ico) > 0:
                 out_dir = f"/tmp/{safe_name}_png"
                 os.makedirs(out_dir, exist_ok=True)
-                subprocess.run(["icotool", "-x", tmp_ico, "-o", out_dir], stderr=subprocess.DEVNULL)
+                subprocess.run(["icotool", "-x", tmp_ico, "-o", out_dir],
+                               stderr=subprocess.DEVNULL)
                 pngs = glob.glob(f"{out_dir}/*.png")
                 if pngs:
-                    best = max(pngs, key=os.path.getsize) # Vybere ikonu s nejvyšším rozlišením
+                    best = max(pngs, key=os.path.getsize)
                     shutil.copy(best, cached_icon)
                     return cached_icon
-        except: pass
+        except Exception:
+            pass
     return None
+
+
+def extract_wine_icon(win_path, app_name):
+    if not win_path: return None
+    # Odstraní uvozovky a index ikony (např. C:\hra.exe,0)
+    win_path = win_path.split(',')[0].strip('"\'')
+    if not win_path.lower().startswith("c:\\"): return None
+    linux_path = os.path.expanduser("~/.wine/drive_c/" + win_path[3:].replace("\\", "/"))
+    return extract_wine_icon_file(linux_path, app_name)
 
 def load_app_icon(icon_str, is_wine=False, size=32):
     if is_wine and icon_str == "wine":
@@ -429,6 +430,11 @@ class UninstallWorker(QThread):
 
     def run(self):
         if self.is_wine:
+            # Setup programs and browser helpers often leave a background EXE
+            # running; Wine uninstallers then wait forever for it to close.
+            subprocess.run(["wineserver", "-k"])
+            subprocess.run(["wineserver", "-w"])
+            wine_uninstall_log("wineserver -k before uninstall")
             fallback = self.filepath.startswith("wine-uninstaller:")
             if fallback:
                 payload = self.filepath[len("wine-uninstaller:"):]
@@ -831,8 +837,14 @@ class AppUninstaller(QWidget):
         for app_name, data in wine_apps.items():
             display_name = f"{app_name} (Windows)"
             if display_name not in apps_data:
-                real_icon = extract_wine_icon(data["icon"], app_name) or "wine"
-                apps_data[display_name] = {"filepath": data["uuid"], "filename": "wine_app", "icon": real_icon, "is_wine": True}
+                real_icon = extract_wine_icon(data["icon"], app_name)
+                if not real_icon:
+                    for target in wine_app_targets(data["uuid"]):
+                        if target.lower().endswith(".exe"):
+                            real_icon = extract_wine_icon_file(target, app_name)
+                            if real_icon:
+                                break
+                apps_data[display_name] = {"filepath": data["uuid"], "filename": "wine_app", "icon": real_icon or "wine", "is_wine": True}
 
         # Wine applications with a real setup but without an Uninstall registry
         # key still have Start-menu entries and an Uninstall*.exe in the prefix.
@@ -842,10 +854,11 @@ class AppUninstaller(QWidget):
             if display_name in apps_data:
                 continue
             filepath = "wine-uninstaller:" + uninstaller + "|" + (target or "")
+            real_icon = extract_wine_icon_file(target, app_name) if target else None
             apps_data[display_name] = {
                 "filepath": filepath,
                 "filename": "wine_app",
-                "icon": "wine",
+                "icon": real_icon or "wine",
                 "is_wine": True,
             }
 
