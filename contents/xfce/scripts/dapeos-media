@@ -44,7 +44,7 @@ def log(msg):
 def lsblk():
     try:
         out = subprocess.run(
-            ["lsblk", "-J", "-o", "NAME,RM,TYPE,LABEL,MOUNTPOINT,SIZE"],
+            ["lsblk", "-J", "-o", "NAME,RM,HOTPLUG,TRAN,TYPE,LABEL,MOUNTPOINT,SIZE,FSTYPE"],
             capture_output=True, text=True, timeout=4,
             env=dict(os.environ, LANG="C", LC_ALL="C"),
         ).stdout
@@ -64,16 +64,26 @@ def sys_removable(name):
 def devices():
     result = []
     for disk in lsblk():
-        removable = disk.get("rm") in (True, "1", 1) or sys_removable(disk["name"])
+        # External USB hard disks often report RM=0 even though they are
+        # removable.  HOTPLUG/TRAN catch those; RM/sysfs catch SD cards and
+        # USB sticks.  A filesystem can also live directly on the disk.
+        removable = (
+            disk.get("rm") in (True, "1", 1)
+            or disk.get("hotplug") in (True, "1", 1)
+            or disk.get("tran") == "usb"
+            or sys_removable(disk["name"])
+        )
         if not removable:
             continue
-        for part in disk.get("children", []):
-            if part.get("type") != "part":
-                continue
+        parts = [p for p in disk.get("children", []) if p.get("type") == "part"]
+        if not parts:
+            if disk.get("fstype") or disk.get("mountpoint"):
+                parts = [disk]
+        for part in parts:
             result.append({
                 "dev": "/dev/" + part["name"],
                 "parent": "/dev/" + disk["name"],
-                "label": part.get("label") or part["name"],
+                "label": part.get("label") or disk.get("label") or part["name"],
                 "mount": part.get("mountpoint"),
             })
     return result

@@ -80,6 +80,9 @@ fi
 if [ -f "$ROOT/contents/xfce/scripts/dapeos-lock-timers" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/dapeos-lock-timers" /usr/local/bin/dapeos-lock-timers
 fi
+if [ -f "$ROOT/contents/xfce/scripts/dapeos-media" ]; then
+    install -m 755 "$ROOT/contents/xfce/scripts/dapeos-media" /usr/local/bin/dapeos-media
+fi
 rm -f /usr/local/bin/dapeos-lock-idle
 if [ -f "$ROOT/contents/xfce/scripts/lightdm-settings" ]; then
     install -m 755 "$ROOT/contents/xfce/scripts/lightdm-settings" /usr/local/bin/lightdm-settings
@@ -335,6 +338,13 @@ OnlyShowIn=XFCE;
 NoDisplay=true
 X-GNOME-Autostart-enabled=true
 DESK
+    pkill -u "$SUDO_USER" -f '/usr/local/bin/dapeos-media' 2>/dev/null || true
+    runuser -u "$SUDO_USER" -- env \
+        HOME="$USER_HOME" DISPLAY="$DISPLAY" \
+        XAUTHORITY="${XAUTHORITY:-/home/$SUDO_USER/.Xauthority}" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$USER_ID}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$USER_ID/bus}" \
+        setsid /usr/local/bin/dapeos-media >/dev/null 2>&1 < /dev/null &
     pkill -u "$SUDO_USER" -x dapeos-lock-idle 2>/dev/null || true
     runuser -u "$SUDO_USER" -- env \
         HOME="$USER_HOME" DISPLAY="$DISPLAY" \
