@@ -102,10 +102,9 @@ def main():
             continue
         target = os.path.join(desktop_path, os.path.basename(entry))
         try:
-            if not os.path.exists(target):
-                shutil.copy2(entry, target)
-                os.chmod(target, os.stat(target).st_mode | 0o111)
-                log(f"desktop entry {target}")
+            shutil.copy2(entry, target)
+            os.chmod(target, os.stat(target).st_mode | 0o111)
+            log(f"desktop entry {target}")
         except OSError as exc:
             log(f"desktop entry failed {target}: {exc}")
 

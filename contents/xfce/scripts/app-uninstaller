@@ -48,6 +48,38 @@ def remove_desktop_shortcut(filename):
                 pass
 
 
+def desktop_entry_name(path):
+    try:
+        with open(path, encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                if line.startswith("Name="):
+                    return line.split("=", 1)[1].strip()
+    except OSError:
+        pass
+    return ""
+
+
+def remove_wine_shortcuts(app_name):
+    """Remove the Linux desktop/menu entries we copied for a Wine app."""
+    name = re.sub(r"\s*\(Windows\)\s*$", "", app_name or "").strip().casefold()
+    if not name:
+        return
+    paths = []
+    for folder in desktop_directories():
+        paths.extend(glob.glob(os.path.join(folder, "*.desktop")))
+    apps = os.path.expanduser("~/.local/share/applications")
+    paths.extend(glob.glob(os.path.join(apps, "wine", "**", "*.desktop"), recursive=True))
+    paths.extend(glob.glob(os.path.join(apps, "wine-*.desktop")))
+    for path in set(paths):
+        if desktop_entry_name(path).casefold() == name:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    subprocess.run(["update-desktop-database", apps],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def local_app_dir(filepath):
     base = os.path.basename(filepath or "")
     for prefix in ("dapeos-appimage-", "dapeos-tar-"):
@@ -771,7 +803,9 @@ class AppUninstaller(QWidget):
         self.app_list.setEnabled(True)
 
         if returncode == 0:
-            if not is_wine:
+            if is_wine:
+                remove_wine_shortcuts(app_name)
+            else:
                 self.post_uninstall_cleanup(filename)
             self.remove_stale_shortcuts()
             self.set_status(f"{_('Program')} {app_name} {_('was successfully removed.')}")
